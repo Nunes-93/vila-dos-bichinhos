@@ -1,22 +1,27 @@
 // Bicho Baralho: o que o computador faz por um bichinho-robô (ou por quem caiu da rede).
-// Joga com 1 a 2 s de atraso ("olhando" as cartas), prefere a carta que dá estrela, e erra de
-// propósito ~10% da "Atenção!" e da campainha, para não ser imbatível.
+// Joga com 1 a 2 s de atraso ("olhando" as cartas): prefere a carta de número da cor da mesa,
+// guarda os coringas para o fim, escolhe a cor que mais tem e esquece a campainha ~10% das vezes.
 
 import type { BotPlan } from '../../types';
-import { canPlay, isStar } from './engine';
-import { BCOLORS, type BMove, type BState, type Card } from './types';
+import { canPlay } from './engine';
+import { BCOLORS, type BColor, type BMove, type BState, type Card } from './types';
 
 export const BOT_MISS = 0.1;
 
 const between = (rnd: () => number, a: number, b: number) => Math.round(a + rnd() * (b - a));
 
-/** Melhor carta: estrela (mais 1/menos 1), depois mesma cor, depois mesma quantidade; "Atenção!" por último. */
+/** Melhor carta: número da mesma cor > ação da mesma cor > mesmo número/símbolo > coringa > +4. */
 export function bestCard(s: BState, hand: Card[]): Card | null {
-  const ok = hand.filter((c) => canPlay(s, c));
+  const ok = hand.filter((c) => canPlay(s, c, hand));
   if (!ok.length) return null;
-  const t = s.discard[s.discard.length - 1];
-  const score = (c: Card) => (isStar(t, c) ? 4 : c.n === 0 ? 0 : c.color === s.color ? 3 : 2);
+  const score = (c: Card) => (c.act === 'mais4' ? 0 : c.act === 'coringa' ? 1 : c.color === s.color ? (c.act ? 4 : 5) : 3);
   return ok.reduce((best, c) => (score(c) > score(best) || (score(c) === score(best) && c.n > best.n) ? c : best));
+}
+
+/** Cor que mais aparece na mão (para escolher depois do coringa). */
+export function favoriteColor(hand: Card[]): BColor {
+  const tally = BCOLORS.map((c) => hand.filter((x) => x.color === c).length);
+  return BCOLORS[tally.indexOf(Math.max(...tally))];
 }
 
 export function baralhoBotPlan(s: BState, pid: string, rnd: () => number, now: number): (BotPlan<BMove> & { key: string }) | null {
@@ -39,18 +44,8 @@ export function baralhoBotPlan(s: BState, pid: string, rnd: () => number, now: n
       const late = rnd() < BOT_MISS;
       return { key, delayMs: late ? ph.until - now + 800 : between(rnd, 700, 2000), move: { type: 'bell' } };
     }
-    case 'attention': {
-      if (ph.answers[pid] !== undefined) return null;
-      const wrong = ph.q.options.filter((o) => o !== ph.q.answer);
-      const choice = rnd() < BOT_MISS && wrong.length ? wrong[Math.floor(rnd() * wrong.length)] : ph.q.answer!;
-      const wait = Math.max(0, ph.showUntil - now);
-      return { key, delayMs: wait + between(rnd, 900, 3000), move: { type: 'answer', choice } };
-    }
-    case 'chooseColor': {
-      if (ph.by !== pid) return null;
-      const tally = BCOLORS.map((c) => me.hand.filter((x) => x.color === c).length);
-      return { key, delayMs: between(rnd, 900, 1600), move: { type: 'color', color: BCOLORS[tally.indexOf(Math.max(...tally))] } };
-    }
+    case 'chooseColor':
+      return ph.by === pid ? { key, delayMs: between(rnd, 900, 1600), move: { type: 'color', color: favoriteColor(me.hand) } } : null;
     default:
       return null;
   }

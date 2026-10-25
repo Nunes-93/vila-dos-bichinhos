@@ -1,8 +1,8 @@
-// Tela do Bicho Baralho: outros jogadores em cima, monte e mesa no centro, a minha mão em
-// leque embaixo. Tudo vem do que o anfitrião manda (a "view"); a tela só anima e manda jogadas.
-// Sem textos para ler: números grandes, cores, bichinhos e ícones.
+// Tela do Bicho Baralho (regras do UNO): outros jogadores em cima, monte e mesa no centro, a
+// minha mão em leque embaixo. Tudo vem do que o anfitrião manda (a "view"); a tela só anima e
+// manda jogadas. Sem textos para ler: números grandes, cores, bichinhos e ícones.
 
-import { arrowRight, bell, check, crown, star } from '../../../art/icons';
+import { arrowRight, bell, crown } from '../../../art/icons';
 import { sfx } from '../../../audio/sound';
 import type { RoomClient } from '../../../net/client';
 import { button, h, svg, wait } from '../../../ui/dom';
@@ -11,13 +11,16 @@ import { look } from '../../../ui/look';
 import { difficultyInfo } from '../../ids';
 import { adultMenu, type MiniHooks } from '../../ui/shared';
 import { canPlay } from '../engine/engine';
-import { BCOLORS, type BColor, type BEvent, type BPlayer, type BView, type Card, type Choice } from '../engine/types';
-import { COLOR_ANIMAL, cardBack, cardFace, cardSvg, colorOf, ensureSprite } from './cards';
+import { BCOLORS, type BColor, type BEvent, type BPlayer, type BView, type Card } from '../engine/types';
+import { cardBack, cardFace, cardLabel, cardSvg, colorOf, ensureSprite } from './cards';
 
 type ViewPlayer = BView['players'][number];
 
 const avatarHtml = (p: { characterId: string; colorId?: string }) => svg(look(p).art, 'character');
 const eyeIcon = `<ellipse cx="50" cy="50" rx="40" ry="28" fill="#fff" stroke="#4A3428" stroke-width="7"/><circle cx="50" cy="50" r="16" fill="#4A3428"/><circle cx="56" cy="44" r="5" fill="#fff"/>`;
+const skipIcon = `<circle cx="50" cy="50" r="38" fill="#fff" stroke="#F25C54" stroke-width="10"/><line x1="24" y1="76" x2="76" y2="24" stroke="#F25C54" stroke-width="10" stroke-linecap="round"/>`;
+/** Seta do sentido da vez (gira ao inverter). */
+const turnArrow = `<path d="M20 50 A30 30 0 1 1 50 80" fill="none" stroke="#4A3428" stroke-width="9" stroke-linecap="round"/><path d="M36 70 L52 86 L56 66Z" fill="#4A3428"/>`;
 
 export class BaralhoScreen {
   readonly el: HTMLElement;
@@ -41,7 +44,7 @@ export class BaralhoScreen {
     const menu = adultMenu(this.layer, { sound: hooks.sound, toggleSound: hooks.toggleSound, exitQuestion: hooks.exitQuestion, onExit: hooks.onExit });
     this.el = h('div', { class: 'screen game-screen mini-screen bb-screen' }, this.others, this.table, this.meBar, this.hand, this.side, this.layer, menu);
     this.off.push(
-      hooks.client.on('view', ({ view, events }) => void this.update(view as BView, events as BEvent[])),
+      hooks.client.on('view', ({ view, events }) => this.update(view as BView, events as BEvent[])),
       hooks.client.on('refused', () => {
         this.pending = false;
         this.render();
@@ -70,13 +73,17 @@ export class BaralhoScreen {
     return difficultyInfo(this.v.difficulty).numbers;
   }
 
+  private playable(c: Card): boolean {
+    return canPlay(this.v, c, this.me?.hand ?? []);
+  }
+
   private send(move: Parameters<RoomClient['move']>[0]): void {
     if (this.pending) return;
     this.pending = true;
     this.hooks.client.move(move);
   }
 
-  private async update(view: BView, events: BEvent[]): Promise<void> {
+  private update(view: BView, events: BEvent[]): void {
     // De onde saem as cartas que voam (antes de redesenhar).
     const from = new Map<BEvent, DOMRect>();
     for (const e of events) {
@@ -104,28 +111,31 @@ export class BaralhoScreen {
         sfx.card();
         const dst = this.table.querySelector('.bb-top');
         if (src && dst) void this.fly(cardFace(e.card, this.showNumbers), src, dst.getBoundingClientRect());
-        if (e.star) {
-          sfx.good();
-          const p = this.panelOf(e.player);
-          if (p) void bump(p, 'bump', 600);
-          this.burst(dst, star);
-        }
         break;
       }
       case 'drew': {
         sfx.pop();
-        const dst = e.player === this.v.me && e.card ? this.hand.querySelector(`[data-id="${e.card.id}"]`) : this.panelOf(e.player);
-        if (src && dst) void this.fly(e.card && e.player === this.v.me ? cardFace(e.card, this.showNumbers) : cardBack(), src, dst.getBoundingClientRect());
+        const mine = e.player === this.v.me;
+        (e.cards ?? Array.from({ length: e.count }, () => null)).forEach((card, i) => {
+          const dst = mine && card ? this.hand.querySelector(`[data-id="${card.id}"]`) : this.panelOf(e.player);
+          if (src && dst) void wait(i * 160).then(() => this.fly(card && mine ? cardFace(card, this.showNumbers) : cardBack(), src, dst.getBoundingClientRect()));
+        });
+        break;
+      }
+      case 'skipped': {
+        // Quem perdeu a vez ganha um "proibido" rapidinho em cima do bichinho.
+        const panel = this.panelOf(e.player);
+        if (panel) this.badge(panel, skipIcon);
+        break;
+      }
+      case 'reversed': {
+        const arrow = this.table.querySelector('.bb-direction');
+        if (arrow) void bump(arrow, 'spin', 700);
+        sfx.boing();
         break;
       }
       case 'bell':
         sfx.bell();
-        break;
-      case 'attention':
-        sfx.boing();
-        break;
-      case 'attentionResult':
-        if (this.v.me && e.correct.includes(this.v.me)) sfx.good();
         break;
       case 'colorChosen':
         sfx.tap();
@@ -164,13 +174,13 @@ export class BaralhoScreen {
     el.remove();
   }
 
-  private burst(target: Element | null, icon: string): void {
-    if (!target) return;
+  /** Um sinal rápido por cima de um painel (ex.: perdeu a vez). */
+  private badge(target: Element, icon: string): void {
     const r = target.getBoundingClientRect();
     const el = h('div', { class: 'bb-burst', html: svg(icon) });
     Object.assign(el.style, { left: `${r.left + r.width / 2}px`, top: `${r.top + r.height / 2}px` });
     document.body.append(el);
-    void el.animate([{ transform: 'translate(-50%, -50%) scale(.2)', opacity: 1 }, { transform: 'translate(-50%, -160%) scale(1.4)', opacity: 0 }], { duration: 900, easing: 'ease-out' }).finished.then(() => el.remove());
+    void el.animate([{ transform: 'translate(-50%, -50%) scale(.3)', opacity: 1 }, { transform: 'translate(-50%, -50%) scale(1.3)', opacity: 1, offset: 0.4 }, { transform: 'translate(-50%, -50%) scale(1.3)', opacity: 0 }], { duration: 1200, easing: 'ease-out' }).finished.then(() => el.remove());
   }
 
   // ---------------------------------------------------------------------------
@@ -186,13 +196,8 @@ export class BaralhoScreen {
     this.renderOverlay();
   }
 
-  private badges(p: BPlayer): HTMLElement {
-    return h(
-      'div',
-      { class: 'bb-badges' },
-      h('div', { class: 'bb-badge crowns', html: svg(crown) }, h('span', {}, String(p.crowns))),
-      h('div', { class: 'bb-badge stars', html: svg(star) }, h('span', {}, String(p.stars))),
-    );
+  private crowns(p: BPlayer): HTMLElement {
+    return h('div', { class: 'bb-badges' }, h('div', { class: 'bb-badge crowns', html: svg(crown) }, h('span', {}, String(p.crowns))));
   }
 
   private renderOthers(): void {
@@ -212,7 +217,7 @@ export class BaralhoScreen {
               { class: 'bb-player-info' },
               p.name ? h('div', { class: 'bb-name' }, p.name) : null,
               h('div', { class: 'bb-count' }, h('div', { class: 'bb-mini-back', html: cardSvg(cardBack()) }), h('span', {}, String(p.count))),
-              this.badges(p),
+              this.crowns(p),
             ),
             p.bot ? h('div', { class: 'bb-robot', html: svg(robotIcon) }) : null,
             ph.kind === 'bell' && current ? h('div', { class: 'bb-ringing', html: svg(bell) }) : null,
@@ -227,22 +232,22 @@ export class BaralhoScreen {
     const v = this.v;
     const top = v.discard[v.discard.length - 1];
     const ph = v.phase;
-    const canDraw = this.myTurn && ph.kind === 'play' && !this.me!.hand.some((c) => canPlay(v, c));
+    const canDraw = this.myTurn && ph.kind === 'play';
     const pile = button(
       h('div', { class: 'bb-pile-stack' }, h('div', { class: 'bb-card', html: cardSvg(cardBack()) }), h('div', { class: 'bb-pile-count' }, String(v.pileCount))),
       () => this.tapPile(canDraw),
-      `bb-pile${canDraw ? ' can-draw' : ''}`,
+      `bb-pile${canDraw && !this.me!.hand.some((c) => this.playable(c)) ? ' can-draw' : ''}`,
       'Comprar uma carta',
     );
-    const col = colorOf(v.color);
-    const swatch = h('div', { class: 'bb-color', html: svg(`<circle cx="50" cy="50" r="46" fill="${col.main}" stroke="#4A3428" stroke-width="6"/><g transform="translate(18 16) scale(.64)"><use href="#bb-${v.color}" width="100" height="100"/></g>`) });
+    const swatch = h('div', { class: 'bb-color', html: svg(colorBall(v.color)) });
+    const direction = h('div', { class: `bb-direction${v.direction === -1 ? ' back' : ''}`, html: svg(turnArrow) });
     const rounds = h(
       'div',
       { class: 'bb-rounds' },
       ...Array.from({ length: v.rounds }, (_, i) => h('div', { class: `bb-round-dot${i < v.round - 1 ? ' done' : i === v.round - 1 ? ' now' : ''}`, html: svg(crown) })),
     );
     const topEl = h('div', { class: 'bb-top bb-card', html: top ? cardSvg(cardFace(top, this.showNumbers)) : '' });
-    this.table.replaceChildren(pile, topEl, swatch, v.rounds > 1 ? rounds : h('div', {}));
+    this.table.replaceChildren(pile, topEl, h('div', { class: 'bb-table-side' }, swatch, direction), v.rounds > 1 ? rounds : h('div', {}));
   }
 
   private renderMe(): void {
@@ -255,7 +260,7 @@ export class BaralhoScreen {
     const lk = look(me);
     this.meBar.className = `bb-me${this.myTurn ? ' current' : ''}`;
     this.meBar.style.setProperty('--pc', lk.color);
-    this.meBar.replaceChildren(h('div', { class: 'bb-avatar', html: avatarHtml(me) }), this.badges(me));
+    this.meBar.replaceChildren(h('div', { class: 'bb-avatar', html: avatarHtml(me) }), this.crowns(me));
   }
 
   private renderHand(): void {
@@ -270,7 +275,7 @@ export class BaralhoScreen {
       ...me.hand.map((c, i) => {
         const mid = (n - 1) / 2;
         const live = this.myTurn && (ph.kind === 'play' || (ph.kind === 'drawn' && ph.card === c.id));
-        const ok = live && canPlay(v, c);
+        const ok = live && this.playable(c);
         const el = button(cardSvg(cardFace(c, this.showNumbers)), () => this.tapCard(c, el), `bb-card bb-hand-card${ok && hint ? ' bb-hint' : ''}${ph.kind === 'drawn' && ph.card === c.id ? ' drawn' : ''}`, cardLabel(c, this.showNumbers), 200);
         el.dataset.id = String(c.id);
         el.style.setProperty('--x', `${(i - mid) * step}rem`);
@@ -296,12 +301,11 @@ export class BaralhoScreen {
   }
 
   private tapCard(c: Card, el: HTMLElement): void {
-    const v = this.v;
-    const ph = v.phase;
+    const ph = this.v.phase;
     const live = this.myTurn && (ph.kind === 'play' || (ph.kind === 'drawn' && ph.card === c.id));
     if (!live || this.pending) return void bump(el, 'shake', 400);
-    if (!canPlay(v, c)) {
-      // Não combina: balança, som neutro e a mesa pisca a cor e o número para comparar.
+    if (!this.playable(c)) {
+      // Não combina: balança, som neutro e a mesa pisca a cor e a carta para comparar.
       sfx.pop();
       void bump(el, 'shake', 450);
       const top = this.table.querySelector('.bb-top');
@@ -322,24 +326,15 @@ export class BaralhoScreen {
     }
     const pile = this.table.querySelector('.bb-pile');
     if (pile) void bump(pile, 'shake', 400);
-    // Tem carta que serve: elas pulam para mostrar.
-    if (this.myTurn && this.v.phase.kind === 'play') for (const c of this.hand.querySelectorAll<HTMLElement>('.bb-hand-card')) {
-      const card = this.me!.hand.find((x) => String(x.id) === c.dataset.id);
-      if (card && canPlay(this.v, card)) void bump(c, 'lift', 600);
-    }
   }
 
   // ---------------------------------------------------------------------------
-  // Por cima: campainha, "Atenção!", cor, fim de rodada
+  // Por cima: campainha, escolha de cor, fim de rodada
 
   private renderOverlay(): void {
     const v = this.v;
-    const ph = v.phase;
-    const key = `${v.step}:${ph.kind}`;
-    if (key === this.overlayKey) {
-      if (ph.kind === 'attention') this.markAnswered();
-      return;
-    }
+    const key = `${v.step}:${v.phase.kind}`;
+    if (key === this.overlayKey) return;
     this.overlayKey = key;
     this.layer.querySelectorAll('.bb-overlay').forEach((o) => o.remove());
     const ov = this.overlayFor();
@@ -359,76 +354,6 @@ export class BaralhoScreen {
           this.send({ type: 'bell' });
         }, 'bb-bell', 'Tocar a campainha');
         return overlay('soft', h('div', { class: 'bb-bell-box' }, btn, timerBar(ph.msLeft ?? 3000)));
-      }
-      case 'attention': {
-        const q = ph.q;
-        const who = byPlayer(ph.by);
-        const head = h('div', { class: 'bb-q-head' }, h('div', { class: 'bb-q-eye', html: svg(eyeIcon) }), who ? h('div', { class: 'bb-q-who', html: avatarHtml(who) }) : null);
-        const options = h('div', { class: 'bb-options' });
-        const canAnswer = !!me && ph.answers[me.id] === undefined;
-        const answer = (choice: Choice, el: HTMLElement) => {
-          if (!me || this.v.phase.kind !== 'attention' || this.v.phase.answers[me.id] !== undefined) return;
-          sfx.tap();
-          el.classList.add('chosen');
-          options.classList.add('answered');
-          this.hooks.client.move({ type: 'answer', choice });
-        };
-        const body = h('div', { class: 'bb-q-body' });
-        if (q.kind === 'count') {
-          body.append(h('div', { class: 'bb-card bb-q-card', html: cardSvg(cardFace(q.shown, false)) }));
-          for (const n of q.options) {
-            const b = button(h('span', {}, String(n)), () => answer(n, b), 'bb-option number', String(n));
-            b.dataset.choice = String(n);
-            options.append(b);
-          }
-        } else if (q.kind === 'color') {
-          const spread = h('div', { class: 'bb-spread' }, ...q.spread.map((c, i) => {
-            const el = h('div', { class: 'bb-card', html: cardSvg(cardFace(c, this.showNumbers)) });
-            el.style.setProperty('--i', String(i));
-            return el;
-          }));
-          body.append(spread);
-          for (const c of q.options) {
-            const b = button(svg(colorBall(c)), () => answer(c, b), 'bb-option color', colorOf(c).name);
-            b.dataset.choice = c;
-            options.append(b);
-          }
-          // A pilha fica espalhada um pouquinho e some; aí aparecem as cores.
-          options.classList.add('hidden');
-          void wait(ph.showLeft ?? 0).then(() => {
-            spread.classList.add('gone');
-            options.classList.remove('hidden');
-          });
-        } else {
-          for (const id of q.options) {
-            const p = byPlayer(id)!;
-            const backs = h('div', { class: 'bb-q-backs' }, ...Array.from({ length: p.count }, () => h('div', { class: 'bb-mini-back', html: cardSvg(cardBack()) })));
-            const b = button(h('div', { class: 'bb-q-player' }, h('div', { class: 'bb-avatar', html: avatarHtml(p) }), backs), () => answer(id, b), 'bb-option player', p.name || look(p).name);
-            b.dataset.choice = id;
-            options.append(b);
-          }
-        }
-        if (!canAnswer) options.classList.add('answered');
-        const answered = h('div', { class: 'bb-answered' });
-        const box = h('div', { class: `modal bb-q bb-q-${q.kind}` }, head, body, options, answered, timerBar((ph.msLeft ?? 5000) + (ph.showLeft ?? 0)));
-        const ov = overlay('', box);
-        queueMicrotask(() => this.markAnswered());
-        return ov;
-      }
-      case 'attentionResult': {
-        const q = ph.q;
-        const right =
-          q.kind === 'count'
-            ? h('div', { class: 'bb-result-answer number' }, String(q.answer))
-            : q.kind === 'color'
-              ? h('div', { class: 'bb-result-answer', html: svg(colorBall(q.answer!)) })
-              : h('div', { class: 'bb-result-answer', html: avatarHtml(byPlayer(q.answer!)!) });
-        const got = h(
-          'div',
-          { class: 'bb-result-who' },
-          ...ph.correct.map((id) => h('div', { class: 'bb-result-player' }, h('div', { class: 'bb-avatar', html: avatarHtml(byPlayer(id)!) }), h('div', { class: 'bb-result-star', html: svg(star) }))),
-        );
-        return overlay('soft', h('div', { class: 'modal bb-result' }, h('div', { class: 'bb-q-eye', html: svg(eyeIcon) }), right, h('div', { class: 'bb-result-check', html: svg(check) }), got));
       }
       case 'chooseColor': {
         if (ph.by !== me?.id) {
@@ -463,20 +388,6 @@ export class BaralhoScreen {
         return null;
     }
   }
-
-  /** Quem já respondeu a pergunta aparece embaixo (sem mostrar o quê). */
-  private markAnswered(): void {
-    const ph = this.v.phase;
-    if (ph.kind !== 'attention') return;
-    const row = this.layer.querySelector('.bb-answered');
-    if (!row) return;
-    row.replaceChildren(
-      ...Object.keys(ph.answers).map((id) => {
-        const p = this.v.players.find((x) => x.id === id);
-        return p ? h('div', { class: 'bb-answered-player', html: avatarHtml(p) }) : h('div', {});
-      }),
-    );
-  }
 }
 
 // -----------------------------------------------------------------------------
@@ -499,9 +410,3 @@ function colorBall(c: BColor): string {
 
 const paletteIcon = BCOLORS.map((c, i) => `<circle cx="${30 + (i % 2) * 40}" cy="${30 + Math.floor(i / 2) * 40}" r="18" fill="${colorOf(c).main}" stroke="#4A3428" stroke-width="5"/>`).join('');
 const robotIcon = `<rect x="22" y="30" width="56" height="44" rx="12" fill="#B9C3D3" stroke="#4A3428" stroke-width="6"/><circle cx="40" cy="52" r="6" fill="#4A3428"/><circle cx="60" cy="52" r="6" fill="#4A3428"/><path d="M50 30 V18" stroke="#4A3428" stroke-width="6"/><circle cx="50" cy="15" r="6" fill="#F25C54" stroke="#4A3428" stroke-width="4"/>`;
-
-function cardLabel(c: Card, numbers: boolean): string {
-  const color = colorOf(c.color).name;
-  if (c.n === 0) return `Atenção ${color}`;
-  return numbers ? `${c.n} ${COLOR_ANIMAL[c.color]} ${color}` : `${COLOR_ANIMAL[c.color]} ${color}`;
-}

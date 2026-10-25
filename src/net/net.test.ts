@@ -460,12 +460,11 @@ describe('Bicho Baralho em rede', () => {
     const mine = v.players[v.current]?.id === v.me;
     const ph = v.phase;
     if (ph.kind === 'play' && mine) {
-      const card = me.hand.find((x) => canPlay(v, x));
+      const card = me.hand.find((x) => canPlay(v, x, me.hand));
       return card ? { type: 'play', card: card.id } : { type: 'draw' };
     }
     if (ph.kind === 'drawn' && mine) return { type: 'play', card: ph.card };
     if (ph.kind === 'bell' && mine) return { type: 'bell' };
-    if (ph.kind === 'attention' && ph.answers[v.me!] === undefined) return { type: 'answer', choice: ph.q.options[0] };
     if (ph.kind === 'chooseColor' && ph.by === v.me) return { type: 'color', color: 'verde' };
     return null;
   };
@@ -488,14 +487,14 @@ describe('Bicho Baralho em rede', () => {
       const clients = [host, a, b];
       for (const c of clients) {
         const v = c.mini as BView;
-        expect(v.players.find((p) => p.id === v.me)!.hand).toHaveLength(5);
-        expect(v.players.filter((p) => p.id !== v.me).every((p) => p.hand.length === 0 && p.count === 5)).toBe(true);
+        expect(v.players.find((p) => p.id === v.me)!.hand).toHaveLength(7);
+        expect(v.players.filter((p) => p.id !== v.me).every((p) => p.hand.length === 0 && p.count === 7)).toBe(true);
       }
       // Jogada que não combina: o anfitrião recusa.
       const refused: string[] = [];
       clients.forEach((c) => c.on('refused', (r) => refused.push(r)));
       const cur = clients.find((c) => (c.mini as BView).players[(c.mini as BView).current].id === c.myId)!;
-      const bad = (cur.mini as BView).players.find((p) => p.id === cur.myId)!.hand.find((x) => !canPlay(cur.mini as BView, x));
+      const bad = (cur.mini as BView).players.find((p) => p.id === cur.myId)!.hand.find((x, _i, hand) => !canPlay(cur.mini as BView, x, hand));
       if (bad) {
         cur.move({ type: 'play', card: bad.id });
         await vi.advanceTimersByTimeAsync(20);
@@ -518,7 +517,7 @@ describe('Bicho Baralho em rede', () => {
       expect(winners.kind).toBe('over');
       for (const c of clients) expect((c.mini as BView).phase).toEqual(winners);
       const s = hub.host.miniState as BState;
-      expect([...s.pile, ...s.discard, ...s.players.flatMap((p) => p.hand)]).toHaveLength(76);
+      expect([...s.pile, ...s.discard, ...s.players.flatMap((p) => p.hand)]).toHaveLength(108);
     } finally {
       vi.useRealTimers();
     }
@@ -548,7 +547,7 @@ describe('Bicho Baralho em rede', () => {
       const v = back.mini as BView;
       expect(v.players[1].hand).toHaveLength(v.players[1].count);
       expect((hub.host.miniState as BState).players[1].bot).toBe(false);
-      expect(before).toBe(5);
+      expect(before).toBe(7);
       void a;
     } finally {
       vi.useRealTimers();

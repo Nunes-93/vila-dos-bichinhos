@@ -14,7 +14,7 @@ da sala de espera mostra qual é. Cada partida terminada fica registrada com o j
 | Jogo | O que ensina | Situação |
 |---|---|---|
 | **Vila das Moedinhas** (tabuleiro "compra e passa pela casa") | contar casas, moedinhas | pronto (regras abaixo) |
-| **Bicho Baralho** (combina cor ou quantidade) | cores, quantidades 1 a 9, atenção | pronto (regras abaixo) |
+| **Bicho Baralho** (combina cor, número ou ação) | cores, quantidades 0 a 9, estratégia | pronto (regras abaixo) |
 | **Festival dos Números** (minijogos simultâneos) | contar, comparar, números | pronto (regras abaixo) |
 | **Memória da Vila** (pares de mesma quantidade) | quantidades, memória | etapa 4 (em breve) |
 
@@ -24,26 +24,31 @@ Os desenhos de quantidade usam sempre a mesma arrumação "tipo dado" (`src/game
 
 Nos jogos novos, "sozinho" é uma sala só neste aparelho: a criança e 1 a 3 bichinhos do computador
 (selo de robô). O computador joga com 1 a 2 s de atraso e erra de propósito cerca de 10% das provas de
-atenção, para não ser imbatível. Em rede, quem cai é jogado pelo computador até voltar.
+atenção (no Bicho Baralho, esquece a campainha), para não ser imbatível. Em rede, quem cai é jogado pelo computador até voltar.
 
 ## Bicho Baralho
 
-Baralho de 76 cartas: 4 cores (céu, menta, pêssego, morango) × 1 a 9 bichinhos, duas de cada, mais 4
-cartas **Atenção!** (uma por cor). Cada cor tem o seu bichinho (elefantinho, sapinho, raposinha,
-passarinho), arrumados como num dado; o número fica no canto (some em "Olho vivo"). Em "Primeiros
-passos" o baralho vai só até 5 e as cartas que servem ficam destacadas.
+É o jogo de cartas clássico de "combinar cor ou número", com bichinhos no lugar das cores. Baralho
+de 108 cartas: 4 cores (céu, menta, pêssego, morango), cada uma com o seu bichinho (elefantinho,
+sapinho, raposinha, passarinho). Em cada cor tem um 0 (ninho vazio), dois de cada número de 1 a 9
+(os bichinhos arrumados como num dado; o número fica no canto e some em "Olho vivo") e duas de cada
+carta de ação. Também há 4 coringas e 4 coringas +4. Em "Primeiros passos" os números vão só até 5
+(76 cartas) e as cartas que servem ficam destacadas.
 
-- 5 cartas para cada um, uma na mesa. Na vez, joga uma carta da **mesma cor** ou da **mesma
-  quantidade**. Sem carta que sirva, toca no monte e compra 1; se a comprada servir, pode jogá-la
-  (ou passar com a seta).
+- 7 cartas para cada um e uma carta de número na mesa. Na vez, joga uma carta da **mesma cor**, do
+  **mesmo número** ou do **mesmo desenho de ação**. Também pode tocar no monte e comprar 1. Se a
+  comprada servir, pode jogá-la (ou passar com a seta); se não servir, a vez passa.
 - Carta que não serve: balança, som neutro, e a carta da mesa e a cor da mesa piscam para comparar.
-- **Mais 1 / menos 1:** mesma cor com a quantidade vizinha vale uma estrela.
-- **Atenção!** (serve sempre): aparece para todos uma pergunta de 5 s: quantos bichinhos tem a carta
-  da mesa; qual cor aparece mais na pilha (que se espalha por 2 s e some); ou quem tem menos cartas.
-  Quem acerta descarta 1 carta (a de mais bichinhos). Depois, quem jogou escolhe a nova cor.
-- Ficou com 1 carta: tocar na **campainha** em até 3 s; senão compra 1.
-- Vence a rodada quem zerar a mão (coroa). Partida de 1, 3 ou 5 rodadas; empate em coroas
-  desempata nas estrelas; empate de novo, mais de um vencedor. Não há cartas de punição.
+- **Pular** (bichinho com "proibido"): o próximo perde a vez.
+- **Inverter** (duas setas): o sentido da vez muda (a seta da mesa gira). Com 2 jogadores, vale
+  como Pular.
+- **+2** (duas cartinhas): o próximo compra 2 e perde a vez.
+- **Coringa** (roda com os 4 bichinhos): serve sempre; quem jogou escolhe a nova cor.
+- **Coringa +4**: escolhe a cor, e o próximo compra 4 e perde a vez. Só pode ser jogado por quem
+  não tem nenhuma carta da cor da mesa.
+- Ficou com 1 carta: tocar na **campainha** em até 3 s (é o "aviso" de última carta); senão compra 2.
+- Vence a rodada quem zerar a mão (coroa). Partida de 1, 3 ou 5 rodadas. Empate em coroas dá mais
+  de um vencedor.
 - Fim: pódio com os bichinhos e festa; "Jogar de novo" (em rede, quem cuida da sala ou o líder).
 
 ## Festival dos Números
@@ -241,8 +246,8 @@ No fim, o vencedor comemora sem parar em cima da torre de moedas.
 | Jogos da coleção (nome, cor e desenho do cartão, pronto/em breve) | `src/games/catalog.ts` |
 | Dificuldades (nome, até quanto, mostra o número) | `src/games/ids.ts` |
 | Contrato dos jogos novos (motor, tela por jogador, prazos, computador) | `src/games/types.ts`, `src/games/registry.ts` |
-| Bicho Baralho: regras e tempos (campainha, pergunta) | `src/games/baralho/engine/engine.ts` |
-| Bicho Baralho: computador (atraso, ~10% de erro) | `src/games/baralho/engine/bot.ts` |
+| Bicho Baralho: regras e tempos (cartas de ação, campainha) | `src/games/baralho/engine/engine.ts` |
+| Bicho Baralho: computador (qual carta jogar, cor do coringa, ~10% esquece a campainha) | `src/games/baralho/engine/bot.ts` |
 | Bicho Baralho: desenho das cartas e bichinho de cada cor | `src/games/baralho/ui/cards.ts` |
 | Bicho Baralho: tela da partida | `src/games/baralho/ui/screen.ts` |
 | Festival: minijogos, tempos e pontos | `src/games/festival/engine/engine.ts` |

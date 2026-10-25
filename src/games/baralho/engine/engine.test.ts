@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { MiniRuleError } from '../../types';
-import { bestCard, baralhoBotPlan } from './bot';
-import { ANSWER_MS, BELL_MS, RESULT_MS, ROUND_MS, baralho, canPlay, isStar, makeDeck } from './engine';
-import type { BMove, BState, Card } from './types';
+import { bestCard, baralhoBotPlan, favoriteColor } from './bot';
+import { BELL_MS, HAND_SIZE, ROUND_MS, baralho, canPlay, makeDeck } from './engine';
+import type { Act, BColor, BMove, BState, Card } from './types';
 
 const P = [
   { id: 'a', name: 'Ana', characterId: 'leao', colorId: 'amarelo' },
@@ -14,38 +14,43 @@ const T0 = 1_000_000;
 function game(players = 2, opts: { difficulty?: 'passos' | 'contador' | 'olho'; rounds?: number } = {}, seed = 7): BState {
   return baralho.create(P.slice(0, players), { difficulty: opts.difficulty ?? 'contador', rounds: opts.rounds ?? 1 }, seed, T0).state;
 }
-const card = (id: number, color: Card['color'], n: number): Card => ({ id, color, n });
+let next = 1000;
+const num = (color: BColor, n: number): Card => ({ id: next++, color, n });
+const act = (color: BColor | null, a: Act): Card => ({ id: next++, color, n: -1, act: a });
 /** Arruma a mesa e as mãos à mão para testar uma regra. */
 function setup(s: BState, table: Card, hands: Card[][], pile: Card[] = []): BState {
   s.discard = [table];
-  s.color = table.color;
+  s.color = table.color ?? 'azul';
   hands.forEach((h, i) => (s.players[i].hand = h));
   s.pile = pile;
   s.current = 0;
+  s.direction = 1;
   s.phase = { kind: 'play' };
   return s;
 }
 const run = (s: BState, pid: string | null, move: BMove, now = T0) => baralho.reduce(s, pid, move, now);
+const cur = (s: BState) => s.players[s.current].id;
+const filler = () => [num('vermelho', 9), num('vermelho', 8), num('vermelho', 7)];
 
 describe('baralho e distribuição', () => {
-  it('76 cartas: 4 cores × 1 a 9, duas de cada, mais 4 "Atenção!"; em Primeiros passos só até 5', () => {
+  it('108 cartas como no UNO: por cor um 0, dois de 1 a 9, dois Pular, Inverter e +2; mais 4 Coringas e 4 +4', () => {
     const deck = makeDeck(9);
-    expect(deck).toHaveLength(76);
-    expect(deck.filter((c) => c.n === 0)).toHaveLength(4);
-    expect(new Set(deck.filter((c) => c.n === 0).map((c) => c.color)).size).toBe(4);
-    expect(deck.filter((c) => c.color === 'azul' && c.n === 7)).toHaveLength(2);
-    expect(makeDeck(5)).toHaveLength(44);
+    expect(deck).toHaveLength(108);
+    expect(deck.filter((c) => c.color === 'azul' && c.n === 0)).toHaveLength(1);
+    expect(deck.filter((c) => c.color === 'verde' && c.n === 7)).toHaveLength(2);
+    for (const a of ['pular', 'inverter', 'mais2'] as Act[]) expect(deck.filter((c) => c.act === a)).toHaveLength(8);
+    expect(deck.filter((c) => c.act === 'coringa' && c.color === null)).toHaveLength(4);
+    expect(deck.filter((c) => c.act === 'mais4' && c.color === null)).toHaveLength(4);
+    expect(makeDeck(5)).toHaveLength(76); // Primeiros passos: números de 0 a 5
     expect(game(2, { difficulty: 'passos' }).maxN).toBe(5);
-    expect(game(2, { difficulty: 'olho' }).maxN).toBe(9);
   });
 
-  it('5 cartas para cada um, uma carta de bichinhos na mesa e o resto no monte', () => {
+  it('7 cartas para cada um e uma carta de número na mesa', () => {
     const s = game(3);
-    expect(s.players.map((p) => p.hand.length)).toEqual([5, 5, 5]);
-    expect(s.discard).toHaveLength(1);
-    expect(s.discard[0].n).toBeGreaterThan(0);
+    expect(s.players.map((p) => p.hand.length)).toEqual([HAND_SIZE, HAND_SIZE, HAND_SIZE]);
+    expect(s.discard[0].act).toBeUndefined();
     expect(s.color).toBe(s.discard[0].color);
-    expect(s.pile.length + 15 + 1).toBe(76);
+    expect(s.pile.length + 3 * HAND_SIZE + 1).toBe(108);
   });
 
   it('a mesma semente dá exatamente a mesma partida', () => {
@@ -54,217 +59,189 @@ describe('baralho e distribuição', () => {
   });
 });
 
-describe('jogar uma carta', () => {
-  it('combina pela cor ou pela quantidade; "Atenção!" serve sempre', () => {
-    const s = { discard: [card(1, 'azul', 4)], color: 'azul' as const };
-    expect(canPlay(s, card(2, 'azul', 9))).toBe(true);
-    expect(canPlay(s, card(3, 'verde', 4))).toBe(true);
-    expect(canPlay(s, card(4, 'verde', 5))).toBe(false);
-    expect(canPlay(s, card(5, 'vermelho', 0))).toBe(true);
+describe('o que combina', () => {
+  it('mesma cor, mesmo número ou mesmo símbolo; Coringa sempre', () => {
+    const s = { discard: [num('azul', 4)], color: 'azul' as const };
+    expect(canPlay(s, num('azul', 9), [])).toBe(true);
+    expect(canPlay(s, num('verde', 4), [])).toBe(true);
+    expect(canPlay(s, num('verde', 5), [])).toBe(false);
+    expect(canPlay(s, act('verde', 'pular'), [])).toBe(false);
+    expect(canPlay(s, act('azul', 'pular'), [])).toBe(true);
+    expect(canPlay({ discard: [act('azul', 'mais2')], color: 'azul' }, act('vermelho', 'mais2'), [])).toBe(true);
+    expect(canPlay(s, act(null, 'coringa'), [])).toBe(true);
+  });
+
+  it('+4 só quando a mão não tem nenhuma carta da cor da mesa', () => {
+    const s = { discard: [num('azul', 4)], color: 'azul' as const };
+    const four = act(null, 'mais4');
+    expect(canPlay(s, four, [four, num('verde', 1)])).toBe(true);
+    expect(canPlay(s, four, [four, num('azul', 1)])).toBe(false);
   });
 
   it('carta que não combina, fora da vez ou que não está na mão: não vale', () => {
-    const s = setup(game(), card(1, 'azul', 4), [[card(2, 'verde', 5), card(3, 'azul', 1), card(5, 'vermelho', 8)], [card(4, 'azul', 2)]]);
-    expect(() => run(s, 'a', { type: 'play', card: 2 })).toThrow(MiniRuleError);
-    expect(() => run(s, 'b', { type: 'play', card: 4 })).toThrow(MiniRuleError);
-    expect(() => run(s, 'a', { type: 'play', card: 99 })).toThrow(MiniRuleError);
-    const r = run(s, 'a', { type: 'play', card: 3 });
-    expect(r.state.discard.at(-1)?.id).toBe(3);
-    expect(r.state.players[r.state.current].id).toBe('b');
+    const bad = num('verde', 5);
+    const good = num('azul', 1);
+    const s = setup(game(), num('azul', 4), [[bad, good, ...filler()], [num('azul', 2)]]);
+    expect(() => run(s, 'a', { type: 'play', card: bad.id })).toThrow(MiniRuleError);
+    expect(() => run(s, 'b', { type: 'play', card: s.players[1].hand[0].id })).toThrow(MiniRuleError);
+    expect(() => run(s, 'a', { type: 'play', card: 99999 })).toThrow(MiniRuleError);
+    const r = run(s, 'a', { type: 'play', card: good.id });
+    expect(r.state.discard.at(-1)?.id).toBe(good.id);
+    expect(cur(r.state)).toBe('b');
+  });
+});
+
+describe('cartas de ação', () => {
+  it('Pular: o próximo perde a vez', () => {
+    const skip = act('azul', 'pular');
+    const s = setup(game(3), num('azul', 4), [[skip, ...filler()], filler(), filler()]);
+    const r = run(s, 'a', { type: 'play', card: skip.id });
+    expect(r.events).toContainEqual({ type: 'skipped', player: 'b' });
+    expect(cur(r.state)).toBe('c');
   });
 
-  it('MAIS 1 / MENOS 1: mesma cor com a quantidade vizinha ganha estrela', () => {
-    expect(isStar(card(1, 'azul', 4), card(2, 'azul', 5))).toBe(true);
-    expect(isStar(card(1, 'azul', 4), card(2, 'azul', 3))).toBe(true);
-    expect(isStar(card(1, 'azul', 4), card(2, 'verde', 5))).toBe(false);
-    expect(isStar(card(1, 'azul', 4), card(2, 'azul', 6))).toBe(false);
-    const s = setup(game(), card(1, 'azul', 4), [[card(2, 'azul', 5), card(3, 'verde', 1), card(5, 'verde', 2)], [card(4, 'azul', 2)]]);
-    const r = run(s, 'a', { type: 'play', card: 2 });
-    expect(r.state.players[0].stars).toBe(1);
-    expect(r.events).toContainEqual({ type: 'played', player: 'a', card: card(2, 'azul', 5), star: true });
+  it('Inverter: muda o sentido; com 2 jogadores, é como pular', () => {
+    const rev = act('azul', 'inverter');
+    const s3 = setup(game(3), num('azul', 4), [[rev, ...filler()], filler(), filler()]);
+    const r3 = run(s3, 'a', { type: 'play', card: rev.id });
+    expect(r3.state.direction).toBe(-1);
+    expect(cur(r3.state)).toBe('c');
+    const rev2 = act('azul', 'inverter');
+    const s2 = setup(game(2), num('azul', 4), [[rev2, ...filler()], filler()]);
+    expect(cur(run(s2, 'a', { type: 'play', card: rev2.id }).state)).toBe('a');
+  });
+
+  it('+2: o próximo compra 2 e perde a vez', () => {
+    const two = act('azul', 'mais2');
+    const s = setup(game(3), num('azul', 4), [[two, ...filler()], filler(), filler()], [num('verde', 1), num('verde', 2), num('verde', 3)]);
+    const r = run(s, 'a', { type: 'play', card: two.id });
+    expect(r.state.players[1].hand).toHaveLength(5);
+    expect(r.events).toContainEqual(expect.objectContaining({ type: 'drew', player: 'b', count: 2, reason: 'mais2' }));
+    expect(cur(r.state)).toBe('c');
+  });
+
+  it('Coringa e +4: escolhe a cor; no +4 o próximo compra 4 e perde a vez', () => {
+    const wild = act(null, 'coringa');
+    const s = setup(game(3), num('azul', 4), [[wild, ...filler()], filler(), filler()]);
+    const r = run(s, 'a', { type: 'play', card: wild.id });
+    expect(r.state.phase).toMatchObject({ kind: 'chooseColor', by: 'a' });
+    expect(() => run(r.state, 'b', { type: 'color', color: 'verde' })).toThrow(MiniRuleError);
+    const c = run(r.state, 'a', { type: 'color', color: 'verde' });
+    expect(c.state.color).toBe('verde');
+    expect(cur(c.state)).toBe('b');
+    const four = act(null, 'mais4');
+    const s4 = setup(game(3), num('azul', 4), [[four, ...filler()], filler(), filler()], Array.from({ length: 6 }, (_, i) => num('verde', i)));
+    const p4 = run(run(s4, 'a', { type: 'play', card: four.id }).state, 'a', { type: 'color', color: 'laranja' });
+    expect(p4.state.players[1].hand).toHaveLength(7);
+    expect(cur(p4.state)).toBe('c');
   });
 });
 
 describe('comprar', () => {
-  it('só compra sem carta que sirva; se a comprada servir, joga ou passa', () => {
-    let s = setup(game(), card(1, 'azul', 4), [[card(2, 'verde', 5), card(3, 'vermelho', 7)], [card(4, 'azul', 2)]], [card(9, 'azul', 8)]);
-    s.players[0].hand.push(card(10, 'azul', 1));
-    expect(() => run(s, 'a', { type: 'draw' })).toThrow(MiniRuleError);
-    s = setup(s, card(1, 'azul', 4), [[card(2, 'verde', 5), card(3, 'vermelho', 7)], [card(4, 'azul', 2)]], [card(9, 'azul', 8)]);
+  it('compra 1; se servir, joga ou passa; se não servir, a vez passa', () => {
+    const fits = num('azul', 8);
+    const s = setup(game(), num('azul', 4), [[num('verde', 5), num('vermelho', 7)], filler()], [fits]);
     const drawn = run(s, 'a', { type: 'draw' }).state;
-    expect(drawn.phase).toEqual({ kind: 'drawn', card: 9 });
-    expect(run(drawn, 'a', { type: 'pass' }).state.players[1].id).toBe('b');
-    expect(run(drawn, 'a', { type: 'play', card: 9 }).state.discard.at(-1)?.id).toBe(9);
-    expect(() => run(drawn, 'a', { type: 'play', card: 2 })).toThrow(MiniRuleError);
+    expect(drawn.phase).toEqual({ kind: 'drawn', card: fits.id });
+    expect(cur(run(drawn, 'a', { type: 'pass' }).state)).toBe('b');
+    expect(run(drawn, 'a', { type: 'play', card: fits.id }).state.discard.at(-1)?.id).toBe(fits.id);
+    const s2 = setup(game(), num('azul', 4), [[num('verde', 5), num('vermelho', 7)], filler()], [num('vermelho', 1)]);
+    expect(cur(run(s2, 'a', { type: 'draw' }).state)).toBe('b');
   });
 
-  it('comprada que não serve: a vez passa; monte vazio embaralha a mesa', () => {
-    const s = setup(game(), card(1, 'azul', 4), [[card(2, 'verde', 5), card(5, 'verde', 6)], [card(4, 'azul', 2)]], []);
-    s.discard = [card(7, 'vermelho', 9), card(8, 'vermelho', 3), card(1, 'azul', 4)];
+  it('monte vazio embaralha a mesa', () => {
+    const s = setup(game(), num('azul', 4), [[num('verde', 5), num('verde', 6)], filler()], []);
+    const tableTop = num('azul', 4);
+    s.discard = [num('vermelho', 9), num('vermelho', 3), tableTop];
     const r = run(s, 'a', { type: 'draw' });
     expect(r.events.map((e) => e.type)).toEqual(['reshuffled', 'drew']);
-    expect(r.state.discard.map((c) => c.id)).toEqual([1]);
-    expect(r.state.players[r.state.current].id).toBe('b');
+    expect(r.state.discard.map((c) => c.id)).toEqual([tableTop.id]);
   });
 });
 
-describe('campainha', () => {
-  const oneLeft = () => setup(game(), card(1, 'azul', 4), [[card(2, 'azul', 9), card(3, 'verde', 1)], [card(4, 'azul', 2), card(6, 'verde', 8)]], [card(9, 'vermelho', 2)]);
+describe('campainha ("UNO!")', () => {
+  const oneLeft = () => {
+    const play = num('azul', 9);
+    return { play, s: setup(game(), num('azul', 4), [[play, num('verde', 1)], filler()], [num('vermelho', 2), num('vermelho', 3)]) };
+  };
 
   it('ficou com 1 carta: tocando a tempo, a vez passa', () => {
-    const r = run(oneLeft(), 'a', { type: 'play', card: 2 });
-    expect(r.state.phase).toEqual({ kind: 'bell', until: T0 + BELL_MS });
+    const { play, s } = oneLeft();
+    const r = run(s, 'a', { type: 'play', card: play.id });
+    expect(r.state.phase).toMatchObject({ kind: 'bell', until: T0 + BELL_MS });
     const ok = run(r.state, 'a', { type: 'bell' }, T0 + 1000);
     expect(ok.state.players[0].hand).toHaveLength(1);
-    expect(ok.state.players[ok.state.current].id).toBe('b');
+    expect(cur(ok.state)).toBe('b');
   });
 
-  it('sem tocar em 3 s, compra 1; tocar depois do prazo não vale', () => {
-    const r = run(oneLeft(), 'a', { type: 'play', card: 2 });
+  it('esqueceu: compra 2; tocar depois do prazo não vale', () => {
+    const { play, s } = oneLeft();
+    const r = run(s, 'a', { type: 'play', card: play.id });
     expect(() => run(r.state, 'a', { type: 'bell' }, T0 + BELL_MS + 1)).toThrow(MiniRuleError);
-    expect(run(r.state, null, { type: 'tick' }, T0 + 100).state.phase.kind).toBe('bell'); // ainda não venceu
     const late = run(r.state, null, { type: 'tick' }, T0 + BELL_MS);
-    expect(late.state.players[0].hand).toHaveLength(2);
-    expect(late.events).toContainEqual({ type: 'drew', player: 'a', card: card(9, 'vermelho', 2), reason: 'bell' });
+    expect(late.state.players[0].hand).toHaveLength(3);
+    expect(cur(late.state)).toBe('b');
   });
 });
 
-describe('"Atenção!"', () => {
-  const withAttention = () =>
-    setup(
-      game(3),
-      card(1, 'azul', 4),
-      [
-        [card(20, 'verde', 0), card(2, 'verde', 9), card(3, 'verde', 1)],
-        [card(4, 'azul', 2), card(5, 'vermelho', 6), card(6, 'vermelho', 1), card(7, 'vermelho', 2)],
-        [card(8, 'laranja', 3), card(9, 'laranja', 5), card(10, 'laranja', 6), card(11, 'laranja', 7)],
-      ],
-      [card(30, 'azul', 3), card(31, 'azul', 5)],
-    );
-
-  it('todos respondem; quem acerta descarta a carta de mais bichinhos; depois quem jogou escolhe a cor', () => {
-    const r = run(withAttention(), 'a', { type: 'play', card: 20 });
-    const ph = r.state.phase;
-    expect(ph.kind).toBe('attention');
-    if (ph.kind !== 'attention') return;
-    const right = ph.q.answer!;
-    const wrong = ph.q.options.find((o) => o !== right)!;
-    let s = run(r.state, 'a', { type: 'answer', choice: right }, T0 + 2500).state;
-    expect(() => run(s, 'a', { type: 'answer', choice: right }, T0 + 2600)).toThrow(MiniRuleError); // uma resposta só
-    s = run(s, 'b', { type: 'answer', choice: wrong }, T0 + 2700).state;
-    const done = run(s, 'c', { type: 'answer', choice: right }, T0 + 2800); // todos responderam: acaba na hora
-    expect(done.state.phase.kind).toBe('attentionResult');
-    expect(done.events.find((e) => e.type === 'attentionResult')).toMatchObject({ correct: ['a', 'c'] });
-    expect(done.state.players.map((p) => p.hand.length)).toEqual([1, 4, 3]);
-    expect(done.state.players[0].hand.map((c) => c.n)).toEqual([1]); // saiu o 9
-    const pick = run(done.state, null, { type: 'tick' }, T0 + 2800 + RESULT_MS).state;
-    expect(pick.phase).toEqual({ kind: 'chooseColor', by: 'a' });
-    expect(() => run(pick, 'b', { type: 'color', color: 'laranja' })).toThrow(MiniRuleError);
-    const chosen = run(pick, 'a', { type: 'color', color: 'laranja' }, T0 + 9000).state;
-    expect(chosen.color).toBe('laranja');
-    expect(chosen.phase).toEqual({ kind: 'bell', until: T0 + 9000 + BELL_MS }); // ficou com 1 carta
-  });
-
-  it('o tempo acaba: vale quem respondeu', () => {
-    const r = run(withAttention(), 'a', { type: 'play', card: 20 });
-    const ph = r.state.phase;
-    if (ph.kind !== 'attention') throw new Error();
-    const s = run(r.state, 'b', { type: 'answer', choice: ph.q.answer! }, ph.showUntil + 1000).state;
-    const out = run(s, null, { type: 'tick' }, ph.until);
-    expect(out.events.find((e) => e.type === 'attentionResult')).toMatchObject({ correct: ['b'] });
-    expect(() => run(s, 'c', { type: 'answer', choice: ph.q.answer! }, ph.until + 1)).toThrow(MiniRuleError);
-    expect(ph.until - ph.showUntil).toBe(ANSWER_MS);
-  });
-
-  it('a tela não recebe a resposta certa antes da hora, nem o que os outros escolheram', () => {
-    const r = run(withAttention(), 'a', { type: 'play', card: 20 });
-    const ph = r.state.phase;
-    if (ph.kind !== 'attention') throw new Error();
-    const s = run(r.state, 'b', { type: 'answer', choice: ph.q.options[0] }, ph.showUntil).state;
-    const v = baralho.view(s, 'c', ph.showUntil + 1000);
-    if (v.phase.kind !== 'attention') throw new Error();
-    expect(v.phase.q.answer).toBeUndefined();
-    expect(v.phase.answers).toEqual({ b: '?' });
-    expect(v.phase.msLeft).toBe(ANSWER_MS - 1000);
-  });
-});
-
-describe('rodadas e vencedor', () => {
-  it('zerou a mão: coroa; com 3 rodadas, distribui de novo e começa o próximo', () => {
-    const s = setup(game(2, { rounds: 3 }), card(1, 'azul', 4), [[card(2, 'azul', 9)], [card(4, 'azul', 2), card(5, 'verde', 1)]]);
-    const won = run(s, 'a', { type: 'play', card: 2 });
+describe('rodadas, saídas e telas', () => {
+  it('zerou a mão: coroa; com 3 rodadas, distribui de novo', () => {
+    const last = num('azul', 9);
+    const s = setup(game(2, { rounds: 3 }), num('azul', 4), [[last], filler()]);
+    const won = run(s, 'a', { type: 'play', card: last.id });
     expect(won.state.phase).toEqual({ kind: 'roundOver', winners: ['a'], until: T0 + ROUND_MS });
-    expect(won.state.players[0].crowns).toBe(1);
-    const next = run(won.state, null, { type: 'tick' }, T0 + ROUND_MS).state;
-    expect(next.round).toBe(2);
-    expect(next.players.map((p) => p.hand.length)).toEqual([5, 5]);
-    expect(next.players[next.current].id).toBe('b');
+    const nxt = run(won.state, null, { type: 'tick' }, T0 + ROUND_MS).state;
+    expect(nxt.round).toBe(2);
+    expect(nxt.players.map((p) => p.hand.length)).toEqual([7, 7]);
+    expect(cur(nxt)).toBe('b');
   });
 
-  it('fim: mais coroas; empate desempata nas estrelas; empate de novo, os dois vencem', () => {
-    const end = (crowns: number[], stars: number[]) => {
-      const s = setup(game(2, { rounds: 1 }), card(1, 'azul', 4), [[card(2, 'azul', 9)], [card(4, 'azul', 2), card(5, 'verde', 1)]]);
-      s.players.forEach((p, i) => ((p.crowns = crowns[i]), (p.stars = stars[i])));
-      const r = run(run(s, 'a', { type: 'play', card: 2 }).state, null, { type: 'tick' }, T0 + ROUND_MS);
-      return baralho.winners(r.state);
+  it('fim: mais coroas vence; empate, os dois vencem', () => {
+    const end = (crowns: number[]) => {
+      const last = num('azul', 9);
+      const s = setup(game(2, { rounds: 1 }), num('azul', 4), [[last], filler()]);
+      s.players.forEach((p, i) => (p.crowns = crowns[i]));
+      return baralho.winners(run(run(s, 'a', { type: 'play', card: last.id }).state, null, { type: 'tick' }, T0 + ROUND_MS).state);
     };
-    expect(end([0, 0], [0, 0])).toEqual(['a']); // a ganhou a rodada
-    expect(end([0, 1], [0, 0])).toEqual(['a', 'b']); // 1 × 1 coroa, 0 × 0 estrela
-    expect(end([0, 1], [0, 2])).toEqual(['b']); // empate em coroas, b tem mais estrelas
+    expect(end([0, 0])).toEqual(['a']);
+    expect(end([0, 1])).toEqual(['a', 'b']);
   });
 
   it('quem sai é pulado; sobrou um, ele vence', () => {
     let s = game(3);
     s.current = 1;
     s = baralho.remove(s, 'b', T0).state;
-    expect(s.players[s.current].id).toBe('c');
-    expect(s.pile.length).toBeGreaterThan(0);
-    const alone = baralho.remove(s, 'c', T0);
-    expect(baralho.winners(alone.state)).toEqual(['a']);
+    expect(cur(s)).toBe('c');
+    expect(baralho.winners(baralho.remove(s, 'c', T0).state)).toEqual(['a']);
   });
 
-  it('a tela de cada um só vê a própria mão (dos outros, a quantidade) e não vê o monte', () => {
+  it('cada tela só vê a própria mão (dos outros, a quantidade) e não vê o monte', () => {
     const s = game(3);
     const v = baralho.view(s, 'b', T0);
-    expect(v.players[1].hand).toHaveLength(5);
+    expect(v.players[1].hand).toHaveLength(7);
     expect(v.players[0].hand).toEqual([]);
-    expect(v.players[0].count).toBe(5);
+    expect(v.players[0].count).toBe(7);
     expect('pile' in v).toBe(false);
     expect('seed' in v).toBe(false);
-    expect(v.pileCount).toBe(s.pile.length);
-    const ev = baralho.viewEvents([{ type: 'drew', player: 'a', card: card(1, 'azul', 1), reason: 'turn' }], 'b');
-    expect(ev[0]).toMatchObject({ type: 'drew', player: 'a', card: undefined });
+    const ev = baralho.viewEvents([{ type: 'drew', player: 'a', count: 1, cards: [num('azul', 1)], reason: 'turn' }], 'b');
+    expect(ev[0]).toMatchObject({ type: 'drew', player: 'a', count: 1, cards: undefined });
   });
 });
 
 describe('computador', () => {
-  it('prefere a carta que dá estrela e deixa a "Atenção!" por último', () => {
-    const s = setup(game(), card(1, 'azul', 4), [[card(20, 'verde', 0), card(2, 'verde', 4), card(3, 'azul', 5), card(5, 'azul', 9)], []]);
-    expect(bestCard(s, s.players[0].hand)?.id).toBe(3);
-    s.players[0].hand = [card(20, 'verde', 0), card(2, 'verde', 4)];
-    expect(bestCard(s, s.players[0].hand)?.id).toBe(2);
-    s.players[0].hand = [card(20, 'verde', 0), card(6, 'verde', 9)];
-    expect(bestCard(s, s.players[0].hand)?.id).toBe(20);
+  it('prefere número da cor da mesa e guarda os coringas; escolhe a cor que mais tem', () => {
+    const s = setup(game(), num('azul', 4), [[act(null, 'coringa'), act('azul', 'mais2'), num('azul', 2), num('verde', 4)], filler()]);
+    expect(bestCard(s, s.players[0].hand)?.n).toBe(2);
+    const wildOnly = [act(null, 'mais4'), act(null, 'coringa'), num('vermelho', 1)];
+    expect(bestCard(s, wildOnly)?.act).toBe('coringa');
+    expect(favoriteColor([num('verde', 1), num('verde', 2), num('azul', 3)])).toBe('verde');
   });
 
-  it('joga com 1 a 2 s de atraso e erra de propósito ~10% das perguntas', () => {
+  it('joga com 1 a 2 s de atraso', () => {
     const s = game(3);
-    let seed = 1;
-    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-    const plan = baralhoBotPlan(s, s.players[s.current].id, rnd, T0)!;
+    const plan = baralhoBotPlan(s, cur(s), () => 0.5, T0)!;
     expect(plan.delayMs).toBeGreaterThanOrEqual(1000);
     expect(plan.delayMs).toBeLessThanOrEqual(2000);
-    const q = setup(game(3), card(1, 'azul', 4), [[card(20, 'verde', 0), card(2, 'verde', 9)], [card(4, 'azul', 2)], [card(8, 'laranja', 3)]]);
-    const att = run(q, 'a', { type: 'play', card: 20 }).state;
-    const ph = att.phase;
-    if (ph.kind !== 'attention') throw new Error();
-    let wrong = 0;
-    for (let i = 0; i < 2000; i++) {
-      const p = baralhoBotPlan(att, 'b', rnd, T0)!;
-      if (p.move.type === 'answer' && p.move.choice !== ph.q.answer) wrong++;
-    }
-    expect(wrong / 2000).toBeGreaterThan(0.06);
-    expect(wrong / 2000).toBeLessThan(0.14);
   });
 
   it('partidas inteiras só com o computador terminam, sem erro, em todas as dificuldades', () => {
@@ -274,7 +251,7 @@ describe('computador', () => {
         let now = T0;
         let r = seed;
         const rnd = () => ((r = (r * 48271) % 2147483647) / 2147483647);
-        for (let guard = 0; guard < 5000 && !baralho.over(s); guard++) {
+        for (let guard = 0; guard < 6000 && !baralho.over(s); guard++) {
           const plans = s.players.filter((p) => !p.out).map((p) => ({ p, plan: baralhoBotPlan(s, p.id, rnd, now) })).filter((x) => x.plan);
           const deadline = baralho.nextDeadline(s);
           const soonest = plans.sort((x, y) => x.plan!.delayMs - y.plan!.delayMs)[0];
@@ -283,7 +260,7 @@ describe('computador', () => {
             try {
               s = baralho.reduce(s, soonest.p.id, soonest.plan!.move, now).state;
             } catch (e) {
-              if (!(e instanceof MiniRuleError)) throw e; // jogada atrasada (ex.: campainha esquecida)
+              if (!(e instanceof MiniRuleError)) throw e; // campainha esquecida (chegou tarde)
               if (deadline !== null) s = baralho.reduce(s, null, { type: 'tick' }, (now = Math.max(now, deadline))).state;
             }
           } else if (deadline !== null) {

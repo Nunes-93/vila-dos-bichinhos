@@ -1086,6 +1086,11 @@ body[data-screen="game"]:has(.bb-screen) { background: #64a94d; }
 .bb-pile.can-draw::after { content: ""; position: absolute; inset: -2.4rem; border-radius: 3.6rem; border: 1rem solid #ffd23f; pointer-events: none; }
 .bb-top { width: 26rem; height: 36.4rem; animation: pop-in .25s ease; }
 .bb-color { width: 13rem; height: 13rem; }
+.bb-table-side { display: flex; flex-direction: column; align-items: center; gap: 2rem; }
+.bb-direction { width: 10rem; height: 10rem; transition: transform .5s ease; }
+.bb-direction.back { transform: scaleX(-1); }
+.spin { animation: bb-spin .7s ease; }
+@keyframes bb-spin { 0% { rotate: 0deg; } 100% { rotate: 360deg; } }
 .bb-rounds { display: flex; gap: .8rem; }
 .bb-round-dot { width: 4.4rem; height: 4.4rem; opacity: .3; filter: grayscale(1); }
 .bb-round-dot.done { opacity: 1; filter: none; }
@@ -1128,12 +1133,7 @@ body[data-screen="game"]:has(.bb-screen) { background: #64a94d; }
 .bb-timer { width: 70rem; max-width: 100%; height: 2.4rem; border-radius: 2rem; background: rgba(255,255,255,.7); border: .5rem solid var(--ink); overflow: hidden; }
 .bb-timer-fill { height: 100%; background: var(--green); animation: bb-timer linear forwards; transform-origin: left center; }
 @keyframes bb-timer { from { transform: scaleX(1); } to { transform: scaleX(0); } }
-.bb-q { display: flex; flex-direction: column; align-items: center; gap: 2.4rem; padding: 3rem 5rem; min-width: 90rem; max-width: 140rem; }
-.bb-q-head { display: flex; align-items: center; gap: 2rem; }
 .bb-q-eye { width: 11rem; height: 11rem; animation: pulse 1s ease-in-out infinite; }
-.bb-q-who { width: 8rem; height: 8.5rem; }
-.bb-q-body:empty { display: none; }
-.bb-q-card { width: 20rem; height: 28rem; }
 .bb-spread { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.6rem; max-width: 110rem; transition: opacity .4s, transform .4s; }
 .bb-spread .bb-card { width: 11rem; height: 15.4rem; animation: pop-in .3s ease backwards; animation-delay: calc(var(--i) * 60ms); }
 .bb-spread.gone { opacity: 0; transform: scale(.6); height: 0; overflow: hidden; }
@@ -1141,25 +1141,8 @@ body[data-screen="game"]:has(.bb-screen) { background: #64a94d; }
 .bb-options.hidden { display: none; }
 .bb-option { width: 18rem; height: 18rem; border-radius: 4rem; background: #fff; border: .8rem solid var(--ink); box-shadow: 0 1rem 0 rgba(74,52,40,.25); cursor: pointer;
   display: flex; align-items: center; justify-content: center; padding: 1.6rem; font: inherit; }
-.bb-option.number span { font-size: 11rem; font-weight: 800; line-height: 1; }
 .bb-option.color { border-radius: 50%; padding: .8rem; }
 .bb-option.color > svg { width: 100%; height: 100%; }
-.bb-option.player { width: auto; min-width: 20rem; height: auto; padding: 1.6rem 2rem; }
-.bb-q-player { display: flex; flex-direction: column; align-items: center; gap: 1rem; }
-.bb-q-backs { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem; max-width: 22rem; }
-.bb-options.answered .bb-option { pointer-events: none; }
-.bb-options.answered .bb-option:not(.chosen) { opacity: .45; }
-.bb-option.chosen { box-shadow: 0 0 0 1rem #ffd23f, 0 1rem 0 1rem rgba(74,52,40,.25); transform: translateY(-1rem); }
-.bb-answered { display: flex; gap: 1.2rem; min-height: 7rem; }
-.bb-answered-player { width: 6.6rem; height: 7rem; animation: pop-in .25s ease; }
-.bb-result { display: flex; flex-direction: column; align-items: center; gap: 2rem; padding: 3rem 6rem; }
-.bb-result-answer { width: 18rem; height: 18rem; display: flex; align-items: center; justify-content: center; }
-.bb-result-answer.number { font-size: 14rem; font-weight: 800; color: var(--green); -webkit-text-stroke: .5rem var(--ink); paint-order: stroke fill; }
-.bb-result-check { width: 8rem; height: 8rem; }
-.bb-result-who { display: flex; gap: 2.4rem; min-height: 10rem; }
-.bb-result-player { position: relative; width: 10rem; height: 10.5rem; }
-.bb-result-player .bb-avatar { width: 100%; height: 100%; }
-.bb-result-star { position: absolute; right: -2rem; top: -2rem; width: 5.4rem; height: 5.4rem; animation: twinkle .6s ease-in-out infinite alternate; }
 .bb-choosing { position: absolute; right: 6rem; top: 26rem; display: flex; align-items: center; gap: 1rem; padding: 1rem 2rem; border-radius: 3rem; background: #fff;
   border: .5rem solid var(--ink); pointer-events: none !important; animation: pop-in .25s ease; }
 .bb-choosing .bb-avatar { width: 7rem; height: 7.4rem; }
