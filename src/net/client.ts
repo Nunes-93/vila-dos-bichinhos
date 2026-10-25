@@ -2,6 +2,7 @@
 // ele mandou (sala de espera, estado da partida). A interface só escuta os avisos.
 
 import type { Action, GameEvent, GameState } from '../engine/types';
+import type { MiniEvent, MiniMove, MiniView } from '../games/registry';
 import { NET_VERSION, type ClientLink, type HostMsg, type HostSnapshot, type LobbyConfig, type Profile, type RejectReason, type RoomInfo, type SeatInfo } from './protocol';
 
 type Listener<T> = (v: T) => void;
@@ -20,6 +21,8 @@ export interface ClientEvents {
   lost: void;
   /** Outro jogador tocou nos dados (rolam juntos em todas as telas). */
   rolling: string;
+  /** Jogos novos: a tela deste aparelho mudou (`first`: a partida começou ou voltei para ela). */
+  view: { view: MiniView; events: MiniEvent[]; first: boolean };
 }
 
 export class RoomClient {
@@ -29,6 +32,8 @@ export class RoomClient {
   config: LobbyConfig | null = null;
   leaderId: string | null = null;
   state: GameState | null = null;
+  /** Jogo novo em andamento: o que este aparelho pode ver. */
+  mini: MiniView | null = null;
   seq = 0;
   private listeners: { [K in keyof ClientEvents]?: Listener<ClientEvents[K]>[] } = {};
   private ended = false;
@@ -104,6 +109,11 @@ export class RoomClient {
     this.link.send({ t: 'action', action });
   }
 
+  /** Jogada num jogo novo da coleção. */
+  move(move: MiniMove): void {
+    this.link.send({ t: 'move', move });
+  }
+
   /** Avisa os outros que comecei a rolar os dados. */
   rolling(): void {
     this.link.send({ t: 'rolling' });
@@ -161,8 +171,9 @@ export class RoomClient {
       case 'lobby':
         // Voltou para a sala de espera depois de uma partida (jogar de novo).
         // (a sala de espera só é enviada quando não há partida em andamento)
-        if (this.state) {
+        if (this.state || this.mini) {
           this.state = null;
+          this.mini = null;
           this.seq = 0;
         }
         this.room = m.room;
@@ -197,6 +208,13 @@ export class RoomClient {
         return this.emit('moveTo', m.address);
       case 'rolling':
         return this.emit('rolling', m.playerId);
+      case 'view': {
+        const first = !this.mini;
+        if (!first && m.seq < this.seq) return; // atrasada
+        this.mini = m.view;
+        this.seq = m.seq;
+        return this.emit('view', { view: m.view, events: m.events, first });
+      }
       case 'info':
         return;
     }

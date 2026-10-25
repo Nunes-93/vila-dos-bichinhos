@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { BOARD } from '../data/board';
 import { CARDS } from '../data/cards';
 import type { Action, DicePair } from '../engine/types';
@@ -6,6 +6,9 @@ import { botDecision } from '../engine/bot';
 import { HostHub } from './host';
 import { RoomClient } from './client';
 import type { ClientLink, HostMsg, LobbyConfig } from './protocol';
+import type { MiniMove } from '../games/registry';
+import { canPlay } from '../games/baralho/engine/engine';
+import type { BState, BView } from '../games/baralho/engine/types';
 
 const rules = { board: BOARD, cards: CARDS };
 const config: LobbyConfig = { endMode: 'laps', laps: 1, minutes: 12, doublesRollAgain: true };
@@ -444,5 +447,134 @@ describe('coleção de jogos na sala', () => {
     await flush();
     expect(hub.host.start()).toBe(false);
     expect(hub.host.state).toBeNull();
+  });
+});
+
+describe('Bicho Baralho em rede', () => {
+  // Cada aparelho decide só pelo que vê (a própria mão e a mesa).
+  const decide = (c: RoomClient): MiniMove | null => {
+    const v = c.mini as BView | null;
+    const me = v?.players.find((p) => p.id === v.me);
+    if (!v || !me || me.out) return null;
+    const mine = v.players[v.current]?.id === v.me;
+    const ph = v.phase;
+    if (ph.kind === 'play' && mine) {
+      const card = me.hand.find((x) => canPlay(v, x));
+      return card ? { type: 'play', card: card.id } : { type: 'draw' };
+    }
+    if (ph.kind === 'drawn' && mine) return { type: 'play', card: ph.card };
+    if (ph.kind === 'bell' && mine) return { type: 'bell' };
+    if (ph.kind === 'attention' && ph.answers[v.me!] === undefined) return { type: 'answer', choice: ph.q.options[0] };
+    if (ph.kind === 'chooseColor' && ph.by === v.me) return { type: 'color', color: 'verde' };
+    return null;
+  };
+  const cardRoom = () => {
+    const hub = new HostHub({ room: { name: 'Cartas', locked: false }, config: { ...config, game: 'baralho', difficulty: 'contador', rounds: 1 }, rules, seed: 5 });
+    const host = new RoomClient(hub.localLink());
+    host.hello('dev-host', { name: 'Yan', characterId: 'passarinho', colorId: 'vermelho' });
+    const a = join(hub, 'c1', 'Ísis', 'coelho', 'branco');
+    const b = join(hub, 'c2', 'Nunes', 'raposa', 'laranja');
+    return { hub, host, a, b };
+  };
+
+  it('rodada completa entre anfitrião e dois clientes: cada um vê só a própria mão e todos terminam iguais', async () => {
+    vi.useFakeTimers();
+    try {
+      const { hub, host, a, b } = cardRoom();
+      await vi.advanceTimersByTimeAsync(20);
+      expect(hub.host.start()).toBe(true);
+      await vi.advanceTimersByTimeAsync(20);
+      const clients = [host, a, b];
+      for (const c of clients) {
+        const v = c.mini as BView;
+        expect(v.players.find((p) => p.id === v.me)!.hand).toHaveLength(5);
+        expect(v.players.filter((p) => p.id !== v.me).every((p) => p.hand.length === 0 && p.count === 5)).toBe(true);
+      }
+      // Jogada que não combina: o anfitrião recusa.
+      const refused: string[] = [];
+      clients.forEach((c) => c.on('refused', (r) => refused.push(r)));
+      const cur = clients.find((c) => (c.mini as BView).players[(c.mini as BView).current].id === c.myId)!;
+      const bad = (cur.mini as BView).players.find((p) => p.id === cur.myId)!.hand.find((x) => !canPlay(cur.mini as BView, x));
+      if (bad) {
+        cur.move({ type: 'play', card: bad.id });
+        await vi.advanceTimersByTimeAsync(20);
+        expect(refused).toContain('rule');
+      }
+      for (let i = 0; i < 4000 && !hub.host.mini!.over(hub.host.miniState); i++) {
+        let acted = false;
+        for (const c of clients) {
+          const m = decide(c);
+          if (m) {
+            c.move(m);
+            acted = true;
+            await vi.advanceTimersByTimeAsync(5);
+          }
+        }
+        await vi.advanceTimersByTimeAsync(acted ? 5 : 400);
+      }
+      await vi.advanceTimersByTimeAsync(50);
+      const winners = (hub.host.miniState as BState).phase;
+      expect(winners.kind).toBe('over');
+      for (const c of clients) expect((c.mini as BView).phase).toEqual(winners);
+      const s = hub.host.miniState as BState;
+      expect([...s.pile, ...s.discard, ...s.players.flatMap((p) => p.hand)]).toHaveLength(76);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('quem cai é jogado pelo computador e volta para a mesma mão', async () => {
+    vi.useFakeTimers();
+    try {
+      const { hub, a } = cardRoom();
+      await vi.advanceTimersByTimeAsync(20);
+      hub.host.start();
+      await vi.advanceTimersByTimeAsync(20);
+      const before = (hub.host.miniState as BState).players[1].hand.length;
+      hub.detach('c1'); // Ísis caiu
+      await vi.advanceTimersByTimeAsync(20);
+      expect((hub.host.miniState as BState).players[1].bot).toBe(true);
+      // Ninguém mais joga: o computador joga por todos (o anfitrião e o Nunes também caem).
+      hub.detach('c2');
+      hub.detach('local');
+      await vi.advanceTimersByTimeAsync(30_000);
+      const s = hub.host.miniState as BState;
+      expect(s.step).toBeGreaterThan(3); // a partida andou sem ninguém
+      const back = new RoomClient(memLink(hub, 'c9'));
+      back.hello('dev-c1', { name: 'Ísis', characterId: 'coelho', colorId: 'branco' });
+      await vi.advanceTimersByTimeAsync(20);
+      expect(back.myId).toBe('p2');
+      const v = back.mini as BView;
+      expect(v.players[1].hand).toHaveLength(v.players[1].count);
+      expect((hub.host.miniState as BState).players[1].bot).toBe(false);
+      expect(before).toBe(5);
+      void a;
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('sozinho contra o computador: bichinhos-robô ocupam as vagas e jogam sozinhos', async () => {
+    vi.useFakeTimers();
+    try {
+      const hub = new HostHub({ room: { name: 'Sozinho', locked: false }, config: { ...config, game: 'baralho', difficulty: 'passos', rounds: 1 }, rules, seed: 9 });
+      const kid = new RoomClient(hub.localLink());
+      kid.hello('dev-kid', { name: 'Ana', characterId: 'leao', colorId: 'amarelo' });
+      await vi.advanceTimersByTimeAsync(5);
+      hub.host.addBot({ name: '', characterId: 'porquinho', colorId: 'rosa' });
+      hub.host.addBot({ name: '', characterId: 'sapo', colorId: 'verde' });
+      await vi.advanceTimersByTimeAsync(5);
+      expect(kid.seats.map((s) => !!s.bot)).toEqual([false, true, true]);
+      expect(hub.host.start()).toBe(true);
+      for (let i = 0; i < 3000 && !hub.host.mini!.over(hub.host.miniState); i++) {
+        const m = decide(kid);
+        if (m) kid.move(m);
+        await vi.advanceTimersByTimeAsync(m ? 10 : 500);
+      }
+      expect(hub.host.mini!.over(hub.host.miniState)).toBe(true);
+      expect((kid.mini as BView).phase.kind).toBe('over');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

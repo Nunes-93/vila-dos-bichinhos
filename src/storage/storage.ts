@@ -3,7 +3,7 @@
 // - App Android: Capacitor Preferences (persiste mesmo se o sistema limpar o WebView).
 // Quem chama só usa loadJSON/saveJSON e não sabe qual dos dois está por baixo.
 
-import type { GameId } from '../games/catalog';
+import type { Difficulty, GameId } from '../games/ids';
 import { Capacitor } from '@capacitor/core';
 import { Preferences } from '@capacitor/preferences';
 import { DEFAULT_CONFIG, type GameConfig } from '../engine/types';
@@ -102,6 +102,9 @@ export interface Settings {
   lastPlayers: { name: string; characterId: string; colorId?: string }[];
   /** Último modo: com amigos ou contra o computador. */
   vsComputer: boolean;
+  /** Último nível e rodadas escolhidos nos jogos novos. */
+  difficulty?: Difficulty;
+  rounds?: number;
   /** Último aluguel escolhido (preço + N), contra o computador ou em rede. Sem escolha ainda: o padrão (+ 4). */
   rentExtra?: number;
   /** Criança e personagem do computador da última partida contra o computador. */

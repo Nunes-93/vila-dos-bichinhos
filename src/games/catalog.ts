@@ -6,25 +6,8 @@ import { PLAYER_COLORS } from '../art/palette';
 import { look } from '../ui/look';
 import { pipsSvg } from './pips';
 
-export type GameId = 'vila' | 'baralho' | 'festival' | 'memoria';
-
-/** Vale para todos da sala. "Olho vivo" esconde o número escrito: só contando os desenhos. */
-export type Difficulty = 'passos' | 'contador' | 'olho';
-
-export interface DifficultyInfo {
-  id: Difficulty;
-  name: string;
-  /** Maior quantidade que aparece (1 até este número). */
-  max: number;
-  /** Mostra o número escrito ao lado dos desenhos. */
-  numbers: boolean;
-}
-
-export const DIFFICULTIES: DifficultyInfo[] = [
-  { id: 'passos', name: 'Primeiros passos', max: 5, numbers: true },
-  { id: 'contador', name: 'Contador', max: 9, numbers: true },
-  { id: 'olho', name: 'Olho vivo', max: 9, numbers: false },
-];
+export { DIFFICULTIES, difficultyInfo, type Difficulty, type DifficultyInfo, type GameId } from './ids';
+import type { Difficulty, GameId } from './ids';
 
 export interface GameInfo {
   id: GameId;
@@ -93,15 +76,20 @@ function memoryArt(): string {
 
 export const GAMES: GameInfo[] = [
   { id: 'vila', name: 'Vila das Moedinhas', color: '#4CC163', art: boardArt, ready: true },
-  { id: 'baralho', name: 'Bicho Baralho', color: '#4D96FF', art: cardsArt, ready: false },
+  { id: 'baralho', name: 'Bicho Baralho', color: '#4D96FF', art: cardsArt, ready: true },
   { id: 'festival', name: 'Festival dos Números', color: '#FF9F1C', art: festivalArt, ready: false },
   { id: 'memoria', name: 'Memória da Vila', color: '#9B5DE5', art: memoryArt, ready: false },
 ];
 
-export function gameInfo(id: GameId | undefined): GameInfo {
-  return GAMES.find((g) => g.id === (id ?? 'vila')) ?? GAMES[0];
+/** Desenho do nível: bolinhas tipo dado (com o número), ou o olho (sem número). */
+export function levelArt(d: Difficulty): string {
+  const dot = '<circle cx="50" cy="50" r="40" fill="#4CC163" stroke="#4A3428" stroke-width="8"/>';
+  const num = (n: number, x: number, y: number) => `<text x="${x}" y="${y}" font-family="'Baloo 2', sans-serif" font-weight="800" font-size="30" fill="#4A3428" text-anchor="middle">${n}</text>`;
+  if (d === 'passos') return pipsSvg(3, dot, 8, 8, 64) + num(3, 84, 92);
+  if (d === 'contador') return pipsSvg(9, dot.replace('#4CC163', '#4D96FF'), 4, 4, 72) + num(9, 86, 94);
+  return `${pipsSvg(7, dot.replace('#4CC163', '#9B5DE5'), 4, 4, 64)}<g transform="translate(52 56) scale(.44)"><ellipse cx="50" cy="50" rx="44" ry="30" fill="#fff" stroke="#4A3428" stroke-width="8"/><circle cx="50" cy="50" r="17" fill="#4A3428"/></g>`;
 }
 
-export function difficultyInfo(id: Difficulty | undefined): DifficultyInfo {
-  return DIFFICULTIES.find((d) => d.id === id) ?? DIFFICULTIES[0];
+export function gameInfo(id: GameId | undefined): GameInfo {
+  return GAMES.find((g) => g.id === (id ?? 'vila')) ?? GAMES[0];
 }

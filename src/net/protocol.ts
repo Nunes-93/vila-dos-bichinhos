@@ -3,7 +3,8 @@
 // Os outros só mandam pedidos (entrar, escolher bichinho, jogar) e recebem o estado.
 
 import type { Action, GameConfig, GameEvent, GameState } from '../engine/types';
-import type { Difficulty, GameId } from '../games/catalog';
+import type { Difficulty, GameId } from '../games/ids';
+import type { MiniEvent, MiniMove, MiniView } from '../games/registry';
 
 /** 2: a sala escolhe o jogo da coleção (aparelhos com o app antigo recebem 'version'). */
 export const NET_VERSION = 2;
@@ -26,6 +27,8 @@ export interface SeatInfo {
   isHost: boolean;
   /** Este aparelho pode virar o servidor da sala (app no tablet/celular; o navegador não pode). */
   canHost: boolean;
+  /** Bichinho do computador (no "sozinho contra o computador"). */
+  bot?: boolean;
 }
 
 /** "Fotografia" da sala inteira, para passar o comando a outro aparelho. */
@@ -35,6 +38,8 @@ export interface HostSnapshot {
   config: LobbyConfig;
   seats: (SeatInfo & { deviceId: string; left?: boolean })[];
   state: import('../engine/types').GameState | null;
+  /** Partida de um jogo novo da coleção (estado completo, só entre anfitriões). */
+  mini?: { game: GameId; state: unknown } | null;
   seq: number;
   nextSeat: number;
   /** Aparelho que vai virar o novo anfitrião. */
@@ -52,6 +57,8 @@ export type LobbyConfig = Pick<GameConfig, 'endMode' | 'laps' | 'minutes' | 'dou
   game?: GameId;
   /** Dificuldade dos jogos de contar (vale para todos da sala). */
   difficulty?: Difficulty;
+  /** Bicho Baralho: partida de 1, 3 ou 5 rodadas. */
+  rounds?: number;
 };
 
 /** Prévia da sala mostrada na lista, antes de entrar. */
@@ -74,6 +81,8 @@ export type ClientMsg =
   | ({ t: 'hello'; v: number; deviceId: string; password?: string; canHost?: boolean } & Profile)
   | ({ t: 'pick' } & Profile)
   | { t: 'action'; action: Action }
+  /** Jogada num jogo novo da coleção (Bicho Baralho...). */
+  | { t: 'move'; move: MiniMove }
   /** Tocou nos dados: os outros aparelhos começam a rolar junto (o resultado vem na jogada). */
   | { t: 'rolling' }
   /** Quem manda na sala de espera (líder) pode mudar o fim da partida e começar. */
@@ -98,6 +107,8 @@ export type HostMsg =
   | { t: 'lobby'; room: RoomInfo; seats: SeatInfo[]; config: LobbyConfig; leaderId: string | null }
   | { t: 'start'; state: GameState; seq: number }
   | { t: 'update'; state: GameState; events: GameEvent[]; seq: number }
+  /** Jogos novos: o que este aparelho pode ver (a própria mão; dos outros, só a quantidade). */
+  | { t: 'view'; view: MiniView; events: MiniEvent[]; seq: number }
   | { t: 'refused'; reason: string }
   /** Quem está na vez tocou nos dados. */
   | { t: 'rolling'; playerId: string }

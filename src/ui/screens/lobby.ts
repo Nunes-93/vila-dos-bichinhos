@@ -7,7 +7,7 @@ import { sfx } from '../../audio/sound';
 import type { RoomClient } from '../../net/client';
 import type { HostHub } from '../../net/host';
 import { DEFAULT_CONFIG } from '../../engine/types';
-import { gameInfo } from '../../games/catalog';
+import { difficultyInfo, gameInfo, levelArt } from '../../games/catalog';
 import type { Profile } from '../../net/protocol';
 import { button, h, svg } from '../dom';
 import { look } from '../look';
@@ -115,6 +115,10 @@ export function lobbyScreen(o: LobbyOptions): { el: HTMLElement; destroy: () => 
       const twoDice = `<g transform="translate(2 22) scale(.47)">${dieFace(3, '#fff')}</g><g transform="translate(51 22) scale(.47)">${dieFace(3, '#fff')}</g>`;
       const g = gameInfo(cfg.game);
       configEl.append(item(g.art(), g.name));
+      if (g.id !== 'vila') {
+        configEl.append(item(levelArt(cfg.difficulty ?? 'passos'), difficultyInfo(cfg.difficulty).name));
+        if (g.id === 'baralho') configEl.append(item(crown, `${cfg.rounds ?? 1} ${(cfg.rounds ?? 1) === 1 ? 'rodada' : 'rodadas'}`));
+      }
       if (g.id === 'vila') configEl.append(
         cfg.endMode === 'laps'
           ? item(lap, `${cfg.laps} ${cfg.laps === 1 ? 'volta' : 'voltas'}`)

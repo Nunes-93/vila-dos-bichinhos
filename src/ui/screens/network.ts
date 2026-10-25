@@ -5,13 +5,13 @@ import { home, lock, play, plus, wifi } from '../../art/icons';
 import { sfx } from '../../audio/sound';
 import type { FoundRoom, Lan } from '../../net/lan';
 import type { RoomPeek } from '../../net/protocol';
-import type { GameId } from '../../games/catalog';
+import type { Difficulty, GameId } from '../../games/ids';
 import { speak } from '../../audio/speech';
 import { look } from '../look';
 import { button, h, svg } from '../dom';
 
 export interface NetworkChoice {
-  create?: { name: string; password: string; game?: GameId };
+  create?: { name: string; password: string; game?: GameId; difficulty?: Difficulty; rounds?: number };
   join?: { host: string; port: number; name: string; locked: boolean; password: string };
 }
 

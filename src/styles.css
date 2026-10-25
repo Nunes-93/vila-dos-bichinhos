@@ -1047,3 +1047,144 @@ body.resting :is(.c1, .c2, .parade-item, svg.character .ch-eyes, .panel.current 
 .hist-game { display: flex; flex-direction: column; align-items: center; gap: .4rem; width: 16rem; flex: none; }
 .hist-game > svg { width: 8rem; height: 8rem; border-radius: 2rem; border: .5rem solid var(--gc); background: #fff; padding: .4rem; }
 .hist-game span { font-size: 2.2rem; font-weight: 800; text-align: center; line-height: 1.05; }
+
+/* ===================================================================== Bicho Baralho */
+.bb-screen { background: radial-gradient(ellipse at 50% 45%, #8ccf74, #64a94d); overflow: hidden; }
+body[data-screen="game"]:has(.bb-screen) { background: #64a94d; }
+.bb-card svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 .6rem 0 rgba(74,52,40,.25)); }
+
+/* outros jogadores (em cima) */
+.bb-others { position: absolute; top: 1.6rem; left: 50%; translate: -50% 0; display: flex; gap: 2.4rem; }
+.bb-player { position: relative; display: flex; align-items: center; gap: 1.2rem; padding: .8rem 2.4rem .8rem 1rem; border-radius: 3rem; background: #fff;
+  border: .7rem solid var(--pc); box-shadow: 0 .8rem 0 rgba(74,52,40,.2); transition: transform .2s; }
+.bb-player.current { transform: scale(1.06); box-shadow: 0 0 0 .7rem var(--ink), 0 .8rem 0 .7rem rgba(74,52,40,.2); }
+.bb-player.out { opacity: .4; filter: grayscale(.8); }
+.bb-player.thinking .bb-avatar { animation: tilt .7s ease-in-out infinite alternate; }
+.bb-avatar { width: 9rem; height: 9.5rem; flex: none; }
+.bb-avatar.big { width: 18rem; height: 19rem; }
+.bb-player-info { display: flex; flex-direction: column; gap: .4rem; }
+.bb-name { font-size: 2.6rem; font-weight: 800; line-height: 1; }
+.bb-count { display: flex; align-items: center; gap: .8rem; font-size: 4rem; font-weight: 800; line-height: 1; }
+.bb-mini-back { width: 3.2rem; height: 4.5rem; flex: none; }
+.bb-badges { display: flex; gap: 1.2rem; }
+.bb-badge { display: flex; align-items: center; gap: .3rem; font-size: 2.6rem; font-weight: 800; }
+.bb-badge > svg { width: 3.4rem; height: 3.4rem; }
+.bb-robot { position: absolute; right: -2rem; top: -2rem; width: 5.4rem; height: 5.4rem; background: #fff; border-radius: 50%; }
+.bb-ringing { position: absolute; left: -2rem; top: -2.4rem; width: 6rem; height: 6rem; animation: wiggle .3s ease-in-out infinite; }
+
+/* mesa (centro) */
+.bb-table { position: absolute; top: 24rem; left: 50%; translate: -50% 0; display: flex; align-items: center; gap: 5rem; }
+.bb-pile { position: relative; width: 19rem; height: 26.6rem; padding: 0; border: 0; background: none; cursor: pointer; }
+.bb-pile-stack { position: relative; width: 100%; height: 100%; }
+.bb-pile-stack::before, .bb-pile-stack::after { content: ""; position: absolute; inset: 0; border-radius: 2rem; background: #8669BE; border: .5rem solid var(--ink); }
+.bb-pile-stack::before { translate: 1.2rem 1.2rem; }
+.bb-pile-stack::after { translate: .6rem .6rem; }
+.bb-pile-stack .bb-card { position: relative; z-index: 1; width: 100%; height: 100%; }
+.bb-pile-count { position: absolute; z-index: 2; right: -2.4rem; bottom: -2.4rem; min-width: 8rem; height: 8rem; padding: 0 1.4rem; border-radius: 4rem;
+  background: #fff; border: .5rem solid var(--ink); font-size: 4.4rem; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+.bb-pile.can-draw .bb-pile-stack { animation: pulse 1.1s ease-in-out infinite; }
+.bb-pile.can-draw::after { content: ""; position: absolute; inset: -2.4rem; border-radius: 3.6rem; border: 1rem solid #ffd23f; pointer-events: none; }
+.bb-top { width: 26rem; height: 36.4rem; animation: pop-in .25s ease; }
+.bb-color { width: 13rem; height: 13rem; }
+.bb-rounds { display: flex; gap: .8rem; }
+.bb-round-dot { width: 4.4rem; height: 4.4rem; opacity: .3; filter: grayscale(1); }
+.bb-round-dot.done { opacity: 1; filter: none; }
+.bb-round-dot.now { opacity: .8; filter: none; animation: pulse 1.4s ease-in-out infinite; }
+.bb-table .bb-rounds { position: absolute; left: 50%; top: -6rem; translate: -50% 0; }
+.flash { animation: bb-flash 1.2s ease; }
+@keyframes bb-flash { 20%, 60% { transform: scale(1.08); filter: drop-shadow(0 0 2rem #fff) drop-shadow(0 0 1rem #ffd23f); } 40%, 80% { transform: scale(1); } }
+
+/* eu (embaixo à esquerda) e a minha mão em leque */
+.bb-me { position: absolute; left: 3rem; bottom: 3rem; display: flex; flex-direction: column; align-items: center; gap: .8rem; padding: 1.2rem 2rem; border-radius: 3.6rem;
+  background: #fff; border: .7rem solid var(--pc); box-shadow: 0 .8rem 0 rgba(74,52,40,.2); }
+.bb-me .bb-avatar { width: 12rem; height: 12.6rem; }
+.bb-me.current { box-shadow: 0 0 0 .8rem #ffd23f, 0 .8rem 0 .8rem rgba(74,52,40,.2); }
+.bb-me.current .bb-avatar { animation: wiggle 1.4s ease-in-out infinite; }
+.bb-me.watching { border-color: #ddcdb9; }
+.bb-watch { width: 10rem; height: 10rem; }
+.bb-hand { position: absolute; left: 50%; bottom: 3rem; width: 0; height: 28rem; }
+.bb-hand-card { position: absolute; left: -10rem; bottom: 0; width: 20rem; height: 28rem; padding: 0; border: 0; background: none; cursor: pointer;
+  translate: var(--x) calc(-1 * var(--y)); rotate: var(--r); transform-origin: 50% 120%; transition: translate .25s ease, rotate .25s ease; touch-action: manipulation; }
+.bb-hand-card.bb-hint { translate: var(--x) calc(-1 * var(--y) - 3rem); }
+.bb-hand-card.bb-hint svg { filter: drop-shadow(0 0 .35rem #ffd23f) drop-shadow(0 0 .35rem #ffd23f) drop-shadow(0 .6rem 0 rgba(74,52,40,.25)); }
+.bb-hand-card.drawn { translate: var(--x) calc(-1 * var(--y) - 4rem); }
+.bb-hand-card.drawn svg { filter: drop-shadow(0 0 .5rem #ffd23f) drop-shadow(0 0 .5rem #ffd23f) drop-shadow(0 .6rem 0 rgba(74,52,40,.25)); }
+.bb-hand-card:active { translate: var(--x) calc(-1 * var(--y) - 2rem); }
+.bb-hand-card.going { opacity: .3; }
+.lift { animation: lift .6s ease; }
+@keyframes lift { 40% { transform: translateY(-3rem); } }
+.bb-side { position: absolute; right: 6rem; bottom: 6rem; }
+.bb-pass { width: 15rem !important; height: 15rem !important; background: #fff; border-radius: 50%; animation: pulse 1.2s ease-in-out infinite; }
+
+/* por cima: campainha, pergunta, cor, rodada */
+.bb-layer { position: absolute; inset: 0; pointer-events: none; z-index: 20; }
+.bb-layer > * { pointer-events: auto; }
+.bb-flying { position: fixed; z-index: 1001; pointer-events: none; transform-origin: 0 0; }
+.bb-flying svg { width: 100%; height: 100%; }
+.bb-burst { position: fixed; z-index: 1002; width: 9rem; height: 9rem; pointer-events: none; }
+.bb-bell-box { display: flex; flex-direction: column; align-items: center; gap: 3rem; }
+.bb-bell { width: 32rem; height: 32rem; padding: 5rem; border-radius: 50%; background: #ffd23f; border: 1rem solid var(--ink); box-shadow: 0 1.6rem 0 rgba(74,52,40,.3);
+  animation: wiggle .45s ease-in-out infinite; cursor: pointer; }
+.bb-timer { width: 70rem; max-width: 100%; height: 2.4rem; border-radius: 2rem; background: rgba(255,255,255,.7); border: .5rem solid var(--ink); overflow: hidden; }
+.bb-timer-fill { height: 100%; background: var(--green); animation: bb-timer linear forwards; transform-origin: left center; }
+@keyframes bb-timer { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+.bb-q { display: flex; flex-direction: column; align-items: center; gap: 2.4rem; padding: 3rem 5rem; min-width: 90rem; max-width: 140rem; }
+.bb-q-head { display: flex; align-items: center; gap: 2rem; }
+.bb-q-eye { width: 11rem; height: 11rem; animation: pulse 1s ease-in-out infinite; }
+.bb-q-who { width: 8rem; height: 8.5rem; }
+.bb-q-body:empty { display: none; }
+.bb-q-card { width: 20rem; height: 28rem; }
+.bb-spread { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.6rem; max-width: 110rem; transition: opacity .4s, transform .4s; }
+.bb-spread .bb-card { width: 11rem; height: 15.4rem; animation: pop-in .3s ease backwards; animation-delay: calc(var(--i) * 60ms); }
+.bb-spread.gone { opacity: 0; transform: scale(.6); height: 0; overflow: hidden; }
+.bb-options { display: flex; gap: 3rem; flex-wrap: wrap; justify-content: center; }
+.bb-options.hidden { display: none; }
+.bb-option { width: 18rem; height: 18rem; border-radius: 4rem; background: #fff; border: .8rem solid var(--ink); box-shadow: 0 1rem 0 rgba(74,52,40,.25); cursor: pointer;
+  display: flex; align-items: center; justify-content: center; padding: 1.6rem; font: inherit; }
+.bb-option.number span { font-size: 11rem; font-weight: 800; line-height: 1; }
+.bb-option.color { border-radius: 50%; padding: .8rem; }
+.bb-option.color > svg { width: 100%; height: 100%; }
+.bb-option.player { width: auto; min-width: 20rem; height: auto; padding: 1.6rem 2rem; }
+.bb-q-player { display: flex; flex-direction: column; align-items: center; gap: 1rem; }
+.bb-q-backs { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem; max-width: 22rem; }
+.bb-options.answered .bb-option { pointer-events: none; }
+.bb-options.answered .bb-option:not(.chosen) { opacity: .45; }
+.bb-option.chosen { box-shadow: 0 0 0 1rem #ffd23f, 0 1rem 0 1rem rgba(74,52,40,.25); transform: translateY(-1rem); }
+.bb-answered { display: flex; gap: 1.2rem; min-height: 7rem; }
+.bb-answered-player { width: 6.6rem; height: 7rem; animation: pop-in .25s ease; }
+.bb-result { display: flex; flex-direction: column; align-items: center; gap: 2rem; padding: 3rem 6rem; }
+.bb-result-answer { width: 18rem; height: 18rem; display: flex; align-items: center; justify-content: center; }
+.bb-result-answer.number { font-size: 14rem; font-weight: 800; color: var(--green); -webkit-text-stroke: .5rem var(--ink); paint-order: stroke fill; }
+.bb-result-check { width: 8rem; height: 8rem; }
+.bb-result-who { display: flex; gap: 2.4rem; min-height: 10rem; }
+.bb-result-player { position: relative; width: 10rem; height: 10.5rem; }
+.bb-result-player .bb-avatar { width: 100%; height: 100%; }
+.bb-result-star { position: absolute; right: -2rem; top: -2rem; width: 5.4rem; height: 5.4rem; animation: twinkle .6s ease-in-out infinite alternate; }
+.bb-choosing { position: absolute; right: 6rem; top: 26rem; display: flex; align-items: center; gap: 1rem; padding: 1rem 2rem; border-radius: 3rem; background: #fff;
+  border: .5rem solid var(--ink); pointer-events: none !important; animation: pop-in .25s ease; }
+.bb-choosing .bb-avatar { width: 7rem; height: 7.4rem; }
+.bb-choosing-balls { width: 7rem; height: 7rem; animation: wiggle .8s ease-in-out infinite; }
+.bb-pick { display: flex; flex-direction: column; align-items: center; gap: 3rem; padding: 3rem 5rem; }
+.bb-round { display: flex; flex-direction: column; align-items: center; gap: 2rem; padding: 3rem 6rem; }
+.bb-round-crown { width: 14rem; height: 12rem; animation: crown-in .5s ease; }
+.bb-round-winners { display: flex; gap: 3rem; }
+body.resting :is(.bb-pile.can-draw .bb-pile-stack, .bb-me.current .bb-avatar, .bb-player.thinking .bb-avatar, .bb-pass, .bb-q-eye, .bb-round-dot.now) { animation-play-state: paused; }
+
+/* ===================================================================== pódio (jogos novos) */
+.podium-screen { justify-content: center; gap: 4rem; padding: 4rem 6rem 18rem; }
+.podium { display: flex; align-items: flex-end; justify-content: center; gap: 4rem; }
+.podium-col { display: flex; flex-direction: column; align-items: center; width: 26rem; }
+.podium-crown { width: 11rem; height: 9rem; animation: crown-in .6s ease; }
+.podium-avatar { width: 17rem; height: 18rem; }
+.podium-step { width: 100%; height: var(--h); border-radius: 3rem 3rem 0 0; background: var(--pc); border: .7rem solid var(--ink); border-bottom: 0;
+  display: flex; justify-content: center; padding-top: 2rem; animation: podium-up .7s ease backwards; transform-origin: bottom; }
+@keyframes podium-up { from { transform: scaleY(0); } }
+.podium-score { display: flex; align-items: center; gap: 1rem; height: 8rem; padding: 0 2.4rem 0 1.2rem; border-radius: 4rem; background: #fff; border: .5rem solid var(--ink); }
+.podium-icon { width: 6rem; height: 6rem; }
+.podium-score span { font-size: 5.6rem; font-weight: 800; line-height: 1; }
+.podium-name { margin-top: 1rem; font-size: 3.4rem; font-weight: 800; min-height: 4rem; }
+.podium-col.winner .podium-step { box-shadow: 0 0 0 .8rem #ffd23f; }
+.podium-screen .wizard-nav { position: absolute; left: 4rem; right: 4rem; bottom: 4rem; }
+
+/* jogos novos: a engrenagem do adulto fica no canto de cima (embaixo fica o meu painel) */
+.mini-screen .menu-btn { top: 1.6rem; bottom: auto; }

@@ -16,6 +16,10 @@ import { networkScreen, type NetworkChoice } from './screens/network';
 import { lobbyScreen } from './screens/lobby';
 import { getLan, type Lan } from '../net/lan';
 import { keepAwake } from '../native/screen';
+import type { GameId } from '../games/ids';
+import type { MiniView } from '../games/registry';
+import { finalScores, miniScreen, scoreIcon, type MiniScreen } from '../games/screens';
+import { podiumScreen, type MiniHooks } from '../games/ui/shared';
 import { HostHub } from '../net/host';
 import { RoomClient } from '../net/client';
 import type { RejectReason } from '../net/protocol';
@@ -64,6 +68,10 @@ export class App {
   /** Placar final da partida em rede na tela (para "jogar de novo"). */
   private endShown: NetSession | null = null;
   private screenCleanup: (() => void) | null = null;
+  /** Tela de um jogo novo da coleção (Bicho Baralho...). */
+  private miniShown: MiniScreen | null = null;
+  /** "Sozinho" nos jogos novos: a sala só neste aparelho, com os bichinhos do computador. */
+  private soloHub: HostHub | null = null;
 
   constructor(private stage: HTMLElement) {}
 
@@ -82,7 +90,7 @@ export class App {
     if (!Capacitor.isNativePlatform()) return;
     void CapApp.addListener('backButton', () => {
       const screen = this.stage.firstElementChild;
-      if (this.game) return;
+      if (this.game || this.miniShown) return;
       if (this.stage.querySelector('.overlay')) {
         this.stage.querySelector('.overlay')?.remove();
         return;
@@ -115,6 +123,10 @@ export class App {
     keepAwake(!!this.net || kind === 'game' || kind === 'end' || el.classList.contains('lobby-screen'));
     this.game?.destroy();
     this.game = null;
+    this.miniShown?.destroy();
+    this.miniShown = null;
+    // Saiu da partida sozinho de um jogo novo: a sala local acaba junto.
+    if (this.soloHub && !el.classList.contains('game-screen')) this.closeSolo();
     this.stage.replaceChildren(el);
   }
 
@@ -131,9 +143,7 @@ export class App {
               onBack: () => void this.enterRoom(getLan(), { join: { ...lastRoom, locked: false, password: '' } }),
             }
           : undefined,
-        onGame: (id) => {
-          if (id === 'vila') void this.showSetup();
-        },
+        onGame: (id) => void this.showSetup(id),
         onResume: () => session && this.playGame(session.state, session.elapsedMs, false),
         onAdult: () => void this.openAdult(),
         onExit: Capacitor.isNativePlatform() ? () => void CapApp.exitApp() : undefined,
@@ -142,8 +152,8 @@ export class App {
     );
   }
 
-  async showSetup(): Promise<void> {
-    this.mount(setupScreen(this.settings, (r) => this.newGame(r), () => void this.showHome()));
+  async showSetup(game: GameId = 'vila'): Promise<void> {
+    this.mount(setupScreen(this.settings, (r) => this.newGame(r), () => void this.showHome(), undefined, game));
   }
 
   // ---------------------------------------------------------------------------
@@ -161,9 +171,9 @@ export class App {
     this.mount(
       setupScreen(this.settings, () => {}, () => void this.showNetwork(), {
         defaultName: `Sala de ${myName}`,
-        onCreate: (config, name, password, game) => {
-          this.updateSettings({ config, rentExtra: config.rentExtra });
-          void this.enterRoom(lan, { create: { name, password, game } });
+        onCreate: (config, name, password, pick) => {
+          this.updateSettings({ config, rentExtra: config.rentExtra, ...(pick.game === 'vila' ? {} : { difficulty: pick.difficulty, rounds: pick.rounds }) });
+          void this.enterRoom(lan, { create: { name, password, game: pick.game, difficulty: pick.difficulty, rounds: pick.rounds } });
         },
       }),
     );
@@ -197,7 +207,7 @@ export class App {
         hub = new HostHub({
           room: { name: choice.create.name, locked: !!choice.create.password },
           password: choice.create.password || undefined,
-          config: { endMode: cfg.endMode, laps: cfg.laps, minutes: cfg.minutes, doublesRollAgain: cfg.doublesRollAgain, rentExtra: cfg.rentExtra ?? DEFAULT_CONFIG.rentExtra, game: choice.create.game ?? 'vila' },
+          config: { endMode: cfg.endMode, laps: cfg.laps, minutes: cfg.minutes, doublesRollAgain: cfg.doublesRollAgain, rentExtra: cfg.rentExtra ?? DEFAULT_CONFIG.rentExtra, game: choice.create.game ?? 'vila', difficulty: choice.create.difficulty, rounds: choice.create.rounds },
           rules: RULES,
         });
         address = (await lan.host(hub.host.room, hub)).address;
@@ -233,6 +243,10 @@ export class App {
       this.notice('A sala fechou.');
     });
     client.on('start', ({ state, seq }) => this.playNetGame(session, state, seq <= 1));
+    // Jogos novos: a tela abre quando chega a primeira "view" (a partida começou ou voltei para ela).
+    client.on('view', ({ first }) => {
+      if (first && this.net === session) this.playMiniNet(session);
+    });
     // Troca de anfitrião: este aparelho recebe a sala, ou a sala mudou de aparelho.
     client.on('becomeHost', (snap) => void this.takeOver(session, snap));
     client.on('moveTo', (address) => void this.followRoom(session, address));
@@ -316,7 +330,7 @@ export class App {
     const s = this.net;
     void removeKey('lastRoom');
     // Partida já acabou: quem cuida da sala fecha a sala; os outros só saem.
-    if (s?.hub && s.client.state?.phase.kind === 'over') return this.closeRoom();
+    if (s?.hub && (s.client.state?.phase.kind === 'over' || s.client.mini?.phase.kind === 'over')) return this.closeRoom();
     // Quem cuida da sala saiu da partida: o aparelho continua servindo (e assistindo), a sala não morre.
     if (s?.hub && goHome) {
       s.client.forfeit();
@@ -436,6 +450,11 @@ export class App {
   }
 
   private newGame(r: SetupResult): void {
+    if (r.pick.game !== 'vila') {
+      this.updateSettings({ solo: r.solo, difficulty: r.pick.difficulty, rounds: r.pick.rounds });
+      void this.playMiniSolo(r);
+      return;
+    }
     this.updateSettings({ config: r.config, solo: r.solo, rentExtra: r.config.rentExtra });
     const setups = r.players.map((p, i) => ({ id: `p${i + 1}`, name: p.name, characterId: p.characterId, colorId: p.colorId, bot: !!p.bot }));
     const state = createGame(setups, r.config, RULES, randomSeed());
@@ -475,9 +494,90 @@ export class App {
             players: state.players.map((p) => ({ name: p.name, characterId: p.characterId, colorId: p.colorId ?? '', bot: p.bot })),
             config: this.settings.config,
             solo: this.settings.solo,
+            pick: { game: 'vila', difficulty: 'passos', rounds: 1 },
           }),
         () => void this.showHome(),
       ),
     );
   }
+
+  // ---------------------------------------------------------------------------
+  // Jogos novos da coleção (Bicho Baralho...)
+
+  /** Sozinho: uma sala só neste aparelho; os bichinhos do computador ocupam as outras vagas. */
+  private async playMiniSolo(r: SetupResult): Promise<void> {
+    this.closeSolo();
+    const kid = r.players.find((p) => !p.bot) ?? r.players[0];
+    const hub = new HostHub({
+      room: { name: 'Sozinho', locked: false },
+      config: { endMode: 'broke', laps: 3, minutes: 12, doublesRollAgain: true, game: r.pick.game, difficulty: r.pick.difficulty, rounds: r.pick.rounds },
+      rules: RULES,
+    });
+    this.soloHub = hub;
+    const client = new RoomClient(hub.localLink());
+    await new Promise<void>((done) => {
+      const off = client.on('welcome', () => {
+        off();
+        done();
+      });
+      client.hello('este-aparelho', { name: kid.name, characterId: kid.characterId, colorId: kid.colorId });
+    });
+    for (const b of r.players.filter((p) => p.bot)) hub.host.addBot({ name: '', characterId: b.characterId, colorId: b.colorId });
+    client.on('view', ({ first }) => {
+      if (!first || this.soloHub !== hub) return;
+      this.showMini(r.pick.game, {
+        client,
+        sound: () => this.settings.sound,
+        toggleSound: () => this.updateSettings({ sound: !this.settings.sound }),
+        exitQuestion: 'Sair da partida?',
+        onExit: () => void this.showHome(),
+        onOver: (view) => void this.finishMini(r.pick.game, view, () => void this.playMiniSolo(r), () => void this.showHome()),
+      });
+    });
+    hub.host.start();
+  }
+
+  private closeSolo(): void {
+    this.soloHub?.host.close();
+    this.soloHub = null;
+  }
+
+  /** Em rede: a partida de um jogo novo começou (ou este aparelho voltou para ela). */
+  private playMiniNet(session: NetSession): void {
+    const game = session.client.config?.game ?? 'vila';
+    this.showMini(game, {
+      client: session.client,
+      sound: () => this.settings.sound,
+      toggleSound: () => this.updateSettings({ sound: !this.settings.sound }),
+      exitQuestion: session.hub ? 'Sair da partida? Este aparelho continua cuidando da sala.' : 'Sair da partida? Você perde a sua vaga e a partida continua para os amigos.',
+      onExit: () => this.leaveNet(),
+      onOver: (view) => {
+        const again = session.client.isLeader || !!session.hub ? () => session.client.rematch() : null;
+        void this.finishMini(game, view, again, () => this.leaveNet());
+        this.endShown = session;
+      },
+    });
+  }
+
+  private showMini(game: GameId, hooks: MiniHooks): void {
+    const screen = miniScreen(game, hooks);
+    if (!screen) return;
+    this.mount(screen.el);
+    this.miniShown = screen;
+  }
+
+  /** Fim de um jogo novo: histórico e pódio. */
+  private async finishMini(game: GameId, view: MiniView, again: (() => void) | null, home: () => void): Promise<void> {
+    const { players, winners: win } = finalScores(view);
+    const history = await loadHistory();
+    history.unshift({
+      date: new Date().toISOString(),
+      game,
+      players: players.map((p) => ({ name: p.name, characterId: p.characterId, colorId: p.colorId, score: p.score, bot: p.bot })),
+      winners: players.flatMap((p, i) => (win.includes(p.id) ? [i] : [])),
+    });
+    await saveJSON('history', history.slice(0, 50));
+    this.mount(podiumScreen(players, win, scoreIcon(game), again, home));
+  }
+
 }

@@ -110,7 +110,7 @@ recebe o aviso de versão e não entra).
 Todos os aparelhos precisam estar **no mesmo Wi-Fi**. Na tela inicial, toque em **Jogar em rede**.
 
 - **Criar uma sala (no tablet ou celular):** toque em **Criar sala** e responda, uma pergunta por
-  tela: qual jogo (por enquanto só a Vila das Moedinhas, o tabuleiro, joga em rede), como o jogo acaba, quantas voltas ou quanto tempo (se for o caso), se dados iguais jogam de
+  tela: qual jogo (Vila das Moedinhas ou Bicho Baralho; no Bicho Baralho também o nível e as rodadas), como o jogo acaba, quantas voltas ou quanto tempo (se for o caso), se dados iguais jogam de
   novo e o aluguel. Por último, o nome da sala e, se quiser, uma senha só de números. Este aparelho
   vira o "servidor" da sala.
 - **Entrar:**

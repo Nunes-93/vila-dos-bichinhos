@@ -4,6 +4,8 @@
 // - só aceita a jogada de quem é a vez e aplica as regras (motor);
 // - manda o estado e os eventos para todos (cada aparelho anima e narra);
 // - se alguém cair da rede no meio, o computador joga por ele até ele voltar.
+// - jogos novos da coleção (src/games/): roda o motor do jogo, controla os prazos, joga pelos
+//   bichinhos do computador e manda a cada aparelho só o que ele pode ver.
 //
 // Não depende de rede: quem transporta as mensagens é o Hub (Wi-Fi, abas, ou memória nos testes).
 
@@ -12,6 +14,7 @@ import { botDecision } from '../engine/bot';
 import { randomSeed } from '../engine/rng';
 import { DEFAULT_CONFIG, type Action, type Die, type GameState, type Rules } from '../engine/types';
 import { CHARACTERS } from '../data/characters';
+import { MINI_GAMES, type AnyMiniGame, type MiniEvent, type MiniMove } from '../games/registry';
 import { allowedColors } from '../art/palette';
 import {
   MAX_RENT_EXTRA,
@@ -30,6 +33,7 @@ import {
 
 interface Seat extends SeatInfo {
   deviceId: string;
+  /** Aparelho ligado agora (null: caiu, saiu, ou é bichinho do computador). */
   clientId: string | null;
   /** Saiu da partida de verdade (não volta). */
   left?: boolean;
@@ -46,6 +50,8 @@ export interface HostOptions {
   reconnectGraceMs?: number;
   random?: () => number;
   seed?: number;
+  /** Relógio (ms). Testes trocam por um relógio falso. */
+  now?: () => number;
 }
 
 export const LOCAL_CLIENT = 'local';
@@ -63,6 +69,12 @@ export class RoomHost {
   private watchers = new Set<string>();
   private clock: ReturnType<typeof setTimeout> | null = null;
   private handover: { seatId: string; resolve: (ok: boolean) => void; timer: ReturnType<typeof setTimeout> } | null = null;
+  /** Jogo novo em andamento (o tabuleiro usa `state`). */
+  mini: AnyMiniGame | null = null;
+  miniState: unknown = null;
+  private miniDeadline: ReturnType<typeof setTimeout> | null = null;
+  /** Jogada marcada do computador por jogador (e qual decisão ela é). */
+  private botPlans = new Map<string, { key: string; timer: ReturnType<typeof setTimeout> }>();
 
   constructor(
     private opts: HostOptions,
@@ -87,6 +99,7 @@ export class RoomHost {
       config: this.config,
       seats: this.seats.map((s) => ({ ...publicSeat(s), deviceId: s.deviceId, left: s.left })),
       state: this.state,
+      mini: this.mini ? { game: this.mini.id, state: this.miniState } : null,
       seq: this.seq,
       nextSeat: this.nextSeat,
       newHostDeviceId,
@@ -97,6 +110,8 @@ export class RoomHost {
   restore(snap: HostSnapshot): void {
     this.config = { ...snap.config };
     this.state = snap.state;
+    this.mini = snap.mini ? (MINI_GAMES[snap.mini.game] ?? null) : null;
+    this.miniState = this.mini ? snap.mini!.state : null;
     this.seq = snap.seq;
     this.nextSeat = snap.nextSeat;
     this.seats = snap.seats.map((s) => ({ ...s, clientId: null, connected: false, isHost: s.deviceId === snap.newHostDeviceId }));
@@ -156,7 +171,11 @@ export class RoomHost {
   }
 
   get started(): boolean {
-    return this.state !== null;
+    return this.state !== null || this.miniState !== null;
+  }
+
+  private now(): number {
+    return this.opts.now?.() ?? Date.now();
   }
 
   receive(clientId: string, msg: ClientMsg): void {
@@ -168,6 +187,8 @@ export class RoomHost {
         return this.pick(clientId, msg);
       case 'action':
         return this.action(clientId, msg.action);
+      case 'move':
+        return this.miniMove(clientId, msg.move);
       case 'rolling':
         return this.rolling(clientId);
       case 'config':
@@ -209,7 +230,7 @@ export class RoomHost {
     const seat = this.seats.find((s) => s.clientId === clientId);
     if (!seat || this.closed) return;
     if (seat.isHost) this.watchers.add(clientId);
-    if (!this.state) {
+    if (!this.started) {
       this.seats = this.seats.filter((s) => s !== seat);
       this.broadcastLobby();
       return;
@@ -217,6 +238,13 @@ export class RoomHost {
     seat.left = true;
     seat.connected = false;
     seat.clientId = null;
+    if (this.mini) {
+      this.clearBot(seat.id);
+      const { state, events } = this.mini.remove(this.miniState, seat.id, this.now());
+      this.miniState = state;
+      return this.miniChanged(events);
+    }
+    if (!this.state) return;
     const index = this.state.players.findIndex((x) => x.id === seat.id);
     const { state, events } = removePlayer(this.state, index, this.opts.rules);
     this.state = state;
@@ -231,12 +259,17 @@ export class RoomHost {
     if (!seat || this.closed) return;
     seat.clientId = null;
     seat.connected = false;
-    if (!this.state) {
+    if (!this.started) {
       // Ainda na sala de espera: libera a vaga (e a cor).
       this.seats = this.seats.filter((s) => s !== seat);
       this.broadcastLobby();
       return;
     }
+    if (this.mini) {
+      this.miniState = this.mini.setBot(this.miniState, seat.id, true); // o computador assume até ele voltar
+      return this.miniChanged([]);
+    }
+    if (!this.state) return;
     const p = this.state.players.find((x) => x.id === seat.id);
     if (p) p.bot = true; // o computador assume até ele voltar
     this.broadcastState([]);
@@ -244,19 +277,30 @@ export class RoomHost {
   }
 
   setConfig(config: LobbyConfig): void {
-    if (this.state) return;
+    if (this.started) return;
     this.config = { ...config, rentExtra: Math.min(MAX_RENT_EXTRA, Math.max(0, Math.round(config.rentExtra ?? DEFAULT_CONFIG.rentExtra))) };
     this.broadcastLobby();
   }
 
   canStart(): boolean {
-    return !this.state && this.seats.filter((s) => s.connected).length >= 2;
+    return !this.started && this.seats.filter((s) => s.connected).length >= 2;
+  }
+
+  /** Bichinho do computador ocupando uma vaga (no "sozinho contra o computador"). */
+  addBot(profile: Profile): string | null {
+    if (this.started || this.seats.length >= MAX_SEATS) return null;
+    const id = `p${this.nextSeat++}`;
+    const seat: Seat = { id, deviceId: `bot-${id}`, clientId: null, isHost: false, canHost: false, connected: true, bot: true, name: '', characterId: profile.characterId, colorId: '' };
+    this.assignLook(seat, profile);
+    this.seats.push(seat);
+    this.broadcastLobby();
+    return id;
   }
 
   start(): boolean {
     if (!this.canStart()) return false;
-    // Por enquanto só o tabuleiro joga em rede; os outros jogos da coleção entram aqui.
-    if ((this.config.game ?? 'vila') !== 'vila') return false;
+    const game = this.config.game ?? 'vila';
+    if (game !== 'vila') return this.startMini(game);
     const setups = this.seats.filter((s) => s.connected).map((s) => ({ id: s.id, name: s.name, characterId: s.characterId, colorId: s.colorId }));
     this.state = createGame(setups, { ...DEFAULT_CONFIG, ...this.config }, this.opts.rules, this.opts.seed ?? randomSeed());
     // "Por tempo": quem conta o tempo é o anfitrião; quando acaba, fecha a rodada para todos.
@@ -276,19 +320,24 @@ export class RoomHost {
     this.closed = true;
     if (this.botTimer) clearTimeout(this.botTimer);
     if (this.clock) clearTimeout(this.clock);
+    this.stopMiniTimers();
     for (const id of this.targets()) this.send(id, { t: 'closed' });
   }
 
   /** Depois do fim: todos voltam para a sala de espera (mesmos jogadores) para jogar de novo. */
   rematch(): void {
-    if (!this.state || this.state.phase.kind !== 'over' || this.closed) return;
+    const over = this.state ? this.state.phase.kind === 'over' : this.mini ? this.mini.over(this.miniState) : false;
+    if (!over || this.closed) return;
     this.state = null;
+    this.stopMiniTimers();
+    this.mini = null;
+    this.miniState = null;
     if (this.botTimer) clearTimeout(this.botTimer);
     if (this.clock) clearTimeout(this.clock);
     this.botTimer = null;
     this.clock = null;
     // Ficam na sala só os que estão conectados; quem saiu ou caiu libera a vaga.
-    this.seats = this.seats.filter((s) => s.connected && !s.left && s.clientId);
+    this.seats = this.seats.filter((s) => s.connected && !s.left && (s.clientId || s.bot));
     for (const s of this.seats) s.left = false;
     this.watchers.clear();
     this.broadcastLobby();
@@ -333,7 +382,12 @@ export class RoomHost {
       back.clientId = clientId;
       back.connected = true;
       this.send(clientId, { t: 'welcome', playerId: back.id, room: this.room });
-      if (this.state) {
+      if (this.mini) {
+        this.clearBot(back.id);
+        this.miniState = this.mini.setBot(this.miniState, back.id, false);
+        this.send(clientId, this.viewFor(back.id, []));
+        this.miniChanged([]);
+      } else if (this.state) {
         const p = this.state.players.find((x) => x.id === back.id);
         if (p) p.bot = false;
         if (this.botTimer && this.state.players[this.state.current].id === back.id) {
@@ -347,7 +401,7 @@ export class RoomHost {
       }
       return;
     }
-    if (this.state) return this.send(clientId, { t: 'reject', reason: 'started' });
+    if (this.started) return this.send(clientId, { t: 'reject', reason: 'started' });
     this.watchers.delete(clientId); // anfitrião que tinha saído e entrou de novo
     if (this.seats.length >= MAX_SEATS) return this.send(clientId, { t: 'reject', reason: 'full' });
 
@@ -370,7 +424,7 @@ export class RoomHost {
 
   private pick(clientId: string, msg: Profile): void {
     const seat = this.seats.find((s) => s.clientId === clientId);
-    if (!seat || this.state) return;
+    if (!seat || this.started) return;
     const taken = this.takenColors(seat);
     const okColor = allowedColors(msg.characterId).includes(msg.colorId) && !taken.has(msg.colorId);
     seat.name = cleanName(msg.name);
@@ -437,6 +491,100 @@ export class RoomHost {
     for (const id of this.targets()) this.send(id, msg);
   }
 
+  // ---------------------------------------------------------------------------
+  // Jogos novos da coleção
+
+  private startMini(game: NonNullable<LobbyConfig['game']>): boolean {
+    const engine = MINI_GAMES[game];
+    if (!engine) return false;
+    const setups = this.seats
+      .filter((s) => s.connected)
+      .map((s) => ({ id: s.id, name: s.name, characterId: s.characterId, colorId: s.colorId, ...(s.bot ? { bot: true } : {}) }));
+    const opts = { difficulty: this.config.difficulty ?? 'passos', rounds: this.config.rounds ?? 1 } as const;
+    const { state, events } = engine.create(setups, opts, this.opts.seed ?? randomSeed(), this.now());
+    this.mini = engine;
+    this.miniState = state;
+    this.seq = 0;
+    this.miniChanged(events);
+    return true;
+  }
+
+  private miniMove(clientId: string, move: MiniMove): void {
+    const seat = this.seats.find((s) => s.clientId === clientId);
+    if (!seat || seat.left || !this.mini || move.type === 'tick') return; // o "tempo acabou" é só do anfitrião
+    this.applyMini(seat.id, move, clientId);
+  }
+
+  private applyMini(pid: string | null, move: MiniMove, clientId: string | null): void {
+    if (!this.mini || this.closed) return;
+    try {
+      const { state, events } = this.mini.reduce(this.miniState, pid, move, this.now());
+      this.miniState = state;
+      this.miniChanged(events);
+    } catch {
+      if (clientId) this.send(clientId, { t: 'refused', reason: 'rule' });
+    }
+  }
+
+  private viewFor(pid: string | null, events: MiniEvent[]): HostMsg {
+    const mini = this.mini!;
+    return { t: 'view', view: mini.view(this.miniState, pid, this.now()), events: mini.viewEvents(events, pid), seq: this.seq };
+  }
+
+  /** Mudou a partida: manda a cada aparelho a tela dele e marca prazos e jogadas do computador. */
+  private miniChanged(events: MiniEvent[]): void {
+    if (!this.mini) return;
+    this.seq++;
+    for (const id of this.targets()) {
+      const seat = this.seats.find((s) => s.clientId === id && !s.left);
+      this.send(id, this.viewFor(seat?.id ?? null, events));
+    }
+    this.scheduleMini();
+  }
+
+  private scheduleMini(): void {
+    const mini = this.mini;
+    if (!mini || this.closed) return;
+    if (this.miniDeadline) clearTimeout(this.miniDeadline);
+    this.miniDeadline = null;
+    if (mini.over(this.miniState)) return this.stopMiniTimers();
+    const now = this.now();
+    const at = mini.nextDeadline(this.miniState);
+    if (at !== null) {
+      this.miniDeadline = setTimeout(() => {
+        this.miniDeadline = null;
+        this.applyMini(null, mini.tick, null);
+      }, Math.max(0, at - now));
+    }
+    // O computador joga pelos bichinhos-robô e por quem caiu da rede.
+    const rnd = this.opts.random ?? Math.random;
+    for (const seat of this.seats) {
+      const byComputer = !seat.left && (seat.bot || !seat.clientId);
+      const plan = byComputer ? mini.bot(this.miniState, seat.id, rnd, now) : null;
+      const had = this.botPlans.get(seat.id);
+      if (had && plan && had.key === plan.key) continue; // a mesma decisão já está marcada
+      if (had) this.clearBot(seat.id);
+      if (!plan) continue;
+      const timer = setTimeout(() => {
+        this.botPlans.delete(seat.id);
+        this.applyMini(seat.id, plan.move, null);
+      }, plan.delayMs);
+      this.botPlans.set(seat.id, { key: plan.key, timer });
+    }
+  }
+
+  private clearBot(id: string): void {
+    const had = this.botPlans.get(id);
+    if (had) clearTimeout(had.timer);
+    this.botPlans.delete(id);
+  }
+
+  private stopMiniTimers(): void {
+    if (this.miniDeadline) clearTimeout(this.miniDeadline);
+    this.miniDeadline = null;
+    for (const id of [...this.botPlans.keys()]) this.clearBot(id);
+  }
+
   private takenColors(except?: Seat): Set<string> {
     return new Set(this.seats.filter((s) => s !== except).map((s) => s.colorId));
   }
@@ -463,7 +611,7 @@ export class RoomHost {
 }
 
 function publicSeat(s: Seat): SeatInfo {
-  return { id: s.id, name: s.name, characterId: s.characterId, colorId: s.colorId, connected: s.connected, isHost: s.isHost, canHost: s.canHost };
+  return { id: s.id, name: s.name, characterId: s.characterId, colorId: s.colorId, connected: s.connected, isHost: s.isHost, canHost: s.canHost, ...(s.bot ? { bot: true } : {}) };
 }
 
 function cleanName(name: string): string {

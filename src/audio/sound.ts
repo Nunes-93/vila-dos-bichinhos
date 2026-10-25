@@ -149,6 +149,8 @@ const sounds = {
     tone(220, 1.4, { type: 'sawtooth', to: 1400, gain: 0.06 });
   },
   pop: () => tone(900, 0.07, { type: 'square', to: 300, gain: 0.12 }),
+  /** Campainha: dois "plim" agudos. */
+  bell: () => [96, 100].forEach((n, i) => tone(NOTE(n), 0.35, { type: 'sine', at: i * 0.12, gain: 0.22 })),
   double: () => {
     [72, 79, 84, 79, 84, 88].forEach((n, i) => tone(NOTE(n), 0.16, { type: 'square', at: i * 0.1, gain: 0.07 }));
   },

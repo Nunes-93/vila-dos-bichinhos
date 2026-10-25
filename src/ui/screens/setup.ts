@@ -4,8 +4,8 @@
 // Embaixo: Voltar (esquerda) e Próximo/Começar (direita). Para jogar com outras pessoas,
 // cada uma no seu aparelho, é "Jogar em rede". Bichinhos podem repetir; cores não.
 
-import { arrowLeft, arrowRight, clock, coin, dieFace, flag, home, hourglass, lap, minus, noCoins, play, plus, robot, wifi } from '../../art/icons';
-import { GAMES, gameInfo, type GameId } from '../../games/catalog';
+import { arrowLeft, arrowRight, clock, coin, crown, dieFace, flag, home, hourglass, lap, minus, noCoins, play, plus, robot, wifi } from '../../art/icons';
+import { DIFFICULTIES, GAMES, gameInfo, levelArt, type Difficulty, type GameId } from '../../games/catalog';
 import { sfx } from '../../audio/sound';
 import { DEFAULT_CONFIG, type Die, type GameConfig } from '../../engine/types';
 import { MAX_RENT_EXTRA } from '../../net/protocol';
@@ -21,11 +21,19 @@ export interface SetupResult {
   players: Seat[];
   config: GameConfig;
   solo: Settings['solo'];
+  /** Jogo, nível e rodadas (os jogos novos usam; o tabuleiro ignora). */
+  pick: GamePick;
+}
+
+export interface GamePick {
+  game: GameId;
+  difficulty: Difficulty;
+  rounds: number;
 }
 
 const MAX_BOTS = 3;
 
-type StepId = 'game' | 'players' | 'end' | 'amount' | 'doubles' | 'rent' | 'room';
+type StepId = 'game' | 'players' | 'end' | 'amount' | 'doubles' | 'rent' | 'difficulty' | 'rounds' | 'room';
 
 /** Dois dados pequenos lado a lado (ícone da pergunta da dupla). */
 const TWO_DICE = (a: Die, b: Die) =>
@@ -46,10 +54,14 @@ function withColors(list: { name: string; characterId: string; colorId?: string;
 /** Criar sala (jogo em rede): as mesmas perguntas das regras e, no fim, o nome e a senha da sala. */
 export interface RoomSetup {
   defaultName: string;
-  onCreate: (config: GameConfig, name: string, password: string, game: GameId) => void;
+  onCreate: (config: GameConfig, name: string, password: string, pick: GamePick) => void;
 }
 
-export function setupScreen(settings: Settings, onStart: (r: SetupResult) => void, onBack: () => void, room?: RoomSetup): HTMLElement {
+/**
+ * Passo a passo da partida. Sozinho: `soloGame` diz qual jogo (o tabuleiro tem as regras dele;
+ * os jogos novos perguntam o nível e, no Bicho Baralho, as rodadas). Criar sala: primeiro o jogo.
+ */
+export function setupScreen(settings: Settings, onStart: (r: SetupResult) => void, onBack: () => void, room?: RoomSetup, soloGame: GameId = 'vila'): HTMLElement {
   const solo = settings.solo;
   const savedBots = solo.bots?.length ? solo.bots : [{ characterId: solo.botId, colorId: solo.botColorId }];
   const seats = withColors([
@@ -65,8 +77,12 @@ export function setupScreen(settings: Settings, onStart: (r: SetupResult) => voi
   // A tela "quantas voltas / quanto tempo" só existe nesses modos.
   const rules: () => StepId[] = () => ['end', ...(config.endMode === 'broke' ? [] : (['amount'] as StepId[])), 'doubles', 'rent'];
   // Criar sala: primeiro qual jogo; as regras do tabuleiro só aparecem se for o tabuleiro.
-  let game: GameId = 'vila';
-  const steps = (): StepId[] => (room ? ['game', ...(game === 'vila' ? rules() : []), 'room'] : ['players', ...rules()]);
+  let game: GameId = room ? 'vila' : soloGame;
+  // Nível e rodadas: começam no último escolhido.
+  let difficulty: Difficulty = settings.difficulty ?? 'passos';
+  let rounds = settings.rounds ?? 3;
+  const extra = (): StepId[] => (game === 'vila' ? rules() : ['difficulty', ...(game === 'baralho' ? (['rounds'] as StepId[]) : [])]);
+  const steps = (): StepId[] => (room ? ['game', ...extra(), 'room'] : ['players', ...extra()]);
   let roomName = room?.defaultName ?? '';
   let roomPass = '';
   const titleOf = (id: StepId): string =>
@@ -84,11 +100,15 @@ export function setupScreen(settings: Settings, onStart: (r: SetupResult) => voi
             ? 'Dados iguais: joga de novo?'
             : id === 'rent'
               ? 'Quanto custa o aluguel?'
-              : 'Nome da sala';
+              : id === 'difficulty'
+                ? 'Qual nível?'
+                : id === 'rounds'
+                  ? 'Quantas rodadas?'
+                  : 'Nome da sala';
   const iconOf = (id: StepId): string =>
     id === 'game'
       ? gameInfo(game).art()
-      : id === 'end' ? flag('#4CC163') : id === 'amount' ? (config.endMode === 'laps' ? lap : clock) : id === 'doubles' ? TWO_DICE(3, 3) : id === 'rent' ? coin : wifi;
+      : id === 'end' ? flag('#4CC163') : id === 'amount' ? (config.endMode === 'laps' ? lap : clock) : id === 'doubles' ? TWO_DICE(3, 3) : id === 'rent' ? coin : id === 'difficulty' ? levelArt(difficulty) : id === 'rounds' ? crown : wifi;
 
   const root = h('div', { class: 'screen setup-screen' });
   const stepsBar = h('div', { class: 'wizard-steps' });
@@ -101,7 +121,8 @@ export function setupScreen(settings: Settings, onStart: (r: SetupResult) => voi
   function go(to: number) {
     sfx.tap();
     if (to < 0) return onBack();
-    if (to >= steps().length && room) return room.onCreate({ ...config }, roomName.trim() || room.defaultName, roomPass.trim(), game);
+    const pick: GamePick = { game, difficulty, rounds };
+    if (to >= steps().length && room) return room.onCreate({ ...config }, roomName.trim() || room.defaultName, roomPass.trim(), pick);
     if (to >= steps().length) {
       const players = seats.map((s) => ({ ...s, name: s.bot ? '' : s.name.trim() }));
       const b = bots();
@@ -113,7 +134,7 @@ export function setupScreen(settings: Settings, onStart: (r: SetupResult) => voi
         botColorId: b[0].colorId,
         bots: b.map((x) => ({ characterId: x.characterId, colorId: x.colorId })),
       };
-      return onStart({ players, config: { ...config }, solo: saved });
+      return onStart({ players, config: { ...config }, solo: saved, pick });
     }
     step = to;
     render();
@@ -135,7 +156,7 @@ export function setupScreen(settings: Settings, onStart: (r: SetupResult) => voi
     nextBtn.replaceChildren(navLabel(last ? play : arrowRight, last ? (room ? 'Criar sala' : 'Começar') : 'Próximo', 'right'));
     nextBtn.classList.toggle('start', last);
     body.replaceChildren(
-      id === 'game' ? gamePage() : id === 'players' ? playersPage() : id === 'end' ? endPage() : id === 'amount' ? amountPage() : id === 'doubles' ? doublesPage() : id === 'rent' ? rentPage() : roomPage(),
+      id === 'game' ? gamePage() : id === 'players' ? playersPage() : id === 'end' ? endPage() : id === 'amount' ? amountPage() : id === 'doubles' ? doublesPage() : id === 'rent' ? rentPage() : id === 'difficulty' ? difficultyPage() : id === 'rounds' ? roundsPage() : roomPage(),
     );
   }
 
@@ -281,6 +302,34 @@ export function setupScreen(settings: Settings, onStart: (r: SetupResult) => voi
       h('div', { class: 'question-icon', html: svg(coin) }),
       stepper(`preço + ${config.rentExtra}`, () => (config.rentExtra = Math.max(0, config.rentExtra - 1)), () => (config.rentExtra = Math.min(MAX_RENT_EXTRA, config.rentExtra + 1))),
       h('div', { class: 'hint big-hint' }, `Ex.: um lugar de 3 cobra ${3 + config.rentExtra} de aluguel.`),
+    );
+  }
+
+  // ---------- nível (jogos novos) ----------
+  function difficultyPage(): HTMLElement {
+    const desc: Record<Difficulty, string> = { passos: 'De 1 a 5, com o número.', contador: 'De 1 a 9, com o número.', olho: 'De 1 a 9, sem o número: só contando.' };
+    return h(
+      'div',
+      { class: 'page one-question' },
+      h(
+        'div',
+        { class: 'choices three' },
+        ...DIFFICULTIES.map((d) => choice(levelArt(d.id), d.name, desc[d.id], difficulty === d.id, () => (difficulty = d.id), d.id === 'passos' ? 'main' : '')),
+      ),
+    );
+  }
+
+  // ---------- rodadas (Bicho Baralho) ----------
+  function roundsPage(): HTMLElement {
+    const crowns = (n: number) => Array.from({ length: n }, (_, i) => `<g transform="translate(${50 - (n * 18) / 2 + i * 18 - 12} 30) scale(.4)">${crown}</g>`).join('');
+    return h(
+      'div',
+      { class: 'page one-question' },
+      h(
+        'div',
+        { class: 'choices three' },
+        ...[1, 3, 5].map((n) => choice(crowns(n), String(n), n === 1 ? 'Uma rodada só.' : `Vence quem ganhar mais das ${n}.`, rounds === n, () => (rounds = n), n === 3 ? 'main' : '')),
+      ),
     );
   }
 

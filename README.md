@@ -14,13 +14,37 @@ da sala de espera mostra qual é. Cada partida terminada fica registrada com o j
 | Jogo | O que ensina | Situação |
 |---|---|---|
 | **Vila das Moedinhas** (tabuleiro "compra e passa pela casa") | contar casas, moedinhas | pronto (regras abaixo) |
-| **Bicho Baralho** (combina cor ou quantidade) | cores, quantidades 1 a 9, atenção | etapa 2 (em breve) |
+| **Bicho Baralho** (combina cor ou quantidade) | cores, quantidades 1 a 9, atenção | pronto (regras abaixo) |
 | **Festival dos Números** (minijogos simultâneos) | contar, comparar, números | etapa 3 (em breve) |
 | **Memória da Vila** (pares de mesma quantidade) | quantidades, memória | etapa 4 (em breve) |
 
 Os jogos novos terão três dificuldades, iguais para toda a sala: **Primeiros passos** (1 a 5),
 **Contador** (1 a 9) e **Olho vivo** (1 a 9 sem o número escrito, só contando os desenhos).
 Os desenhos de quantidade usam sempre a mesma arrumação "tipo dado" (`src/games/pips.ts`).
+
+Nos jogos novos, "sozinho" é uma sala só neste aparelho: a criança e 1 a 3 bichinhos do computador
+(selo de robô). O computador joga com 1 a 2 s de atraso e erra de propósito cerca de 10% das provas de
+atenção, para não ser imbatível. Em rede, quem cai é jogado pelo computador até voltar.
+
+## Bicho Baralho
+
+Baralho de 76 cartas: 4 cores (céu, menta, pêssego, morango) × 1 a 9 bichinhos, duas de cada, mais 4
+cartas **Atenção!** (uma por cor). Cada cor tem o seu bichinho (elefantinho, sapinho, raposinha,
+passarinho), arrumados como num dado; o número fica no canto (some em "Olho vivo"). Em "Primeiros
+passos" o baralho vai só até 5 e as cartas que servem ficam destacadas.
+
+- 5 cartas para cada um, uma na mesa. Na vez, joga uma carta da **mesma cor** ou da **mesma
+  quantidade**. Sem carta que sirva, toca no monte e compra 1; se a comprada servir, pode jogá-la
+  (ou passar com a seta).
+- Carta que não serve: balança, som neutro, e a carta da mesa e a cor da mesa piscam para comparar.
+- **Mais 1 / menos 1:** mesma cor com a quantidade vizinha vale uma estrela.
+- **Atenção!** (serve sempre): aparece para todos uma pergunta de 5 s: quantos bichinhos tem a carta
+  da mesa; qual cor aparece mais na pilha (que se espalha por 2 s e some); ou quem tem menos cartas.
+  Quem acerta descarta 1 carta (a de mais bichinhos). Depois, quem jogou escolhe a nova cor.
+- Ficou com 1 carta: tocar na **campainha** em até 3 s; senão compra 1.
+- Vence a rodada quem zerar a mão (coroa). Partida de 1, 3 ou 5 rodadas; empate em coroas
+  desempata nas estrelas; empate de novo, mais de um vencedor. Não há cartas de punição.
+- Fim: pódio com os bichinhos e festa; "Jogar de novo" (em rede, quem cuida da sala ou o líder).
 
 ## Android (tablet e celular)
 
@@ -102,7 +126,7 @@ Use Chrome ou Edge.
 ## Jogar em rede (mesmo Wi-Fi)
 
 Um aparelho com o app cria a sala (qual jogo, as regras, nome e senha opcional, passo a passo) e os
-outros entram pela lista de salas, que aparece sozinha. Por enquanto só a Vila das Moedinhas (o tabuleiro) joga em rede; os
+outros entram pela lista de salas, que aparece sozinha. Jogam em rede a Vila das Moedinhas (o tabuleiro) e o Bicho Baralho; os
 outros jogos entram nas próximas etapas. A versão da rede é a 2: um aparelho com o app antigo não
 entra numa sala nova (aparece o aviso de versão). Só pelo app (o navegador do PC não joga em rede). Cada um escolhe nome,
 bichinho e cor (sem repetir cor) e o líder escolhe as regras. Quem sai perde tudo e a partida
@@ -196,7 +220,14 @@ No fim, o vencedor comemora sem parar em cima da torre de moedas.
 
 | O quê | Arquivo |
 |---|---|
-| Jogos da coleção (nome, cor e desenho do cartão, pronto/em breve) e dificuldades | `src/games/catalog.ts` |
+| Jogos da coleção (nome, cor e desenho do cartão, pronto/em breve) | `src/games/catalog.ts` |
+| Dificuldades (nome, até quanto, mostra o número) | `src/games/ids.ts` |
+| Contrato dos jogos novos (motor, tela por jogador, prazos, computador) | `src/games/types.ts`, `src/games/registry.ts` |
+| Bicho Baralho: regras e tempos (campainha, pergunta) | `src/games/baralho/engine/engine.ts` |
+| Bicho Baralho: computador (atraso, ~10% de erro) | `src/games/baralho/engine/bot.ts` |
+| Bicho Baralho: desenho das cartas e bichinho de cada cor | `src/games/baralho/ui/cards.ts` |
+| Bicho Baralho: tela da partida | `src/games/baralho/ui/screen.ts` |
+| Pódio e menu do adulto dos jogos novos | `src/games/ui/shared.ts` |
 | Arrumação "tipo dado" de 1 a 9 desenhos | `src/games/pips.ts` |
 | Casas do tabuleiro (nome falado, preço, ordem) | `src/data/board.ts` |
 | Cartas (frase, efeito, ilustração) | `src/data/cards.ts` |
@@ -216,6 +247,10 @@ Galeria de toda a arte (só em desenvolvimento): http://localhost:5173/gallery.h
 - `src/storage/`: camada única de armazenamento: localStorage com try/catch no navegador,
   Capacitor Preferences no app Android.
 - `src/engine/bot.ts`: decisões do computador (testadas).
+- `src/games/`: jogos novos da coleção. Cada um tem `engine/` (motor puro e determinístico por
+  semente, com o computador e testes Vitest) e `ui/` (tela). O anfitrião da sala (`src/net/host.ts`)
+  roda qualquer um pelo contrato de `src/games/types.ts`: manda a cada aparelho só o que ele pode ver,
+  controla os prazos e joga pelo computador. O "sozinho" é a mesma coisa numa sala local.
 
 **Por que DOM/SVG e não Canvas:** a arte vetorial fica nítida em qualquer resolução, os botões grandes
 recebem toque nativo e as animações em CSS são leves, sem engine pesada.
