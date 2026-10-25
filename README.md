@@ -1,6 +1,7 @@
-# Vila das Moedinhas
+# Vila dos Bichinhos
 
-Coleção de jogos para crianças de 4 a 7 anos, de 2 a 4 jogadores: sozinho contra 1 a 3 bichinhos do
+Coleção de jogos para crianças de 4 a 7 anos (antes o app se chamava Vila das Moedinhas, que agora é o
+nome do jogo de tabuleiro), de 2 a 4 jogadores: sozinho contra 1 a 3 bichinhos do
 computador, ou em rede (mesmo Wi-Fi), cada um no seu aparelho. Funciona 100% offline: sem login,
 internet, anúncios ou compras. Sem narração: números grandes, ícones, cores e sons de efeito.
 
@@ -12,7 +13,7 @@ da sala de espera mostra qual é. Cada partida terminada fica registrada com o j
 
 | Jogo | O que ensina | Situação |
 |---|---|---|
-| **Tabuleiro** ("compra e passa pela casa") | contar casas, moedinhas | pronto (regras abaixo) |
+| **Vila das Moedinhas** (tabuleiro "compra e passa pela casa") | contar casas, moedinhas | pronto (regras abaixo) |
 | **Bicho Baralho** (combina cor ou quantidade) | cores, quantidades 1 a 9, atenção | etapa 2 (em breve) |
 | **Festival dos Números** (minijogos simultâneos) | contar, comparar, números | etapa 3 (em breve) |
 | **Memória da Vila** (pares de mesma quantidade) | quantidades, memória | etapa 4 (em breve) |
@@ -101,7 +102,7 @@ Use Chrome ou Edge.
 ## Jogar em rede (mesmo Wi-Fi)
 
 Um aparelho com o app cria a sala (qual jogo, as regras, nome e senha opcional, passo a passo) e os
-outros entram pela lista de salas, que aparece sozinha. Por enquanto só o Tabuleiro joga em rede; os
+outros entram pela lista de salas, que aparece sozinha. Por enquanto só a Vila das Moedinhas (o tabuleiro) joga em rede; os
 outros jogos entram nas próximas etapas. A versão da rede é a 2: um aparelho com o app antigo não
 entra numa sala nova (aparece o aviso de versão). Só pelo app (o navegador do PC não joga em rede). Cada um escolhe nome,
 bichinho e cor (sem repetir cor) e o líder escolhe as regras. Quem sai perde tudo e a partida

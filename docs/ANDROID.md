@@ -1,4 +1,8 @@
-# Vila das Moedinhas no Android (tablet e celular)
+# Vila dos Bichinhos no Android (tablet e celular)
+
+O app se chamava Vila das Moedinhas (hoje o nome do jogo de tabuleiro). A identidade interna do app
+(`br.com.viladasmoedinhas.app`) continua a mesma, então o APK novo instala por cima do antigo e
+mantém a partida salva e o nome das crianças.
 
 O app é o mesmo jogo do PC, empacotado com Capacitor:
 
@@ -106,7 +110,7 @@ recebe o aviso de versão e não entra).
 Todos os aparelhos precisam estar **no mesmo Wi-Fi**. Na tela inicial, toque em **Jogar em rede**.
 
 - **Criar uma sala (no tablet ou celular):** toque em **Criar sala** e responda, uma pergunta por
-  tela: qual jogo (por enquanto só o Tabuleiro joga em rede), como o jogo acaba, quantas voltas ou quanto tempo (se for o caso), se dados iguais jogam de
+  tela: qual jogo (por enquanto só a Vila das Moedinhas, o tabuleiro, joga em rede), como o jogo acaba, quantas voltas ou quanto tempo (se for o caso), se dados iguais jogam de
   novo e o aluguel. Por último, o nome da sala e, se quiser, uma senha só de números. Este aparelho
   vira o "servidor" da sala.
 - **Entrar:**

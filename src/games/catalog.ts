@@ -1,5 +1,5 @@
-// Coleção de jogos da Vila: a tela inicial mostra um cartão grande por jogo.
-// O tabuleiro é o jogo original; os outros ensinam a contar, cores, números e atenção.
+// Coleção de jogos da Vila dos Bichinhos: a tela inicial mostra um cartão grande por jogo.
+// O tabuleiro (Vila das Moedinhas) é o jogo original; os outros ensinam a contar, cores, números e atenção.
 
 import { coin } from '../art/icons';
 import { PLAYER_COLORS } from '../art/palette';
@@ -92,7 +92,7 @@ function memoryArt(): string {
 }
 
 export const GAMES: GameInfo[] = [
-  { id: 'vila', name: 'Tabuleiro', color: '#4CC163', art: boardArt, ready: true },
+  { id: 'vila', name: 'Vila das Moedinhas', color: '#4CC163', art: boardArt, ready: true },
   { id: 'baralho', name: 'Bicho Baralho', color: '#4D96FF', art: cardsArt, ready: false },
   { id: 'festival', name: 'Festival dos Números', color: '#FF9F1C', art: festivalArt, ready: false },
   { id: 'memoria', name: 'Memória da Vila', color: '#9B5DE5', art: memoryArt, ready: false },

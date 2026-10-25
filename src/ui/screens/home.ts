@@ -66,7 +66,7 @@ export function homeScreen(opts: HomeOptions): HTMLElement {
     'div',
     { class: 'screen home-screen hub' },
     h('div', { class: 'sky' }, h('div', { class: 'sun' }), h('div', { class: 'cloud c1' }), h('div', { class: 'cloud c2' })),
-    h('h1', { class: 'title' }, 'Vila das Moedinhas'),
+    h('h1', { class: 'title' }, 'Vila dos Bichinhos'),
     cards,
     actions,
     net,

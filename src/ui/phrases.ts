@@ -51,7 +51,6 @@ export const say = {
   start: 'Vamos jogar!',
   chooseCharacter: 'Escolha seu bichinho!',
   characterName: (p: Person) => `${p.name?.trim() || characterById(p.characterId).name}!`,
-  testVoice: 'Oi! Eu sou a voz da Vila das Moedinhas!',
   turn: (p: Person & { bot?: boolean }, withColor = false) =>
     p.bot ? `Vez do computador! ${cap(who(p, withColor).o)} vai jogar.` : `Vez ${who(p, withColor).de}!`,
   tapDice: 'Toque nos dados!',

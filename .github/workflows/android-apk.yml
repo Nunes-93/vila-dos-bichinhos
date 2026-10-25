@@ -1,4 +1,4 @@
-# Compila o APK de debug do Vila das Moedinhas e deixa para download na aba "Actions".
+# Compila o APK de debug da Vila dos Bichinhos e deixa para download na aba "Actions".
 # Roda sozinho a cada push na branch main, ou manualmente em Actions > "APK Android" > Run workflow.
 name: APK Android
 

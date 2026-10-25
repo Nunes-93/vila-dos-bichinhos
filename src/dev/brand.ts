@@ -36,7 +36,7 @@ if (mode === 'fg') {
     <rect width="${W}" height="${H * 0.62}" fill="#BFE6FF"/>
     <rect y="${H * 0.62}" width="${W}" height="${H * 0.38}" fill="${BG}"/>
     <circle cx="${W * 0.85}" cy="${H * 0.16}" r="${s * 0.08}" fill="#F6DD84"/>
-    <text x="${W / 2}" y="${H * 0.36}" text-anchor="middle" font-family="'Baloo 2', sans-serif" font-weight="800" font-size="${s * 0.12}" fill="#fff" stroke="${INK}" stroke-width="${s * 0.012}" paint-order="stroke">Vila das Moedinhas</text>
+    <text x="${W / 2}" y="${H * 0.36}" text-anchor="middle" font-family="'Baloo 2', sans-serif" font-weight="800" font-size="${s * 0.12}" fill="#fff" stroke="${INK}" stroke-width="${s * 0.012}" paint-order="stroke">Vila dos Bichinhos</text>
     ${row}
   </svg>`;
 }
