@@ -3,17 +3,20 @@
 
 import { baralho } from './baralho/engine/engine';
 import type { BEvent, BMove, BView } from './baralho/engine/types';
+import { festival } from './festival/engine/engine';
+import type { FEvent, FMove, FView } from './festival/engine/types';
 import type { GameId } from './ids';
 import type { MiniGame } from './types';
 
 /** Jogadas, telas e eventos de todos os jogos novos (cada etapa acrescenta o seu). */
-export type MiniMove = BMove;
-export type MiniView = BView;
-export type MiniEvent = BEvent;
+export type MiniMove = BMove | FMove;
+export type MiniView = BView | FView;
+export type MiniEvent = BEvent | FEvent;
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type AnyMiniGame = MiniGame<any, MiniMove, MiniEvent, MiniView>;
 
 export const MINI_GAMES: Partial<Record<GameId, AnyMiniGame>> = {
   baralho,
+  festival,
 };

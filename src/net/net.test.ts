@@ -9,6 +9,7 @@ import type { ClientLink, HostMsg, LobbyConfig } from './protocol';
 import type { MiniMove } from '../games/registry';
 import { canPlay } from '../games/baralho/engine/engine';
 import type { BState, BView } from '../games/baralho/engine/types';
+import type { FState, FView } from '../games/festival/engine/types';
 
 const rules = { board: BOARD, cards: CARDS };
 const config: LobbyConfig = { endMode: 'laps', laps: 1, minutes: 12, doublesRollAgain: true };
@@ -577,4 +578,78 @@ describe('Bicho Baralho em rede', () => {
       vi.useRealTimers();
     }
   });
+});
+
+describe('Festival dos Números em rede', () => {
+  // Cada aparelho decide só pelo que vê na tela dele.
+  const decideFest = (c: RoomClient, answered: Set<string>): MiniMove | null => {
+    const v = c.mini as FView | null;
+    if (!v || v.phase.kind !== 'play' || !v.me) return null;
+    const g = v.phase.game;
+    const key = `${v.step}:${g.kind}`;
+    const once = (m: MiniMove) => (answered.has(key) ? null : (answered.add(key), m));
+    switch (g.kind) {
+      case 'feira':
+        return g.answers[v.me] ? null : once({ type: 'deliver', count: g.target });
+      case 'aguia':
+        return g.answers[v.me] || (v.phase.showLeft ?? 0) > 0 ? null : once({ type: 'answer', choice: g.count });
+      case 'mais':
+        return g.answers[v.me] ? null : once({ type: 'answer', choice: Object.keys(g.plates)[0] });
+      case 'bingo': {
+        const n = g.draws[g.draw];
+        return g.cards[v.me]?.includes(n) && g.marked[v.me] === undefined ? once({ type: 'mark', n }) : null;
+      }
+      case 'trem':
+        return g.owner[g.next] === v.me ? once({ type: 'wagon', n: g.next }) : null;
+      case 'foguete':
+        return g.owner[g.current] === v.me ? once({ type: 'count', n: g.current }) : null;
+      case 'cesta': {
+        const total = Object.values(g.put).reduce((a, b) => a + b, 0);
+        return total < g.target && (g.put[v.me] ?? 0) < (g.stock[v.me] ?? 0) ? once({ type: 'put', delta: 1 }) : null;
+      }
+    }
+  };
+
+  it('festival inteiro entre anfitrião e dois clientes: todos terminam com o mesmo placar', async () => {
+    vi.useFakeTimers();
+    try {
+      const hub = new HostHub({ room: { name: 'Festa', locked: false }, config: { ...config, game: 'festival', difficulty: 'passos' }, rules, seed: 8 });
+      const host = new RoomClient(hub.localLink());
+      host.hello('dev-host', { name: 'Yan', characterId: 'passarinho', colorId: 'vermelho' });
+      const a = join(hub, 'c1', 'Ísis', 'coelho', 'branco');
+      const b = join(hub, 'c2', 'Nunes', 'raposa', 'laranja');
+      await vi.advanceTimersByTimeAsync(20);
+      expect(hub.host.start()).toBe(true);
+      const clients = [host, a, b];
+      const memory = clients.map(() => new Set<string>());
+      const kinds = new Set<string>();
+      for (let i = 0; i < 6000 && !hub.host.mini!.over(hub.host.miniState); i++) {
+        let acted = false;
+        clients.forEach((c, k) => {
+          const v = c.mini as FView | null;
+          if (v?.phase.kind === 'play') kinds.add(v.phase.game.kind);
+          const m = decideFest(c, memory[k]);
+          if (m) {
+            c.move(m);
+            acted = true;
+          }
+        });
+        await vi.advanceTimersByTimeAsync(acted ? 20 : 250);
+      }
+      await vi.advanceTimersByTimeAsync(50);
+      const s = hub.host.miniState as FState;
+      expect(s.phase.kind).toBe('over');
+      expect(s.round).toBe(8);
+      expect(kinds.size).toBeGreaterThanOrEqual(6);
+      for (const c of clients) {
+        const v = c.mini as FView;
+        expect(v.phase).toEqual(s.phase);
+        expect(v.players.map((p) => p.stars + p.golds)).toEqual(s.players.map((p) => p.stars + p.golds));
+      }
+      // Cooperar funcionou: os três ganharam estrelas juntos.
+      expect(s.players.every((p) => p.stars >= 4)).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  }, 60000);
 });

@@ -77,7 +77,7 @@ function memoryArt(): string {
 export const GAMES: GameInfo[] = [
   { id: 'vila', name: 'Vila das Moedinhas', color: '#4CC163', art: boardArt, ready: true },
   { id: 'baralho', name: 'Bicho Baralho', color: '#4D96FF', art: cardsArt, ready: true },
-  { id: 'festival', name: 'Festival dos Números', color: '#FF9F1C', art: festivalArt, ready: false },
+  { id: 'festival', name: 'Festival dos Números', color: '#FF9F1C', art: festivalArt, ready: true },
   { id: 'memoria', name: 'Memória da Vila', color: '#9B5DE5', art: memoryArt, ready: false },
 ];
 

@@ -15,7 +15,7 @@ da sala de espera mostra qual é. Cada partida terminada fica registrada com o j
 |---|---|---|
 | **Vila das Moedinhas** (tabuleiro "compra e passa pela casa") | contar casas, moedinhas | pronto (regras abaixo) |
 | **Bicho Baralho** (combina cor ou quantidade) | cores, quantidades 1 a 9, atenção | pronto (regras abaixo) |
-| **Festival dos Números** (minijogos simultâneos) | contar, comparar, números | etapa 3 (em breve) |
+| **Festival dos Números** (minijogos simultâneos) | contar, comparar, números | pronto (regras abaixo) |
 | **Memória da Vila** (pares de mesma quantidade) | quantidades, memória | etapa 4 (em breve) |
 
 Os jogos novos terão três dificuldades, iguais para toda a sala: **Primeiros passos** (1 a 5),
@@ -45,6 +45,24 @@ passos" o baralho vai só até 5 e as cartas que servem ficam destacadas.
 - Vence a rodada quem zerar a mão (coroa). Partida de 1, 3 ou 5 rodadas; empate em coroas
   desempata nas estrelas; empate de novo, mais de um vencedor. Não há cartas de punição.
 - Fim: pódio com os bichinhos e festa; "Jogar de novo" (em rede, quem cuida da sala ou o líder).
+
+## Festival dos Números
+
+8 rodadas; cada uma é um minijogo de 20 a 40 s sorteado (os 4 de competir uma vez cada e 4 de
+cooperar, nunca o mesmo duas vezes seguidas). Todos jogam ao mesmo tempo, vendo a mesma pergunta.
+Competir: acerto = estrela; o primeiro a acertar ganha a estrela dourada (vale 2). Cooperar: se o
+time consegue, todos ganham estrela. Errar nunca tira nada: aparece o certo e segue. Vence quem somar
+mais pontos (empate: todos esses). Em "Olho vivo" os números somem: só bolinhas e desenhos.
+
+| Minijogo | Tipo | Como é |
+|---|---|---|
+| Feira | competir | o ursinho pede N maçãs (número + dedinhos + bolinhas); cada um toca as maçãs, o número cresce, e entrega (✔) |
+| Olho de Águia | competir | passarinhos passam voando e somem em 1 a 2 s: quantos eram? |
+| Quem tem mais? | competir | o prato de biscoitos de cada jogador; toca em quem tem mais, ou em "iguais" |
+| Bingo | competir | aparecem 4 quantidades seguidas (só desenhos); quem tem o número na cartela marca |
+| Trem | cooperar | vagões numerados repartidos; cada um põe o seu quando for a vez daquele número |
+| Foguete 10-9-8 | cooperar | contagem regressiva em revezamento; o número da vez pulsa no aparelho de quem toca |
+| Cesta Gigante | cooperar | pedido grande (6 a 14 morangos); cada um tem uma parte e põe/tira; tem que fechar exato |
 
 ## Android (tablet e celular)
 
@@ -126,7 +144,7 @@ Use Chrome ou Edge.
 ## Jogar em rede (mesmo Wi-Fi)
 
 Um aparelho com o app cria a sala (qual jogo, as regras, nome e senha opcional, passo a passo) e os
-outros entram pela lista de salas, que aparece sozinha. Jogam em rede a Vila das Moedinhas (o tabuleiro) e o Bicho Baralho; os
+outros entram pela lista de salas, que aparece sozinha. Jogam em rede a Vila das Moedinhas (o tabuleiro), o Bicho Baralho e o Festival dos Números; os
 outros jogos entram nas próximas etapas. A versão da rede é a 2: um aparelho com o app antigo não
 entra numa sala nova (aparece o aviso de versão). Só pelo app (o navegador do PC não joga em rede). Cada um escolhe nome,
 bichinho e cor (sem repetir cor) e o líder escolhe as regras. Quem sai perde tudo e a partida
@@ -227,6 +245,9 @@ No fim, o vencedor comemora sem parar em cima da torre de moedas.
 | Bicho Baralho: computador (atraso, ~10% de erro) | `src/games/baralho/engine/bot.ts` |
 | Bicho Baralho: desenho das cartas e bichinho de cada cor | `src/games/baralho/ui/cards.ts` |
 | Bicho Baralho: tela da partida | `src/games/baralho/ui/screen.ts` |
+| Festival: minijogos, tempos e pontos | `src/games/festival/engine/engine.ts` |
+| Festival: computador | `src/games/festival/engine/bot.ts` |
+| Festival: desenhos e telas dos minijogos | `src/games/festival/ui/art.ts`, `src/games/festival/ui/screen.ts` |
 | Pódio e menu do adulto dos jogos novos | `src/games/ui/shared.ts` |
 | Arrumação "tipo dado" de 1 a 9 desenhos | `src/games/pips.ts` |
 | Casas do tabuleiro (nome falado, preço, ordem) | `src/data/board.ts` |
