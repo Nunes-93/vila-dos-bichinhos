@@ -11,7 +11,6 @@ import { adultScreen } from './screens/adult';
 import { GameScreen, RULES } from './game/game-screen';
 import { endScreen } from './screens/end';
 import { homeScreen } from './screens/home';
-import { historyScreen } from './screens/history';
 import { setupScreen, type SetupResult } from './screens/setup';
 import { networkScreen, type NetworkChoice } from './screens/network';
 import { lobbyScreen } from './screens/lobby';
@@ -138,7 +137,6 @@ export class App {
         onResume: () => session && this.playGame(session.state, session.elapsedMs, false),
         onAdult: () => void this.openAdult(),
         onExit: Capacitor.isNativePlatform() ? () => void CapApp.exitApp() : undefined,
-        onHistory: () => this.mount(historyScreen(() => void this.showHome())),
         onNetwork: () => void this.showNetwork(),
       }),
     );

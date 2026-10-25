@@ -8,7 +8,7 @@ internet, anúncios ou compras. Sem narração: números grandes, ícones, cores
 
 A tela inicial mostra um cartão grande por jogo. Tocar no cartão começa a configurar a partida contra
 o computador; em rede, quem cria a sala escolhe o jogo (primeira pergunta do passo a passo) e o resumo
-da sala de espera mostra qual é. O Histórico registra o jogo de cada partida.
+da sala de espera mostra qual é. Cada partida terminada fica registrada com o jogo, o placar e o vencedor.
 
 | Jogo | O que ensina | Situação |
 |---|---|---|
@@ -145,8 +145,8 @@ um toque rápido só mostra a dica). Durante a partida, segure a engrenagem do m
 - **Ajustes:** sons (liga/desliga) e volume.
 - **Apagar dados:** a partida salva, o histórico, ou tudo.
 
-O **Histórico** fica livre, na tela inicial (placar, coroa do vencedor e o robô quando foi contra o
-computador).
+O botão **Histórico** saiu da tela inicial (pedido do usuário). As partidas continuam sendo
+registradas (jogo, placar, vencedor) e a tela `src/ui/screens/history.ts` continua no código.
 
 Na partida, o menu do adulto liga/desliga os sons e sai para o início. A partida fica salva ao sair.
 

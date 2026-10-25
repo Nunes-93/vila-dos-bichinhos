@@ -2,7 +2,7 @@
 // (cadeado = área do adulto; porta = sair do jogo).
 
 import { GAMES, type GameId } from '../../games/catalog';
-import { check, cross, crown, exitDoor, hourglass, lock, play, wifi } from '../../art/icons';
+import { check, cross, exitDoor, hourglass, lock, play, wifi } from '../../art/icons';
 import { sfx } from '../../audio/sound';
 import { button, h, svg } from '../dom';
 import { holdToOpen } from './adult-gate';
@@ -12,7 +12,6 @@ export interface HomeOptions {
   /** Tocou no cartão de um jogo: começa a configurar a partida contra o computador. */
   onGame: (id: GameId) => void;
   onResume: () => void;
-  onHistory: () => void;
   onAdult: () => void;
   onNetwork: () => void;
   netRoom?: { name: string; onBack: () => void };
@@ -48,7 +47,7 @@ export function homeScreen(opts: HomeOptions): HTMLElement {
     }),
   );
 
-  // Embaixo: continuar a partida salva do tabuleiro e o histórico; rede no canto, como antes.
+  // Embaixo: continuar a partida salva do tabuleiro; rede no canto, como antes.
   const item = (icon: string, label: string, fn: () => void, cls: string, aria = label) =>
     button(h('div', { class: 'btn-stack' }, h('div', { html: svg(icon) }), h('span', {}, label)), () => {
       sfx.tap();
@@ -58,7 +57,6 @@ export function homeScreen(opts: HomeOptions): HTMLElement {
     'div',
     { class: 'home-actions' },
     opts.canResume ? item(play, 'Continuar', opts.onResume, 'resume-btn', 'Continuar a partida') : null,
-    item(crown, 'Histórico', opts.onHistory, 'history-btn'),
   );
   const net = opts.netRoom
     ? item(wifi, 'Voltar para a sala', opts.netRoom.onBack, 'net-btn back-room', `Voltar para a sala ${opts.netRoom.name}`)
