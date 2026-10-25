@@ -1,0 +1,415 @@
+import { describe, expect, it } from 'vitest';
+import { BOARD } from '../data/board';
+import { CARDS } from '../data/cards';
+import type { Action, DicePair } from '../engine/types';
+import { botDecision } from '../engine/bot';
+import { HostHub } from './host';
+import { RoomClient } from './client';
+import type { ClientLink, HostMsg, LobbyConfig } from './protocol';
+
+const rules = { board: BOARD, cards: CARDS };
+const config: LobbyConfig = { endMode: 'laps', laps: 1, minutes: 12, doublesRollAgain: true };
+const flush = async (n = 6) => {
+  for (let i = 0; i < n; i++) await new Promise((r) => setTimeout(r, 0));
+};
+
+/** Ligação "pela rede" simulada na memória. */
+function memLink(hub: HostHub, clientId: string): ClientLink {
+  let onMsg: (m: HostMsg) => void = () => {};
+  let onClose: () => void = () => {};
+  hub.attach(clientId, (m) => setTimeout(() => onMsg(structuredClone(m)), 0));
+  return {
+    send: (m) => setTimeout(() => hub.receive(clientId, structuredClone(m)), 0),
+    onMessage: (cb) => (onMsg = cb),
+    onClose: (cb) => (onClose = cb),
+    close: () => {
+      hub.detach(clientId);
+      onClose();
+    },
+  };
+}
+
+function room(password?: string, botDelayMs = 5) {
+  const hub = new HostHub({ room: { name: 'Sala do Yan', locked: !!password }, password, config, rules, botDelayMs, seed: 11 });
+  const host = new RoomClient(hub.localLink());
+  host.hello('dev-host', { name: 'Yan', characterId: 'passarinho', colorId: 'vermelho' });
+  return { hub, host };
+}
+
+function join(hub: HostHub, id: string, name: string, characterId: string, colorId: string, password?: string) {
+  const c = new RoomClient(memLink(hub, id));
+  c.hello(`dev-${id}`, { name, characterId, colorId }, password);
+  return c;
+}
+
+describe('sala em rede', () => {
+  it('anfitrião e convidados aparecem na sala de espera', async () => {
+    const { hub, host } = room();
+    const a = join(hub, 'c1', 'Ísis', 'coelho', 'branco');
+    await flush();
+    expect(host.seats.map((s) => s.name)).toEqual(['Yan', 'Ísis']);
+    expect(a.seats.map((s) => s.isHost)).toEqual([true, false]);
+    expect(a.myId).toBe('p2');
+    expect(a.room?.name).toBe('Sala do Yan');
+  });
+
+  it('senha errada não entra; senha certa entra', async () => {
+    const { hub } = room('1234');
+    const reasons: string[] = [];
+    const wrong = join(hub, 'c1', 'Ísis', 'coelho', 'branco', '9999');
+    wrong.on('reject', (r) => reasons.push(r));
+    const right = join(hub, 'c2', 'Nunes', 'raposa', 'laranja', '1234');
+    await flush();
+    expect(reasons).toEqual(['password']);
+    expect(right.myId).toBeTruthy();
+    expect(hub.host.seats).toHaveLength(2);
+  });
+
+  it('cor já usada não repete: quem chega ganha outra cor; trocar para cor ocupada é recusado', async () => {
+    const { hub, host } = room();
+    const a = join(hub, 'c1', 'Ísis', 'passarinho', 'vermelho'); // mesma cor do Yan
+    await flush();
+    const colors = host.seats.map((s) => s.colorId);
+    expect(new Set(colors).size).toBe(2);
+    expect(a.seats.find((s) => s.id === a.myId)?.characterId).toBe('passarinho'); // mesmo bicho, outra cor
+    const refused: string[] = [];
+    a.on('refused', (r) => refused.push(r));
+    a.pick({ name: 'Ísis', characterId: 'passarinho', colorId: 'vermelho' });
+    await flush();
+    expect(refused).toEqual(['color']);
+    expect(host.seats.find((s) => s.id === a.myId)?.colorId).not.toBe('vermelho');
+  });
+
+  it('cor que não combina com o bicho não é aceita (ex.: leão azul)', async () => {
+    const { hub } = room();
+    const a = join(hub, 'c1', 'Ísis', 'leao', 'azul');
+    await flush();
+    const me = a.seats.find((s) => s.id === a.myId)!;
+    expect(me.characterId).toBe('leao');
+    expect(me.colorId).not.toBe('azul');
+  });
+
+  it('no máximo 4 jogadores', async () => {
+    const { hub } = room();
+    join(hub, 'c1', 'A', 'sapo', 'verde');
+    join(hub, 'c2', 'B', 'raposa', 'laranja');
+    join(hub, 'c3', 'C', 'urso', 'marrom');
+    const late = join(hub, 'c4', 'D', 'gato', 'cinza');
+    const reasons: string[] = [];
+    late.on('reject', (r) => reasons.push(r));
+    await flush();
+    expect(reasons).toEqual(['full']);
+  });
+
+  it('só quem está na vez pode jogar; depois de começar, ninguém novo entra', async () => {
+    const { hub, host } = room();
+    const a = join(hub, 'c1', 'Ísis', 'coelho', 'branco');
+    await flush();
+    expect(hub.host.start()).toBe(true);
+    await flush();
+    expect(a.state?.players.map((p) => p.name)).toEqual(['Yan', 'Ísis']);
+    const refused: string[] = [];
+    a.on('refused', (r) => refused.push(r));
+    a.act({ type: 'roll', dice: [1, 2] }); // vez do Yan, não da Ísis
+    await flush();
+    expect(refused).toEqual(['turn']);
+    host.act({ type: 'roll', dice: [1, 2] });
+    await flush();
+    expect(a.state?.players[0].position).toBe(3);
+    const late = join(hub, 'c9', 'Zé', 'urso', 'marrom');
+    const reasons: string[] = [];
+    late.on('reject', (r) => reasons.push(r));
+    await flush();
+    expect(reasons).toEqual(['started']);
+  });
+
+  it('partida inteira só por mensagens: todos os aparelhos terminam com o mesmo estado', async () => {
+    const { hub, host } = room();
+    const clients = [host, join(hub, 'c1', 'Ísis', 'coelho', 'branco'), join(hub, 'c2', 'Nunes', 'raposa', 'laranja')];
+    await flush();
+    hub.host.start();
+    await flush();
+    let seed = 3;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 2000 && host.state?.phase.kind !== 'over'; i++) {
+      const s = host.state!;
+      const who = clients.find((c) => c.myId === s.players[s.current].id)!;
+      const action: Action = botDecision(s, rules) ?? { type: 'roll', dice: [1 + Math.floor(rnd() * 6), 1 + Math.floor(rnd() * 6)] as DicePair };
+      who.act(action);
+      await flush(4);
+    }
+    expect(host.state?.phase.kind).toBe('over');
+    const finals = clients.map((c) => JSON.stringify(c.state));
+    expect(new Set(finals).size).toBe(1);
+    expect(new Set(clients.map((c) => c.seq)).size).toBe(1);
+  });
+
+  it('quem cai da rede vira computador e volta a jogar ao reconectar', async () => {
+    const { hub, host } = room(undefined, 5);
+    const a = join(hub, 'c1', 'Ísis', 'coelho', 'branco');
+    await flush();
+    hub.host.start();
+    await flush();
+    host.act({ type: 'roll', dice: [1, 2] });
+    await flush();
+    if (host.state?.phase.kind === 'buy') host.act({ type: 'skip' });
+    await flush();
+    expect(host.state?.players[host.state.current].id).toBe(a.myId);
+    // Ísis cai: o computador joga a vez dela
+    a.leave();
+    await flush();
+    expect(host.state?.players[1].bot).toBe(true);
+    await new Promise((r) => setTimeout(r, 60));
+    await flush();
+    expect(host.state?.turn).toBeGreaterThan(2);
+    // Ísis volta com o mesmo aparelho e retoma a vaga
+    const back = new RoomClient(memLink(hub, 'c1b'));
+    back.hello('dev-c1', { name: 'Ísis', characterId: 'coelho', colorId: 'branco' });
+    await flush();
+    expect(back.myId).toBe(a.myId);
+    expect(back.state).not.toBeNull();
+    expect(host.state?.players[1].bot).toBe(false);
+  });
+
+  it('quem cria a sala sai da partida: a partida continua para os outros e ele fica assistindo', async () => {
+    const { hub, host } = room();
+    const a = join(hub, 'c1', 'Ísis', 'coelho', 'branco');
+    const b = join(hub, 'c2', 'Nunes', 'raposa', 'laranja');
+    await flush();
+    hub.host.start();
+    await flush();
+    host.act({ type: 'roll', dice: [1, 2] });
+    await flush();
+    if (host.state?.phase.kind === 'buy') host.act({ type: 'buy' });
+    await flush();
+    const ownedBefore = host.state!.owners.filter((o) => o === 'p1').length;
+    let closed = false;
+    a.on('closed', () => (closed = true));
+    host.forfeit();
+    await flush();
+    expect(closed).toBe(false);
+    expect(a.state?.players[0].out).toBe(true);
+    expect(a.state?.owners.filter((o) => o === 'p1').length).toBe(0);
+    expect(ownedBefore).toBeGreaterThanOrEqual(0);
+    expect(a.state?.phase.kind).toBe('roll');
+    // os dois que ficaram continuam jogando, e o aparelho do anfitrião continua recebendo
+    const before = host.seq;
+    const s = a.state!;
+    const who = [a, b].find((c) => c.myId === s.players[s.current].id)!;
+    who.act({ type: 'roll', dice: [2, 3] });
+    await flush();
+    expect(b.seq).toBeGreaterThan(before);
+    expect(host.seq).toBe(b.seq);
+  });
+
+  it('quem sai da partida não volta, e ninguém novo entra depois de começar', async () => {
+    const { hub } = room();
+    const a = join(hub, 'c1', 'Ísis', 'coelho', 'branco');
+    join(hub, 'c2', 'Nunes', 'raposa', 'laranja');
+    await flush();
+    hub.host.start();
+    await flush();
+    a.forfeit();
+    await flush();
+    const again = new RoomClient(memLink(hub, 'c1-de-novo'));
+    const reasons: string[] = [];
+    again.on('reject', (r) => reasons.push(r));
+    again.hello('dev-c1', { name: 'Ísis', characterId: 'coelho', colorId: 'branco' });
+    await flush();
+    expect(reasons).toEqual(['started']);
+  });
+
+  it('se quem criou sai da sala de espera, o próximo vira líder e pode começar', async () => {
+    const { hub, host } = room();
+    const a = join(hub, 'c1', 'Ísis', 'coelho', 'branco');
+    const b = join(hub, 'c2', 'Nunes', 'raposa', 'laranja');
+    await flush();
+    expect(a.isLeader).toBe(false);
+    a.startGame(); // não é líder: nada acontece
+    await flush();
+    expect(hub.host.started).toBe(false);
+    host.forfeit();
+    await flush();
+    expect(a.isLeader).toBe(true);
+    expect(b.isLeader).toBe(false);
+    a.startGame();
+    await flush();
+    expect(a.state?.players.map((p) => p.name)).toEqual(['Ísis', 'Nunes']);
+    expect(host.state).not.toBeNull(); // o aparelho do anfitrião continua assistindo
+  });
+
+  it('a sala só fecha quando o anfitrião fecha de propósito', async () => {
+    const { hub } = room();
+    const a = join(hub, 'c1', 'Ísis', 'coelho', 'branco');
+    let closed = false;
+    a.on('closed', () => (closed = true));
+    await flush();
+    hub.host.close();
+    await flush();
+    expect(closed).toBe(true);
+  });
+
+  it('sair da sala de espera libera a vaga e a cor', async () => {
+    const { hub, host } = room();
+    const a = join(hub, 'c1', 'Ísis', 'coelho', 'branco');
+    await flush();
+    a.leave();
+    await flush();
+    expect(host.seats).toHaveLength(1);
+  });
+});
+
+describe('sala em rede: configuração', () => {
+  it('por tempo: quando o tempo acaba, o anfitrião fecha a rodada para todos', async () => {
+    const hub = new HostHub({ room: { name: 'S', locked: false }, config: { ...config, endMode: 'time', minutes: 0.0005 }, rules, botDelayMs: 5, seed: 2 });
+    const host = new RoomClient(hub.localLink());
+    host.hello('dev-host', { name: 'Yan', characterId: 'passarinho', colorId: 'vermelho' });
+    const a = join(hub, 'c1', 'Ísis', 'coelho', 'branco');
+    await flush();
+    hub.host.start();
+    await new Promise((r) => setTimeout(r, 80));
+    await flush();
+    expect(a.state?.finalRound).toBe(true);
+  });
+
+  it('o líder muda as regras e todos veem (dupla)', async () => {
+    const { hub, host } = room();
+    const a = join(hub, 'c1', 'Ísis', 'coelho', 'branco');
+    await flush();
+    host.setConfig({ ...config, doublesRollAgain: false });
+    a.setConfig({ ...config, endMode: 'broke' }); // não é líder: ignorado
+    await flush();
+    expect(a.config).toMatchObject({ endMode: 'laps', doublesRollAgain: false });
+  });
+
+  it('o líder escolhe o aluguel (preço + 0 a 10) e a partida usa esse valor', async () => {
+    const { hub, host } = room();
+    join(hub, 'c1', 'Ísis', 'coelho', 'branco');
+    await flush();
+    host.setConfig({ ...config, rentExtra: 15 }); // passa do máximo: fica 10
+    await flush();
+    expect(host.config?.rentExtra).toBe(10);
+    host.setConfig({ ...config, rentExtra: 7 });
+    await flush();
+    hub.host.start();
+    await flush();
+    expect(host.state?.config.rentExtra).toBe(7);
+  });
+});
+
+describe('troca de anfitrião', () => {
+  it('o criador passa a sala para outro aparelho do app e a partida continua lá', async () => {
+    const { hub: hubA, host: a } = room(undefined, 5);
+    const b = new RoomClient(memLink(hubA, 'cB'));
+    b.hello('dev-B', { name: 'Ísis', characterId: 'coelho', colorId: 'branco' }, undefined, true); // app
+    const c = join(hubA, 'cC', 'Nunes', 'raposa', 'laranja'); // navegador (não pode ser anfitrião)
+    await flush();
+    expect(hubA.host.heirs().map((s) => s.name)).toEqual(['Ísis']);
+    hubA.host.start();
+    await flush();
+    a.act({ type: 'roll', dice: [1, 2] });
+    await flush();
+    if (a.state?.phase.kind === 'buy') a.act({ type: 'buy' });
+    await flush();
+
+    // B recebe a sala: abre o servidor, avisa o antigo e passa a jogar no próprio aparelho.
+    let hubB: HostHub | null = null;
+    b.on('becomeHost', (snap) => {
+      hubB = HostHub.fromSnapshot(snap, rules, { botDelayMs: 5, reconnectGraceMs: 200 });
+      b.hostReady('endereco-do-B');
+      b.relink(hubB.localLink());
+      b.hello('dev-B', { name: 'Ísis', characterId: 'coelho', colorId: 'branco' }, undefined, true);
+    });
+    // Os outros vão para o novo endereço quando o antigo avisar.
+    const moved: string[] = [];
+    c.on('moveTo', (addr) => {
+      moved.push(addr);
+      c.relink(memLink(hubB!, 'cC2'));
+      c.hello('dev-cC', { name: 'Nunes', characterId: 'raposa', colorId: 'laranja' });
+    });
+    let cClosed = false;
+    c.on('closed', () => (cClosed = true));
+
+    const ok = await hubA.host.handOver('p2');
+    await flush(10);
+    expect(ok).toBe(true);
+    expect(moved).toEqual(['endereco-do-B']);
+    expect(cClosed).toBe(false);
+    const hb = hubB as unknown as HostHub;
+    expect(hb.host.seats.find((s) => s.id === 'p2')?.isHost).toBe(true);
+    expect(hb.host.seats.filter((s) => s.connected).map((s) => s.name)).toEqual(['Ísis', 'Nunes']);
+    // O criador saiu da partida (perdeu tudo); os outros continuam no novo servidor.
+    expect(b.state?.players[0].out).toBe(true);
+    const s = hb.host.state!;
+    const who = [b, c].find((x) => x.myId === s.players[s.current].id)!;
+    const before = c.seq;
+    who.act({ type: 'roll', dice: [2, 2] });
+    await flush(10);
+    expect(c.seq).toBeGreaterThan(before);
+    expect(JSON.stringify(b.state)).toBe(JSON.stringify(c.state));
+  });
+
+  it('sem ninguém no app para receber, não há herdeiro', async () => {
+    const { hub } = room();
+    join(hub, 'c1', 'Nunes', 'raposa', 'laranja');
+    await flush();
+    expect(hub.host.heirs()).toEqual([]);
+    expect(await hub.host.handOver('p2')).toBe(false);
+  });
+});
+
+describe('voltar para a partida e jogar de novo', () => {
+  it('quem caiu vê a sala "liberada" para voltar; os outros veem "já começou"', async () => {
+    const { hub } = room();
+    const a = join(hub, 'c1', 'Ísis', 'coelho', 'branco');
+    await flush();
+    hub.host.start();
+    await flush();
+    a.leave(); // caiu
+    await flush();
+    expect(hub.host.peek('dev-c1')).toMatchObject({ started: true, rejoin: true });
+    expect(hub.host.peek('outro-aparelho')).toMatchObject({ started: true, rejoin: false });
+    // volta, assume a vaga e o computador sai
+    const back = new RoomClient(memLink(hub, 'c1-volta'));
+    back.hello('dev-c1', { name: 'Ísis', characterId: 'coelho', colorId: 'branco' });
+    await flush();
+    expect(back.myId).toBe('p2');
+    expect(hub.host.state?.players[1].bot).toBe(false);
+  });
+
+  it('ligação que cai avisa "lost" (dá para reconectar), não "closed"', async () => {
+    const { hub } = room();
+    const link = memLink(hub, 'c1');
+    const a = new RoomClient(link);
+    a.hello('dev-c1', { name: 'Ísis', characterId: 'coelho', colorId: 'branco' });
+    await flush();
+    const seen: string[] = [];
+    a.on('lost', () => seen.push('lost'));
+    a.on('closed', () => seen.push('closed'));
+    link.close(); // simula o Wi-Fi caindo
+    await flush();
+    expect(seen).toEqual(['lost']);
+  });
+
+  it('depois do fim, o líder chama "jogar de novo" e todos voltam para a sala de espera', async () => {
+    const { hub, host } = room();
+    const a = join(hub, 'c1', 'Ísis', 'coelho', 'branco');
+    await flush();
+    hub.host.start();
+    await flush();
+    const { removePlayer } = await import('../engine/engine');
+    hub.host.state = removePlayer(hub.host.state!, 1, rules).state; // força o fim
+    expect(hub.host.state.phase.kind).toBe('over');
+    a.rematch(); // não é líder: nada
+    await flush();
+    expect(hub.host.started).toBe(true);
+    host.rematch();
+    await flush();
+    expect(hub.host.started).toBe(false);
+    expect(a.state).toBeNull();
+    expect(a.seats.map((s) => s.name)).toEqual(['Yan', 'Ísis']);
+    hub.host.start();
+    await flush();
+    expect(a.state?.phase.kind).toBe('roll');
+  });
+});

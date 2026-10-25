@@ -1,0 +1,199 @@
+# Vila das Moedinhas
+
+Jogo de tabuleiro "compra e passa pela casa" para crianças a partir de 4 anos, de 2 a 4 jogadores:
+sozinho contra 1 a 3 bichinhos do computador, ou em rede (mesmo Wi-Fi), cada um no seu aparelho.
+Funciona 100% offline: sem login, internet, anúncios ou compras.
+
+## Android (tablet e celular)
+
+APK pronto: `apkila-das-moedinhas-debug.apk`. Como instalar no Galaxy Tab S9, gerar de novo,
+compilar no Android Studio ou no GitHub: veja **[docs/ANDROID.md](docs/ANDROID.md)**.
+
+Para gerar de novo: `npm run android:apk`.
+
+## Rodar no PC
+
+**Jeito mais fácil:** abra `dist\index.html` com dois cliques no Chrome ou no Edge. É um arquivo único,
+com tudo embutido, e funciona sem internet.
+
+> Não abra o `index.html` da raiz do projeto: ele é o código-fonte e fica em branco sem o Vite.
+
+Para desenvolver:
+
+```bash
+npm install
+npm run dev        # abre em http://localhost:5173
+npm test           # testes do motor de regras
+npm run build      # gera a versão final em dist/
+```
+
+Use Chrome ou Edge.
+
+## Regras (versão atual)
+
+- **Modos de jogo:**
+  - *Novo jogo:* a criança contra 1 a 3 bichinhos do computador (selinho de robô). O computador
+    rola, compra e escolhe sozinho.
+  - *Jogar em rede:* 2 a 4 crianças, cada uma no seu aparelho, no mesmo Wi-Fi (veja abaixo).
+- **Configuração:** uma pergunta por tela, com "Voltar" e "Próximo" embaixo: quem vai jogar, como o
+  jogo acaba, quantas voltas ou quanto tempo (só nesses modos), se dados iguais jogam de novo e o
+  aluguel.
+  O nome digitado fica salvo para a próxima vez.
+- **Aluguel** = preço do lugar + N, em todos os modos. N vai de 0 a 10. O jogo lembra o último escolhido, valendo para os dois modos (contra o computador e em rede); na primeira vez, começa em 4 e é escolhido
+  nas regras do Novo jogo ou, em rede, por quem configura a sala.
+- **Valores** aparecem sempre como uma moeda + o número (nunca uma fileira de moedinhas).
+- **Tabuleiro:** 28 casas em volta da cidade. São 16 lugares (3 a 5 moedinhas, preços fixos e misturados pelo tabuleiro: cinco de 3, seis de 4 e cinco de 5), 5 baús (carta boa),
+  3 nuvens (carta ruim), a Partida e 3 casas especiais (Trampolim, Presente e Dança).
+- **Dados:** sempre dois dados virtuais (um toque rola os dois), na cor do personagem; o peão anda a
+  soma, casa por casa. Não há opção de dado físico.
+- **Dupla** (dados iguais): comemora e joga de novo. Enquanto sair dupla, continua jogando, sem
+  limite. Liga/desliga na configuração; vem ligada.
+- **Começo e partida:** cada jogador começa com 5 moedinhas e ganha 2 ao passar pela partida.
+- **Lugar livre:** ✔ compra, ✖ não compra.
+- **Próprio lugar:** não acontece nada.
+- **Lugar de um amigo:** paga ao dono: 1 moedinha nos modos de voltas e tempo, o preço do lugar
+  no modo sem moedinhas. **Em todos os modos**, quem não tem moedas suficientes vende ou dá lugares
+  para pagar; se nem assim consegue, sai do jogo na hora (os lugares dele voltam para a cidade).
+- **Cartas ruins** ficam mais leves: perde só o que tem. Sem moedinha, escapa.
+- **Casas especiais:**
+  - *Trampolim:* pula 2 casas.
+  - *Presente:* a criança toca num amigo, que ganha 1 moedinha.
+  - *Dança:* todo mundo dança e quem caiu ganha 1 moedinha.
+- **Fim da partida** (escolha do adulto):
+  - *Por voltas* (padrão 3): quem completa as voltas "chega", com o peão parado na partida e uma
+    comemoração, e espera os amigos. Acaba quando todos chegam.
+  - *Por tempo:* sem limite de voltas; quando o tempo acaba, termina a rodada e acaba.
+  - *Sem moedinhas* (padrão, no centro da tela): sem limite de voltas. Quem não tem moedas suficientes **vende lugares ao banco**: recebe o preço, paga e fica com a
+    sobra. O jogo já deixa marcada (com estrela) a combinação mais barata que paga a dívida; a criança
+    pode trocar, mas só escolhe enquanto ainda falta: quando o escolhido já paga, os outros lugares
+    travam (ninguém vende tudo sem precisar).
+
+    Se moedas + lugares não cobrem a dívida, a criança **sai na hora**, com uma cena alegre ("jogou
+    muito bem, agora vai torcer!"). Os lugares dela voltam a ficar livres, ela fica inativa no
+    placar e some do tabuleiro. Vence quem sobrar. O dinheiro continua entrando normalmente (+2 na
+    partida, cartas), então uma partida pode ficar longa; o adulto pode sair pelo menu e a partida
+    fica salva.
+- **Vencedor:** no modo "Sem moedinhas", quem sobrar. Nos outros modos, quem tiver mais moedinhas,
+  contando os lugares comprados pelo preço. Empate tem mais
+  de um vencedor. Há uma festa de fim de jogo e depois cada bichinho sobe numa torre de moedas; o
+  vencedor ganha coroa e todos ganham estrelinha.
+- **Telas:** o jogo ocupa a tela toda deitada (PC, tablet ou celular), com uma margem de segurança
+  nas quatro bordas da partida (telas curvas e cantos arredondados não cortam nada). Em pé, pede
+  para girar o aparelho.
+
+## Jogar em rede (mesmo Wi-Fi)
+
+Um aparelho com o app cria a sala (nome e senha opcional) e os outros entram pela lista de salas,
+que aparece sozinha. Só pelo app (o navegador do PC não joga em rede). Cada um escolhe nome,
+bichinho e cor (sem repetir cor) e o líder escolhe as regras. Quem sai perde tudo e a partida
+continua; quem criou a sala pode sair que ela não cai. Quem fechou o app sem querer é jogado pelo
+computador e, ao abrir de novo, toca em **Voltar para a sala** e continua de onde está. Detalhes em [docs/ANDROID.md](docs/ANDROID.md#5-jogar-em-rede-mesmo-wi-fi).
+
+Para testar no PC sem aparelhos: abra `http://localhost:5173/?lan=dev` em duas ou mais abas. Cada
+aba vira um "aparelho" e as salas aparecem entre elas.
+
+Código: `src/net/` (protocolo, anfitrião, cliente, transporte) e
+`android/.../LanPlugin.java` (servidor WebSocket + anúncio/procura por NSD).
+
+## Sair do jogo
+
+Na tela inicial, a porta no canto de cima fecha o app (pergunta antes: ✖ / ✔). No navegador do PC
+ela não aparece.
+
+## Bateria e desempenho
+
+- 30 s sem nenhum toque, os enfeites em loop (nuvens, bichinhos balançando, piscadas, dados
+  "chamando") param onde estão e voltam no primeiro toque. O jogo em si nunca para.
+- O áudio dorme depois de alguns segundos de silêncio e quando o app é minimizado, e acorda
+  sozinho no próximo som. Os efeitos reaproveitam um único ruído em vez de criar um novo a cada som.
+- A busca de salas Wi-Fi para assim que a tela "Jogar em rede" fecha (por qualquer caminho) e pausa
+  com o app minimizado (volta sozinha ao abrir de novo).
+- No Android, a tela fica acesa só na partida, na sala de espera, no fim da partida e enquanto se
+  está numa sala; nos menus, ela apaga no tempo normal do aparelho.
+- Em celulares e tablets de 90/120/144 Hz, o jogo pede 60 Hz enquanto está aberto (fica igualmente
+  liso para um jogo de tabuleiro e esquenta menos).
+
+## Sem narração
+
+O jogo não tem voz: foi retirada porque, em rede, quem estava com a voz ligada ficava mais lento e
+a partida saía de sincronia. Tudo é mostrado com ícones, cores e números, com sons de efeito.
+
+## Área do adulto
+
+Na tela inicial, **segure o cadeado** do canto por **3 segundos** (um anel verde mostra o tempo;
+um toque rápido só mostra a dica). Durante a partida, segure a engrenagem do mesmo jeito. Lá dentro:
+
+- **Ajustes:** sons (liga/desliga) e volume.
+- **Apagar dados:** a partida salva, o histórico, ou tudo.
+
+O **Histórico** fica livre, na tela inicial (placar, coroa do vencedor e o robô quando foi contra o
+computador).
+
+Na partida, o menu do adulto liga/desliga os sons e sai para o início. A partida fica salva ao sair.
+
+## Personagens
+
+São 12 bichinhos: Leãozinho, Raposinha, Passarinho, Sapinho, Dininho, Pinguim, Elefantinho,
+Porquinho, Coelhinho, Gatinho, Cachorrinho e Ursinho. Cada criança escolhe o **bichinho** e depois
+uma das **cores que fazem sentido para ele** (tons pastel). O bicho pode repetir; a cor nunca
+repete na partida, porque é ela que marca bandeirinha, dados e peão.
+
+| Bichinho | Cores |
+|---|---|
+| Leãozinho | baunilha, areia, pêssego, leite |
+| Raposinha | pêssego, morango, leite, nuvem |
+| Passarinho | morango, céu, baunilha, menta, água, pêssego, chiclete, lavanda |
+| Sapinho | menta, água, céu, baunilha, morango |
+| Dininho | menta, água, céu, lavanda, pêssego, baunilha |
+| Pinguim | preto, céu, nuvem |
+| Elefantinho | nuvem, leite, céu |
+| Porquinho | chiclete, chocolate, preto |
+| Coelhinho | leite, nuvem, chocolate, areia, preto |
+| Gatinho | nuvem, preto, leite, pêssego, areia, chocolate |
+| Cachorrinho | areia, chocolate, leite, preto, nuvem, baunilha |
+| Ursinho | chocolate, leite, preto, areia |
+
+(Editável em `src/art/palette.ts`, em `ANIMAL_COLORS`.)
+
+Os bichinhos piscam sozinhos, acenam quando é a vez deles e comemoram do seu jeito ao comprar,
+ganhar moedinhas, receber aluguel, tirar dupla e chegar:
+
+| Bichinho | Comemoração |
+|---|---|
+| Leãozinho | sacode a juba |
+| Raposinha | dá um giro |
+| Passarinho | voa batendo as asas |
+| Sapinho | dá um pulão |
+| Dininho | pisa forte |
+| Pinguim | rebola e bate as asinhas |
+| Elefantinho | balança a cabeça |
+| Porquinho | quica |
+| Coelhinho, Gatinho, Cachorrinho, Ursinho | braços para cima e pulinhos |
+
+No fim, o vencedor comemora sem parar em cima da torre de moedas.
+
+## Onde editar
+
+| O quê | Arquivo |
+|---|---|
+| Casas do tabuleiro (nome falado, preço, ordem) | `src/data/board.ts` |
+| Cartas (frase, efeito, ilustração) | `src/data/cards.ts` |
+| Personagens (nome, cor natural) | `src/data/characters.ts` |
+| Cores dos jogadores e repintura | `src/art/palette.ts` |
+| Ilustrações (SVG em código) | `src/art/*.ts` |
+
+Galeria de toda a arte (só em desenvolvimento): http://localhost:5173/gallery.html
+
+## Estrutura
+
+- `src/engine/`: motor de regras puro (estado + ação → novo estado + eventos), sem DOM, com testes.
+  Os dados entram prontos na ação `roll` (a tela sorteia; o motor só aplica).
+- `src/ui/`: telas em DOM/SVG. A tela de jogo despacha ações e "encena" os eventos com pulos,
+  moedas voando e cartas.
+- `src/audio/`: sons sintetizados (Web Audio, sem arquivos).
+- `src/storage/`: camada única de armazenamento: localStorage com try/catch no navegador,
+  Capacitor Preferences no app Android.
+- `src/engine/bot.ts`: decisões do computador (testadas).
+
+**Por que DOM/SVG e não Canvas:** a arte vetorial fica nítida em qualquer resolução, os botões grandes
+recebem toque nativo e as animações em CSS são leves, sem engine pesada.

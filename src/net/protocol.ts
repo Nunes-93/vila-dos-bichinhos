@@ -1,0 +1,111 @@
+// Mensagens trocadas entre os aparelhos numa partida em rede (Wi-Fi local).
+// O aparelho que cria a sala é o "anfitrião": guarda a partida e decide tudo.
+// Os outros só mandam pedidos (entrar, escolher bichinho, jogar) e recebem o estado.
+
+import type { Action, GameConfig, GameEvent, GameState } from '../engine/types';
+
+export const NET_VERSION = 1;
+export const SERVICE_TYPE = '_vilamoedinhas._tcp';
+export const DEFAULT_PORT = 47621;
+export const MAX_SEATS = 4;
+
+export interface RoomInfo {
+  name: string;
+  locked: boolean;
+}
+
+/** Uma vaga na sala (um aparelho = um jogador). */
+export interface SeatInfo {
+  id: string;
+  name: string;
+  characterId: string;
+  colorId: string;
+  connected: boolean;
+  isHost: boolean;
+  /** Este aparelho pode virar o servidor da sala (app no tablet/celular; o navegador não pode). */
+  canHost: boolean;
+}
+
+/** "Fotografia" da sala inteira, para passar o comando a outro aparelho. */
+export interface HostSnapshot {
+  room: RoomInfo;
+  password?: string;
+  config: LobbyConfig;
+  seats: (SeatInfo & { deviceId: string; left?: boolean })[];
+  state: import('../engine/types').GameState | null;
+  seq: number;
+  nextSeat: number;
+  /** Aparelho que vai virar o novo anfitrião. */
+  newHostDeviceId: string;
+}
+
+/** O que quem manda na sala escolhe para a partida (vale para todos os aparelhos). */
+/** Aluguel = preço + até 10 moedinhas (escolha de quem configura a sala). */
+export const MAX_RENT_EXTRA = 10;
+
+export type LobbyConfig = Pick<GameConfig, 'endMode' | 'laps' | 'minutes' | 'doublesRollAgain'> & {
+  /** Aluguel = preço do lugar + isto (0 a 10; padrão 2). */
+  rentExtra?: number;
+};
+
+/** Prévia da sala mostrada na lista, antes de entrar. */
+export interface RoomPeek {
+  players: { name: string; characterId: string; colorId: string }[];
+  max: number;
+  started: boolean;
+  locked: boolean;
+  /** Este aparelho já é jogador desta partida (caiu e pode voltar). */
+  rejoin?: boolean;
+}
+
+export interface Profile {
+  name: string;
+  characterId: string;
+  colorId: string;
+}
+
+export type ClientMsg =
+  | ({ t: 'hello'; v: number; deviceId: string; password?: string; canHost?: boolean } & Profile)
+  | ({ t: 'pick' } & Profile)
+  | { t: 'action'; action: Action }
+  /** Tocou nos dados: os outros aparelhos começam a rolar junto (o resultado vem na jogada). */
+  | { t: 'rolling' }
+  /** Quem manda na sala de espera (líder) pode mudar o fim da partida e começar. */
+  | { t: 'config'; config: LobbyConfig }
+  | { t: 'start' }
+  /** Sair de verdade: perde tudo; a sala e a partida continuam para os outros. */
+  | { t: 'leave' }
+  /** Ligação encerrada sem sair (ex.: app em segundo plano). */
+  | { t: 'bye' }
+  /** Espiar a sala antes de entrar (quantos, quem, se já começou, se eu posso voltar). */
+  | { t: 'peek'; deviceId?: string }
+  /** Depois do fim: voltar todos para a sala de espera para jogar de novo. */
+  | { t: 'rematch' }
+  /** O novo anfitrião avisa que a sala já está aberta nele, neste endereço. */
+  | { t: 'hostReady'; address: string };
+
+export type RejectReason = 'password' | 'full' | 'started' | 'version';
+
+export type HostMsg =
+  | { t: 'welcome'; playerId: string; room: RoomInfo }
+  | { t: 'reject'; reason: RejectReason }
+  | { t: 'lobby'; room: RoomInfo; seats: SeatInfo[]; config: LobbyConfig; leaderId: string | null }
+  | { t: 'start'; state: GameState; seq: number }
+  | { t: 'update'; state: GameState; events: GameEvent[]; seq: number }
+  | { t: 'refused'; reason: string }
+  /** Quem está na vez tocou nos dados. */
+  | { t: 'rolling'; playerId: string }
+  | { t: 'info'; info: RoomPeek }
+  /** Você vai cuidar da sala agora: abra-a com esta fotografia. */
+  | { t: 'becomeHost'; snapshot: HostSnapshot }
+  /** A sala mudou de aparelho: reconecte neste endereço. */
+  | { t: 'moveTo'; address: string }
+  | { t: 'closed' };
+
+/** Ligação de um jogador com o anfitrião (rede de verdade, ou interna no próprio aparelho). */
+export interface ClientLink {
+  send(msg: ClientMsg): void;
+  onMessage(cb: (msg: HostMsg) => void): void;
+  onClose(cb: () => void): void;
+  close(): void;
+}

@@ -1,0 +1,50 @@
+# Compila o APK de debug do Vila das Moedinhas e deixa para download na aba "Actions".
+# Roda sozinho a cada push na branch main, ou manualmente em Actions > "APK Android" > Run workflow.
+name: APK Android
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Testes do motor de regras
+        run: npm test
+
+      - name: Build da versão web
+        run: npm run build
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Copiar o jogo para o projeto Android
+        run: npx cap sync android
+
+      - name: Compilar APK (debug)
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vila-das-moedinhas-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30

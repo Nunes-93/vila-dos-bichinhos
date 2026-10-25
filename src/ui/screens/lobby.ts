@@ -1,0 +1,166 @@
+// Sala de espera da partida em rede: quem está na sala, cada um escolhe nome, bichinho e cor
+// (sem repetir cor — quem confere é o anfitrião). O anfitrião escolhe como o jogo acaba e começa.
+
+import { characterById } from '../../data/characters';
+import { clock, coin, crown, dieFace, home, lap, lock, noCoins, play, wifi } from '../../art/icons';
+import { sfx } from '../../audio/sound';
+import type { RoomClient } from '../../net/client';
+import type { HostHub } from '../../net/host';
+import { DEFAULT_CONFIG } from '../../engine/types';
+import type { Profile } from '../../net/protocol';
+import { button, h, svg } from '../dom';
+import { look } from '../look';
+import { openCharacterPicker } from './picker';
+
+export interface LobbyOptions {
+  client: RoomClient;
+  hub?: HostHub;
+  /** Endereço para quem entra pelo PC (só no anfitrião). */
+  address?: string;
+  /** Senha da sala (só no anfitrião), para ir junto no convite. */
+  password?: string;
+  onLeave: () => void;
+  /** Aparelho do anfitrião que saiu da sala: entrar de novo como jogador. */
+  onRejoin?: () => void;
+  /** Só o anfitrião: fecha a sala para todos. */
+  onCloseRoom?: () => void;
+  /** Nome confirmado: fica salvo para a próxima vez. */
+  onName?: (name: string) => void;
+}
+
+export function lobbyScreen(o: LobbyOptions): { el: HTMLElement; destroy: () => void } {
+  const { client, hub } = o;
+  const root = h('div', { class: 'screen setup-screen lobby-screen' });
+  const seatsEl = h('div', { class: 'slots lobby-seats' });
+  const configEl = h('div', { class: 'lobby-rules' });
+  const footer = h('div', { class: 'wizard-nav' });
+  const title = h('h2', {});
+  let seatsDirty = false;
+
+  // O nome só vale quando a pessoa termina (OK do teclado ou toque fora do campo). Enquanto
+  // digita, nada na tela mexe no campo — senão o Android fecha o teclado no meio do nome.
+  const myName = h('input', { class: 'slot-name', type: 'text', maxlength: 12, placeholder: 'Seu nome', enterkeyhint: 'done', 'aria-label': 'Seu nome' }) as HTMLInputElement;
+  myName.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') myName.blur();
+  });
+  myName.addEventListener('change', () => {
+    const name = myName.value.trim();
+    if (name !== (me()?.name ?? '')) pickMine({ name });
+    o.onName?.(name);
+  });
+  myName.addEventListener('blur', () => {
+    if (seatsDirty) render();
+  });
+  const me = () => client.seats.find((s) => s.id === client.myId);
+  const pickMine = (p: Partial<Profile>) => {
+    const cur = me();
+    if (!cur) return;
+    client.pick({ name: cur.name, characterId: cur.characterId, colorId: cur.colorId, ...p });
+  };
+
+  function render() {
+    const room = client.room;
+    title.replaceChildren(room?.locked ? h('span', { class: 'net-icon inline', html: svg(lock) }) : '', room?.name ?? 'Sala');
+    renderSeats();
+    renderConfig();
+  }
+
+  function renderSeats() {
+    // Digitando o nome: deixa para atualizar os lugares quando terminar.
+    if (document.activeElement === myName) {
+      seatsDirty = true;
+      return;
+    }
+    seatsDirty = false;
+    seatsEl.replaceChildren(
+      ...client.seats.map((s) => {
+        const lk = look(s);
+        const mine = s.id === client.myId;
+        // O campo do meu nome é sempre o mesmo elemento: atualizar a sala não tira o cursor dele.
+        if (mine && document.activeElement !== myName) myName.value = s.name;
+        const nameEl = mine ? myName : h('div', { class: 'seat-name' }, s.name || characterById(s.characterId).name);
+        const avatar = mine
+          ? button(svg(lk.art, 'character'), () =>
+              openCharacterPicker(root, {
+                characterId: s.characterId,
+                colorId: s.colorId,
+                takenColors: new Set(client.seats.filter((x) => x.id !== s.id).map((x) => x.colorId)),
+                onPick: (characterId, colorId) => pickMine({ characterId, colorId }),
+              }), 'slot-avatar', 'Trocar bichinho e cor')
+          : h('div', { class: 'slot-avatar', html: svg(lk.art, 'character') });
+        const seat = h(
+          'div',
+          { class: `slot${mine ? ' mine' : ''}${s.connected ? '' : ' offline'}` },
+          s.isHost ? h('div', { class: 'seat-host', html: svg(crown) }) : null,
+          avatar,
+          nameEl,
+          mine ? h('div', { class: 'seat-you' }, 'você') : null,
+        );
+        seat.style.setProperty('--pc', lk.color);
+        return seat;
+      }),
+      ...Array.from({ length: Math.max(0, 4 - client.seats.length) }, () => h('div', { class: 'slot empty-seat', html: svg(wifi) })),
+    );
+  }
+
+  function renderConfig() {
+
+    // Regras da partida: quem criou a sala escolheu antes, passo a passo. Aqui só um resumo.
+    const cfg = client.config;
+    const leader = client.isLeader;
+    configEl.replaceChildren();
+    if (cfg) {
+      const item = (icon: string, text: string) => h('div', { class: 'rule-chip' }, h('div', { class: 'rule-chip-icon', html: svg(icon) }), h('span', {}, text));
+      const twoDice = `<g transform="translate(2 22) scale(.47)">${dieFace(3, '#fff')}</g><g transform="translate(51 22) scale(.47)">${dieFace(3, '#fff')}</g>`;
+      configEl.append(
+        cfg.endMode === 'laps'
+          ? item(lap, `${cfg.laps} ${cfg.laps === 1 ? 'volta' : 'voltas'}`)
+          : cfg.endMode === 'time'
+            ? item(clock, `${cfg.minutes} min`)
+            : item(noCoins, 'Sem moedinhas'),
+        item(twoDice, cfg.doublesRollAgain ? 'Dupla joga de novo' : 'Dupla: normal'),
+        item(coin, `Aluguel: preço + ${cfg.rentExtra ?? DEFAULT_CONFIG.rentExtra}`),
+      );
+    }
+
+    const enough = client.seats.filter((x) => x.connected).length >= 2;
+    const playing = client.playing;
+    footer.replaceChildren(
+      playing
+        ? button(h('div', { class: 'btn-stack' }, h('div', { class: 'nav-icon', html: svg(home) }), h('span', {}, 'Sair')), () => {
+            sfx.tap();
+            o.onLeave();
+          }, 'big-btn nav-btn back-btn', 'Sair da sala')
+        : o.onCloseRoom
+          ? button('Fechar a sala', () => {
+              sfx.tap();
+              o.onCloseRoom!();
+            }, 'small-btn ghost', 'Fechar a sala')
+          : h('div', {}),
+      h('div', {}),
+      !playing && o.onRejoin
+        ? button(h('div', { class: 'btn-stack' }, h('span', {}, 'Entrar de novo'), h('div', { class: 'nav-icon', html: svg(play) })), () => {
+            sfx.tap();
+            o.onRejoin!();
+          }, 'big-btn nav-btn next-btn', 'Entrar de novo')
+        : leader
+          ? button(h('div', { class: 'btn-stack' }, h('span', {}, 'Começar'), h('div', { class: 'nav-icon', html: svg(play) })), () => {
+              sfx.tap();
+              client.startGame();
+            }, `big-btn nav-btn next-btn${enough ? ' start' : ' disabled'}`, 'Começar a partida')
+          : h('div', { class: 'lobby-waiting' }, 'Esperando o primeiro da lista começar…'),
+    );
+    hostNote.classList.toggle('hidden', playing || !hub);
+  }
+
+  const hostNote = h('div', { class: 'watch-note hidden' }, 'Você saiu da sala, mas este aparelho continua cuidando dela. Não feche o app.');
+  const offs = [client.on('lobby', render), client.on('welcome', render)];
+  render();
+  root.append(h('div', { class: 'wizard-head' }, title, h('div', { class: 'hint' }, 'Cada um escolhe o bichinho e a cor no próprio aparelho. Cores não se repetem.')), hostNote, seatsEl, configEl, footer);
+  return {
+    el: root,
+    destroy: () => {
+      for (const off of offs) off();
+    },
+  };
+}
