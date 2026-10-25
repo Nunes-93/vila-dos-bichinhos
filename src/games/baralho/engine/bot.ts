@@ -12,7 +12,7 @@ const between = (rnd: () => number, a: number, b: number) => Math.round(a + rnd(
 
 /** Melhor carta: número da mesma cor > ação da mesma cor > mesmo número/símbolo > coringa > +4. */
 export function bestCard(s: BState, hand: Card[]): Card | null {
-  const ok = hand.filter((c) => canPlay(s, c, hand));
+  const ok = hand.filter((c) => canPlay(s, c));
   if (!ok.length) return null;
   const score = (c: Card) => (c.act === 'mais4' ? 0 : c.act === 'coringa' ? 1 : c.color === s.color ? (c.act ? 4 : 5) : 3);
   return ok.reduce((best, c) => (score(c) > score(best) || (score(c) === score(best) && c.n > best.n) ? c : best));

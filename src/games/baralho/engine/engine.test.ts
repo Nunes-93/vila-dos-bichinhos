@@ -33,7 +33,7 @@ const cur = (s: BState) => s.players[s.current].id;
 const filler = () => [num('vermelho', 9), num('vermelho', 8), num('vermelho', 7)];
 
 describe('baralho e distribuição', () => {
-  it('108 cartas como no UNO: por cor um 0, dois de 1 a 9, dois Pular, Inverter e +2; mais 4 Coringas e 4 +4', () => {
+  it('108 cartas: por cor um 0, dois de 1 a 9, dois Pular, Inverter e +2; mais 4 Coringas e 4 +4', () => {
     const deck = makeDeck(9);
     expect(deck).toHaveLength(108);
     expect(deck.filter((c) => c.color === 'azul' && c.n === 0)).toHaveLength(1);
@@ -62,20 +62,18 @@ describe('baralho e distribuição', () => {
 describe('o que combina', () => {
   it('mesma cor, mesmo número ou mesmo símbolo; Coringa sempre', () => {
     const s = { discard: [num('azul', 4)], color: 'azul' as const };
-    expect(canPlay(s, num('azul', 9), [])).toBe(true);
-    expect(canPlay(s, num('verde', 4), [])).toBe(true);
-    expect(canPlay(s, num('verde', 5), [])).toBe(false);
-    expect(canPlay(s, act('verde', 'pular'), [])).toBe(false);
-    expect(canPlay(s, act('azul', 'pular'), [])).toBe(true);
-    expect(canPlay({ discard: [act('azul', 'mais2')], color: 'azul' }, act('vermelho', 'mais2'), [])).toBe(true);
-    expect(canPlay(s, act(null, 'coringa'), [])).toBe(true);
+    expect(canPlay(s, num('azul', 9))).toBe(true);
+    expect(canPlay(s, num('verde', 4))).toBe(true);
+    expect(canPlay(s, num('verde', 5))).toBe(false);
+    expect(canPlay(s, act('verde', 'pular'))).toBe(false);
+    expect(canPlay(s, act('azul', 'pular'))).toBe(true);
+    expect(canPlay({ discard: [act('azul', 'mais2')], color: 'azul' }, act('vermelho', 'mais2'))).toBe(true);
+    expect(canPlay(s, act(null, 'coringa'))).toBe(true);
   });
 
-  it('+4 só quando a mão não tem nenhuma carta da cor da mesa', () => {
+  it('+4 serve sempre, mesmo tendo carta da cor da mesa', () => {
     const s = { discard: [num('azul', 4)], color: 'azul' as const };
-    const four = act(null, 'mais4');
-    expect(canPlay(s, four, [four, num('verde', 1)])).toBe(true);
-    expect(canPlay(s, four, [four, num('azul', 1)])).toBe(false);
+    expect(canPlay(s, act(null, 'mais4'))).toBe(true);
   });
 
   it('carta que não combina, fora da vez ou que não está na mão: não vale', () => {

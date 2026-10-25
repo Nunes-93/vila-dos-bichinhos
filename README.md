@@ -44,8 +44,7 @@ carta de ação. Também há 4 coringas e 4 coringas +4. Em "Primeiros passos" o
   como Pular.
 - **+2** (duas cartinhas): o próximo compra 2 e perde a vez.
 - **Coringa** (roda com os 4 bichinhos): serve sempre; quem jogou escolhe a nova cor.
-- **Coringa +4**: escolhe a cor, e o próximo compra 4 e perde a vez. Só pode ser jogado por quem
-  não tem nenhuma carta da cor da mesa.
+- **Coringa +4**: serve sempre; escolhe a cor, e o próximo compra 4 e perde a vez.
 - Ficou com 1 carta: tocar na **campainha** em até 3 s (é o "aviso" de última carta); senão compra 2.
 - Vence a rodada quem zerar a mão (coroa). Partida de 1, 3 ou 5 rodadas. Empate em coroas dá mais
   de um vencedor.

@@ -74,7 +74,7 @@ export class BaralhoScreen {
   }
 
   private playable(c: Card): boolean {
-    return canPlay(this.v, c, this.me?.hand ?? []);
+    return canPlay(this.v, c);
   }
 
   private send(move: Parameters<RoomClient['move']>[0]): void {

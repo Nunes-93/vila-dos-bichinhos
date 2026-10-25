@@ -42,12 +42,11 @@ const active = (s: BState): BPlayer[] => s.players.filter((p) => !p.out);
 const byId = (s: BState, id: string): BPlayer | undefined => s.players.find((p) => p.id === id);
 
 /**
- * A carta combina com a mesa? Mesma cor, mesmo número ou mesmo símbolo; Coringa sempre;
- * +4 só se a mão não tem nenhuma carta da cor da mesa.
+ * A carta combina com a mesa? Mesma cor, mesmo número ou mesmo símbolo; Coringa e +4 sempre
+ * (sem a regra "+4 só sem a cor da mesa": a criança não entendia por que o coringa não ia).
  */
-export function canPlay(s: Pick<BState, 'discard' | 'color'>, card: Card, hand: Card[]): boolean {
-  if (card.act === 'coringa') return true;
-  if (card.act === 'mais4') return !hand.some((c) => c.id !== card.id && c.color === s.color);
+export function canPlay(s: Pick<BState, 'discard' | 'color'>, card: Card): boolean {
+  if (card.act === 'coringa' || card.act === 'mais4') return true;
   const t = top(s);
   if (card.color === s.color) return true;
   if (!t) return false;
@@ -209,7 +208,7 @@ function play(s: BState, p: BPlayer, cardId: number, now: number, events: BEvent
   const i = p.hand.findIndex((c) => c.id === cardId);
   if (i < 0) throw new MiniRuleError('Essa carta não está na sua mão.');
   const card = p.hand[i];
-  if (!canPlay(s, card, p.hand)) throw new MiniRuleError('Essa carta não combina com a mesa.');
+  if (!canPlay(s, card)) throw new MiniRuleError('Essa carta não combina com a mesa.');
   p.hand.splice(i, 1);
   s.discard.push(card);
   if (card.color) s.color = card.color;
@@ -238,7 +237,7 @@ function reduce(s0: BState, pid: string | null, move: BMove, now: number): Resul
     case 'draw': {
       if (!mine || ph.kind !== 'play') throw new MiniRuleError('Agora não é a sua vez.');
       const [card] = draw(s, p, 1, events, 'turn');
-      if (card && canPlay(s, card, p.hand)) setPhase(s, { kind: 'drawn', card: card.id });
+      if (card && canPlay(s, card)) setPhase(s, { kind: 'drawn', card: card.id });
       else {
         if (!card) events.push({ type: 'passed', player: p.id });
         nextTurn(s, events);

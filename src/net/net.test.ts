@@ -460,7 +460,7 @@ describe('Bicho Baralho em rede', () => {
     const mine = v.players[v.current]?.id === v.me;
     const ph = v.phase;
     if (ph.kind === 'play' && mine) {
-      const card = me.hand.find((x) => canPlay(v, x, me.hand));
+      const card = me.hand.find((x) => canPlay(v, x));
       return card ? { type: 'play', card: card.id } : { type: 'draw' };
     }
     if (ph.kind === 'drawn' && mine) return { type: 'play', card: ph.card };
@@ -494,7 +494,7 @@ describe('Bicho Baralho em rede', () => {
       const refused: string[] = [];
       clients.forEach((c) => c.on('refused', (r) => refused.push(r)));
       const cur = clients.find((c) => (c.mini as BView).players[(c.mini as BView).current].id === c.myId)!;
-      const bad = (cur.mini as BView).players.find((p) => p.id === cur.myId)!.hand.find((x, _i, hand) => !canPlay(cur.mini as BView, x, hand));
+      const bad = (cur.mini as BView).players.find((p) => p.id === cur.myId)!.hand.find((x) => !canPlay(cur.mini as BView, x));
       if (bad) {
         cur.move({ type: 'play', card: bad.id });
         await vi.advanceTimersByTimeAsync(20);
