@@ -66,6 +66,8 @@ export const steps = `<g fill="#7A4E2D" stroke="${O}" stroke-width="3"><ellipse 
 export const arrowRight = `<path d="M10 50 H74 M56 28 L80 50 L56 72" fill="none" stroke="#4CC163" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>`;
 export const arrowLeft = `<path d="M90 50 H26 M44 28 L20 50 L44 72" fill="none" stroke="#FF9F1C" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>`;
 
+/** Em breve: ampulheta. */
+export const hourglass = `<path d="M28 12 H72 M28 88 H72" stroke="${O}" stroke-width="7" stroke-linecap="round"/><path d="M33 14 C33 38 50 42 50 50 C50 58 33 62 33 86 H67 C67 62 50 58 50 50 C50 42 67 38 67 14 Z" fill="#FFF6DA" stroke="${O}" stroke-width="5" stroke-linejoin="round"/><path d="M40 78 C44 68 56 68 60 78 Z M42 26 H58 C56 34 44 34 42 26 Z" fill="#F6C343"/>`;
 /** Sair do jogo: porta aberta com uma seta para fora. */
 export const exitDoor = `<circle cx="50" cy="50" r="44" fill="#fff" stroke="${O}" stroke-width="5"/><rect x="24" y="24" width="32" height="52" rx="4" fill="#FFB86B" stroke="${O}" stroke-width="5"/><circle cx="48" cy="51" r="3.5" fill="${O}"/><path d="M52 50 H80 M70 40 L80 50 L70 60" fill="none" stroke="${O}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>`;
 export const lock = `<path d="M32 44 V32 a18 18 0 0 1 36 0 V44" fill="none" stroke="${O}" stroke-width="8"/><rect x="22" y="42" width="56" height="44" rx="10" fill="#FFD23F" stroke="${O}" stroke-width="5"/><circle cx="50" cy="60" r="6" fill="${O}"/><path d="M50 62 V74" stroke="${O}" stroke-width="6" stroke-linecap="round"/>`;

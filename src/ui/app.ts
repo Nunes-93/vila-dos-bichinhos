@@ -132,7 +132,9 @@ export class App {
               onBack: () => void this.enterRoom(getLan(), { join: { ...lastRoom, locked: false, password: '' } }),
             }
           : undefined,
-        onNew: () => void this.showSetup(),
+        onGame: (id) => {
+          if (id === 'vila') void this.showSetup();
+        },
         onResume: () => session && this.playGame(session.state, session.elapsedMs, false),
         onAdult: () => void this.openAdult(),
         onExit: Capacitor.isNativePlatform() ? () => void CapApp.exitApp() : undefined,
@@ -161,9 +163,9 @@ export class App {
     this.mount(
       setupScreen(this.settings, () => {}, () => void this.showNetwork(), {
         defaultName: `Sala de ${myName}`,
-        onCreate: (config, name, password) => {
+        onCreate: (config, name, password, game) => {
           this.updateSettings({ config, rentExtra: config.rentExtra });
-          void this.enterRoom(lan, { create: { name, password } });
+          void this.enterRoom(lan, { create: { name, password, game } });
         },
       }),
     );
@@ -197,7 +199,7 @@ export class App {
         hub = new HostHub({
           room: { name: choice.create.name, locked: !!choice.create.password },
           password: choice.create.password || undefined,
-          config: { endMode: cfg.endMode, laps: cfg.laps, minutes: cfg.minutes, doublesRollAgain: cfg.doublesRollAgain, rentExtra: cfg.rentExtra ?? DEFAULT_CONFIG.rentExtra },
+          config: { endMode: cfg.endMode, laps: cfg.laps, minutes: cfg.minutes, doublesRollAgain: cfg.doublesRollAgain, rentExtra: cfg.rentExtra ?? DEFAULT_CONFIG.rentExtra, game: choice.create.game ?? 'vila' },
           rules: RULES,
         });
         address = (await lan.host(hub.host.room, hub)).address;
@@ -295,6 +297,7 @@ export class App {
     const history = await loadHistory();
     history.unshift({
       date: new Date().toISOString(),
+      game: 'vila',
       players: state.players.map((p, i) => ({ name: p.name, characterId: p.characterId, colorId: p.colorId, score: sc[i], bot: p.bot })),
       winners: winners(state, RULES),
     });
@@ -460,6 +463,7 @@ export class App {
     const history = await loadHistory();
     history.unshift({
       date: new Date().toISOString(),
+      game: 'vila',
       players: state.players.map((p, i) => ({ name: p.name, characterId: p.characterId, colorId: p.colorId, score: sc[i], bot: p.bot })),
       winners: winners(state, RULES),
     });

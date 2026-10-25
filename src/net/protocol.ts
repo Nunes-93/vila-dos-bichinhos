@@ -3,8 +3,10 @@
 // Os outros só mandam pedidos (entrar, escolher bichinho, jogar) e recebem o estado.
 
 import type { Action, GameConfig, GameEvent, GameState } from '../engine/types';
+import type { Difficulty, GameId } from '../games/catalog';
 
-export const NET_VERSION = 1;
+/** 2: a sala escolhe o jogo da coleção (aparelhos com o app antigo recebem 'version'). */
+export const NET_VERSION = 2;
 export const SERVICE_TYPE = '_vilamoedinhas._tcp';
 export const DEFAULT_PORT = 47621;
 export const MAX_SEATS = 4;
@@ -44,8 +46,12 @@ export interface HostSnapshot {
 export const MAX_RENT_EXTRA = 10;
 
 export type LobbyConfig = Pick<GameConfig, 'endMode' | 'laps' | 'minutes' | 'doublesRollAgain'> & {
-  /** Aluguel = preço do lugar + isto (0 a 10; padrão 2). */
+  /** Aluguel = preço do lugar + isto (0 a 10; padrão 4). */
   rentExtra?: number;
+  /** Qual jogo da coleção a sala vai jogar (sem isto: o tabuleiro). */
+  game?: GameId;
+  /** Dificuldade dos jogos de contar (vale para todos da sala). */
+  difficulty?: Difficulty;
 };
 
 /** Prévia da sala mostrada na lista, antes de entrar. */

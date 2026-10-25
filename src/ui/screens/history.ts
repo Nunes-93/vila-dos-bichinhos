@@ -1,7 +1,8 @@
-// Histórico de partidas: livre para todos verem (não precisa do cadeado).
+// Histórico de partidas: livre para todos verem (não precisa do cadeado). Mostra o jogo de cada partida.
 
 import { crown, home, robot } from '../../art/icons';
 import { sfx } from '../../audio/sound';
+import { gameInfo } from '../../games/catalog';
 import { loadHistory, type HistoryEntry } from '../../storage/storage';
 import { button, h, svg } from '../dom';
 import { look } from '../look';
@@ -24,7 +25,11 @@ export function historyRow(e: HistoryEntry): HTMLElement {
     el.style.setProperty('--pc', ch.color);
     return el;
   });
-  return h('div', { class: 'hist-row' }, h('div', { class: 'hist-date' }, when), h('div', { class: 'hist-players' }, ...people));
+  // Qual jogo da coleção (registros antigos eram do tabuleiro).
+  const g = gameInfo(e.game);
+  const game = h('div', { class: 'hist-game', html: svg(g.art()) }, h('span', {}, g.name));
+  game.style.setProperty('--gc', g.color);
+  return h('div', { class: 'hist-row' }, game, h('div', { class: 'hist-date' }, when), h('div', { class: 'hist-players' }, ...people));
 }
 
 export function historyScreen(onBack: () => void): HTMLElement {

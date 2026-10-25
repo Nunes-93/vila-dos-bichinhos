@@ -255,6 +255,8 @@ export class RoomHost {
 
   start(): boolean {
     if (!this.canStart()) return false;
+    // Por enquanto só o tabuleiro joga em rede; os outros jogos da coleção entram aqui.
+    if ((this.config.game ?? 'vila') !== 'vila') return false;
     const setups = this.seats.filter((s) => s.connected).map((s) => ({ id: s.id, name: s.name, characterId: s.characterId, colorId: s.colorId }));
     this.state = createGame(setups, { ...DEFAULT_CONFIG, ...this.config }, this.opts.rules, this.opts.seed ?? randomSeed());
     // "Por tempo": quem conta o tempo é o anfitrião; quando acaba, fecha a rodada para todos.

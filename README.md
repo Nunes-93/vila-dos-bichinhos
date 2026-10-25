@@ -1,8 +1,25 @@
 # Vila das Moedinhas
 
-Jogo de tabuleiro "compra e passa pela casa" para crianças a partir de 4 anos, de 2 a 4 jogadores:
-sozinho contra 1 a 3 bichinhos do computador, ou em rede (mesmo Wi-Fi), cada um no seu aparelho.
-Funciona 100% offline: sem login, internet, anúncios ou compras.
+Coleção de jogos para crianças de 4 a 7 anos, de 2 a 4 jogadores: sozinho contra 1 a 3 bichinhos do
+computador, ou em rede (mesmo Wi-Fi), cada um no seu aparelho. Funciona 100% offline: sem login,
+internet, anúncios ou compras. Sem narração: números grandes, ícones, cores e sons de efeito.
+
+## Coleção de jogos
+
+A tela inicial mostra um cartão grande por jogo. Tocar no cartão começa a configurar a partida contra
+o computador; em rede, quem cria a sala escolhe o jogo (primeira pergunta do passo a passo) e o resumo
+da sala de espera mostra qual é. O Histórico registra o jogo de cada partida.
+
+| Jogo | O que ensina | Situação |
+|---|---|---|
+| **Tabuleiro** ("compra e passa pela casa") | contar casas, moedinhas | pronto (regras abaixo) |
+| **Bicho Baralho** (combina cor ou quantidade) | cores, quantidades 1 a 9, atenção | etapa 2 (em breve) |
+| **Festival dos Números** (minijogos simultâneos) | contar, comparar, números | etapa 3 (em breve) |
+| **Memória da Vila** (pares de mesma quantidade) | quantidades, memória | etapa 4 (em breve) |
+
+Os jogos novos terão três dificuldades, iguais para toda a sala: **Primeiros passos** (1 a 5),
+**Contador** (1 a 9) e **Olho vivo** (1 a 9 sem o número escrito, só contando os desenhos).
+Os desenhos de quantidade usam sempre a mesma arrumação "tipo dado" (`src/games/pips.ts`).
 
 ## Android (tablet e celular)
 
@@ -83,8 +100,10 @@ Use Chrome ou Edge.
 
 ## Jogar em rede (mesmo Wi-Fi)
 
-Um aparelho com o app cria a sala (nome e senha opcional) e os outros entram pela lista de salas,
-que aparece sozinha. Só pelo app (o navegador do PC não joga em rede). Cada um escolhe nome,
+Um aparelho com o app cria a sala (qual jogo, as regras, nome e senha opcional, passo a passo) e os
+outros entram pela lista de salas, que aparece sozinha. Por enquanto só o Tabuleiro joga em rede; os
+outros jogos entram nas próximas etapas. A versão da rede é a 2: um aparelho com o app antigo não
+entra numa sala nova (aparece o aviso de versão). Só pelo app (o navegador do PC não joga em rede). Cada um escolhe nome,
 bichinho e cor (sem repetir cor) e o líder escolhe as regras. Quem sai perde tudo e a partida
 continua; quem criou a sala pode sair que ela não cai. Quem fechou o app sem querer é jogado pelo
 computador e, ao abrir de novo, toca em **Voltar para a sala** e continua de onde está. Detalhes em [docs/ANDROID.md](docs/ANDROID.md#5-jogar-em-rede-mesmo-wi-fi).
@@ -176,6 +195,8 @@ No fim, o vencedor comemora sem parar em cima da torre de moedas.
 
 | O quê | Arquivo |
 |---|---|
+| Jogos da coleção (nome, cor e desenho do cartão, pronto/em breve) e dificuldades | `src/games/catalog.ts` |
+| Arrumação "tipo dado" de 1 a 9 desenhos | `src/games/pips.ts` |
 | Casas do tabuleiro (nome falado, preço, ordem) | `src/data/board.ts` |
 | Cartas (frase, efeito, ilustração) | `src/data/cards.ts` |
 | Personagens (nome, cor natural) | `src/data/characters.ts` |

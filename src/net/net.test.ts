@@ -413,3 +413,36 @@ describe('voltar para a partida e jogar de novo', () => {
     expect(a.state?.phase.kind).toBe('roll');
   });
 });
+
+describe('coleção de jogos na sala', () => {
+  it('o jogo e a dificuldade escolhidos por quem criou chegam a todos; sem escolha, é o tabuleiro', async () => {
+    const hub = new HostHub({ room: { name: 'Sala', locked: false }, config: { ...config, game: 'baralho', difficulty: 'olho' }, rules, seed: 3 });
+    const host = new RoomClient(hub.localLink());
+    host.hello('dev-host', { name: 'Yan', characterId: 'passarinho', colorId: 'vermelho' });
+    const a = join(hub, 'c1', 'Ísis', 'coelho', 'branco');
+    await flush();
+    expect(a.config).toMatchObject({ game: 'baralho', difficulty: 'olho' });
+    const plain = room();
+    const b = join(plain.hub, 'c2', 'Ísis', 'coelho', 'branco');
+    await flush();
+    expect(b.config?.game ?? 'vila').toBe('vila');
+  });
+
+  it('aparelho com a versão antiga da rede não entra', async () => {
+    const { hub } = room();
+    const got: HostMsg[] = [];
+    hub.attach('old', (m) => got.push(m));
+    hub.receive('old', { t: 'hello', v: 1, deviceId: 'dev-old', name: 'Ana', characterId: 'sapo', colorId: 'verde' });
+    expect(got).toContainEqual({ t: 'reject', reason: 'version' });
+  });
+
+  it('jogo da coleção que ainda não joga em rede não começa', async () => {
+    const hub = new HostHub({ room: { name: 'Sala', locked: false }, config: { ...config, game: 'memoria' }, rules, seed: 3 });
+    const host = new RoomClient(hub.localLink());
+    host.hello('dev-host', { name: 'Yan', characterId: 'passarinho', colorId: 'vermelho' });
+    join(hub, 'c1', 'Ísis', 'coelho', 'branco');
+    await flush();
+    expect(hub.host.start()).toBe(false);
+    expect(hub.host.state).toBeNull();
+  });
+});

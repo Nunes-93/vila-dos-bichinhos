@@ -4,7 +4,8 @@
 // Embaixo: Voltar (esquerda) e Próximo/Começar (direita). Para jogar com outras pessoas,
 // cada uma no seu aparelho, é "Jogar em rede". Bichinhos podem repetir; cores não.
 
-import { arrowLeft, arrowRight, clock, coin, dieFace, flag, home, lap, minus, noCoins, play, plus, robot, wifi } from '../../art/icons';
+import { arrowLeft, arrowRight, clock, coin, dieFace, flag, home, hourglass, lap, minus, noCoins, play, plus, robot, wifi } from '../../art/icons';
+import { GAMES, gameInfo, type GameId } from '../../games/catalog';
 import { sfx } from '../../audio/sound';
 import { DEFAULT_CONFIG, type Die, type GameConfig } from '../../engine/types';
 import { MAX_RENT_EXTRA } from '../../net/protocol';
@@ -24,7 +25,7 @@ export interface SetupResult {
 
 const MAX_BOTS = 3;
 
-type StepId = 'players' | 'end' | 'amount' | 'doubles' | 'rent' | 'room';
+type StepId = 'game' | 'players' | 'end' | 'amount' | 'doubles' | 'rent' | 'room';
 
 /** Dois dados pequenos lado a lado (ícone da pergunta da dupla). */
 const TWO_DICE = (a: Die, b: Die) =>
@@ -45,7 +46,7 @@ function withColors(list: { name: string; characterId: string; colorId?: string;
 /** Criar sala (jogo em rede): as mesmas perguntas das regras e, no fim, o nome e a senha da sala. */
 export interface RoomSetup {
   defaultName: string;
-  onCreate: (config: GameConfig, name: string, password: string) => void;
+  onCreate: (config: GameConfig, name: string, password: string, game: GameId) => void;
 }
 
 export function setupScreen(settings: Settings, onStart: (r: SetupResult) => void, onBack: () => void, room?: RoomSetup): HTMLElement {
@@ -63,11 +64,15 @@ export function setupScreen(settings: Settings, onStart: (r: SetupResult) => voi
   let step = 0;
   // A tela "quantas voltas / quanto tempo" só existe nesses modos.
   const rules: () => StepId[] = () => ['end', ...(config.endMode === 'broke' ? [] : (['amount'] as StepId[])), 'doubles', 'rent'];
-  const steps = (): StepId[] => (room ? [...rules(), 'room'] : ['players', ...rules()]);
+  // Criar sala: primeiro qual jogo; as regras do tabuleiro só aparecem se for o tabuleiro.
+  let game: GameId = 'vila';
+  const steps = (): StepId[] => (room ? ['game', ...(game === 'vila' ? rules() : []), 'room'] : ['players', ...rules()]);
   let roomName = room?.defaultName ?? '';
   let roomPass = '';
   const titleOf = (id: StepId): string =>
-    id === 'players'
+    id === 'game'
+      ? 'Qual jogo?'
+      : id === 'players'
       ? 'Quem vai jogar?'
       : id === 'end'
         ? 'Como o jogo acaba?'
@@ -81,7 +86,9 @@ export function setupScreen(settings: Settings, onStart: (r: SetupResult) => voi
               ? 'Quanto custa o aluguel?'
               : 'Nome da sala';
   const iconOf = (id: StepId): string =>
-    id === 'end' ? flag('#4CC163') : id === 'amount' ? (config.endMode === 'laps' ? lap : clock) : id === 'doubles' ? TWO_DICE(3, 3) : id === 'rent' ? coin : wifi;
+    id === 'game'
+      ? gameInfo(game).art()
+      : id === 'end' ? flag('#4CC163') : id === 'amount' ? (config.endMode === 'laps' ? lap : clock) : id === 'doubles' ? TWO_DICE(3, 3) : id === 'rent' ? coin : wifi;
 
   const root = h('div', { class: 'screen setup-screen' });
   const stepsBar = h('div', { class: 'wizard-steps' });
@@ -94,7 +101,7 @@ export function setupScreen(settings: Settings, onStart: (r: SetupResult) => voi
   function go(to: number) {
     sfx.tap();
     if (to < 0) return onBack();
-    if (to >= steps().length && room) return room.onCreate({ ...config }, roomName.trim() || room.defaultName, roomPass.trim());
+    if (to >= steps().length && room) return room.onCreate({ ...config }, roomName.trim() || room.defaultName, roomPass.trim(), game);
     if (to >= steps().length) {
       const players = seats.map((s) => ({ ...s, name: s.bot ? '' : s.name.trim() }));
       const b = bots();
@@ -128,7 +135,7 @@ export function setupScreen(settings: Settings, onStart: (r: SetupResult) => voi
     nextBtn.replaceChildren(navLabel(last ? play : arrowRight, last ? (room ? 'Criar sala' : 'Começar') : 'Próximo', 'right'));
     nextBtn.classList.toggle('start', last);
     body.replaceChildren(
-      id === 'players' ? playersPage() : id === 'end' ? endPage() : id === 'amount' ? amountPage() : id === 'doubles' ? doublesPage() : id === 'rent' ? rentPage() : roomPage(),
+      id === 'game' ? gamePage() : id === 'players' ? playersPage() : id === 'end' ? endPage() : id === 'amount' ? amountPage() : id === 'doubles' ? doublesPage() : id === 'rent' ? rentPage() : roomPage(),
     );
   }
 
@@ -193,6 +200,34 @@ export function setupScreen(settings: Settings, onStart: (r: SetupResult) => voi
       { class: 'page' },
       row,
       h('div', { class: 'hint' }, 'Você contra 1 a 3 bichinhos do computador. Para jogar com outras pessoas, use "Jogar em rede".'),
+    );
+  }
+
+  // ---------- qual jogo (só ao criar sala) ----------
+  function gamePage(): HTMLElement {
+    return h(
+      'div',
+      { class: 'page one-question' },
+      h(
+        'div',
+        { class: 'game-cards pick' },
+        ...GAMES.map((g) => {
+          const card = button(
+            h('div', { class: 'game-card-inner' }, h('div', { class: 'game-card-art', html: svg(g.art()) }), h('div', { class: 'game-card-name' }, g.name)),
+            () => {
+              sfx.tap();
+              if (!g.ready) return;
+              game = g.id;
+              render();
+            },
+            `game-card${g.ready ? '' : ' soon'}${game === g.id ? ' on' : ''}`,
+            g.ready ? g.name : `${g.name} (em breve)`,
+          );
+          card.style.setProperty('--gc', g.color);
+          if (!g.ready) card.append(h('div', { class: 'soon-badge', html: svg(hourglass) }, h('span', {}, 'em breve')));
+          return card;
+        }),
+      ),
     );
   }
 

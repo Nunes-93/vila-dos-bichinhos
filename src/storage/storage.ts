@@ -3,6 +3,7 @@
 // - App Android: Capacitor Preferences (persiste mesmo se o sistema limpar o WebView).
 // Quem chama só usa loadJSON/saveJSON e não sabe qual dos dois está por baixo.
 
+import type { GameId } from '../games/catalog';
 import { Capacitor } from '@capacitor/core';
 import { Preferences } from '@capacitor/preferences';
 import { DEFAULT_CONFIG, type GameConfig } from '../engine/types';
@@ -165,6 +166,8 @@ export function saveProfiles(list: Profile[]): Promise<void> {
 
 export interface HistoryEntry {
   date: string;
+  /** Qual jogo da coleção (registros antigos não têm: eram do tabuleiro). */
+  game?: GameId;
   players: { name: string; characterId: string; colorId?: string; score: number; bot?: boolean }[];
   winners: number[];
 }
