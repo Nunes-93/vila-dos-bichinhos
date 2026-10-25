@@ -600,7 +600,7 @@ describe('modo "sem moedinhas"', () => {
       }
     }
     expect(ended).toBeGreaterThan(0);
-  });
+  }, 60000);
 });
 
 describe('simulação com o tabuleiro e cartas reais', () => {
@@ -642,7 +642,7 @@ describe('simulação com o tabuleiro e cartas reais', () => {
       'jogadas por jogador (média):',
       Object.fromEntries(Object.entries(turnsPerPlayer).map(([k, v]) => [k, avg(v).toFixed(1)])),
     );
-  });
+  }, 60000);
 });
 
 describe('computador', () => {

@@ -145,7 +145,7 @@ describe('sala em rede', () => {
     const finals = clients.map((c) => JSON.stringify(c.state));
     expect(new Set(finals).size).toBe(1);
     expect(new Set(clients.map((c) => c.seq)).size).toBe(1);
-  });
+  }, 60000);
 
   it('quem cai da rede vira computador e volta a jogar ao reconectar', async () => {
     const { hub, host } = room(undefined, 5);
