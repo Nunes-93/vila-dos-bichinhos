@@ -277,7 +277,7 @@ function create(players: MiniSetup[], opts: MiniOptions, seed: number): Result<B
     players: players.map((p) => ({ ...p, hand: [], crowns: 0 })),
     current: 0,
     direction: 1,
-    starter: 0,
+    starter: opts.first ?? 0,
     pile: [],
     discard: [],
     color: 'azul',

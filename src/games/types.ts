@@ -20,6 +20,8 @@ export interface MiniOptions {
   difficulty: Difficulty;
   /** Quantas rodadas (Bicho Baralho: 1, 3 ou 5). */
   rounds: number;
+  /** Quem começa (índice na lista de jogadores; sorteado por quem abre a partida). */
+  first?: number;
 }
 
 /** O que o computador vai fazer por um jogador, e quando. */

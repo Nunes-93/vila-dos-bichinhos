@@ -29,6 +29,8 @@ export function createGame(
   config: GameConfig,
   rules: Rules,
   seed: number,
+  /** Quem começa (sorteado por quem abre a partida; 0 = o primeiro da lista). */
+  first = 0,
 ): GameState {
   if (setups.length < 2 || setups.length > 4) throw new RuleError('São 2 a 4 jogadores.');
   let s = seed >>> 0;
@@ -48,7 +50,8 @@ export function createGame(
       finished: false,
     })),
     owners: rules.board.map(() => null),
-    current: 0,
+    current: first,
+    starter: first,
     phase: { kind: 'roll' },
     piles: { good, bad },
     seed: s,
@@ -451,7 +454,8 @@ function endTurn(ctx: Ctx): void {
   // Próximo jogador que ainda não chegou; quem chegou só espera.
   for (let i = 1; i <= players.length; i++) {
     const next = (state.current + i) % players.length;
-    if (state.finalRound && next === 0) {
+    // A última rodada fecha quando a vez volta para quem começou.
+    if (state.finalRound && next === (state.starter ?? 0)) {
       finishGame(ctx);
       return;
     }

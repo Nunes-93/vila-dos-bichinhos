@@ -179,13 +179,16 @@ svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .pawn-count.show { opacity: 1; transform: scale(1); }
 
 /* ---------- painéis dos jogadores ---------- */
-.panels.n2 .panel { flex-basis: 46rem; }
-.panels.n3 .panel { flex-basis: 38rem; }
-.panels { display: flex; gap: 1.6rem; justify-content: center; padding: 1.8rem 2rem 0; height: 19rem; }
+/* A fileira tem o tamanho do conteúdo e encolhe inteira (--ps, medido em panels.ts) quando a
+   tela é curta: nos tablets os quatro painéis ficam menores, mas nenhum fica cortado. */
+.panels.n2 .panel { min-width: 46rem; }
+.panels.n3 .panel { min-width: 38rem; }
+.panels { display: flex; justify-content: center; align-items: flex-start; height: calc(19rem * var(--ps, 1)); }
+.panels-row { display: flex; gap: 1.6rem; justify-content: center; padding: 1.8rem 2rem 0; transform: scale(var(--ps, 1)); transform-origin: top center; }
 .panel {
   position: relative;
-  flex: 0 1 30rem;
-  max-width: 46rem;
+  flex: 0 0 auto;
+  min-width: 30rem;
   display: flex; align-items: center; gap: .8rem;
   padding: .8rem 1.4rem .8rem .6rem;
   border-radius: 3rem;
@@ -493,6 +496,19 @@ svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .dice-zone.auto { cursor: default; }
 .dice-zone.auto .tap-hint { display: none; }
 .overlay.auto .btn, .overlay.auto .friend-btn { pointer-events: none; }
+
+/* janela espelhada (em rede): todo mundo vê a decisão de quem está jogando, sem poder tocar */
+.overlay.watching .btn, .overlay.watching .friend-btn, .overlay.watching .debt-place { pointer-events: none; }
+.modal.watch .yes-btn .yes-inner { animation: none; }
+.watch-who { position: absolute; right: -4rem; top: -5rem; display: flex; flex-direction: column; align-items: center; gap: .8rem; pointer-events: none; }
+.watch-avatar { width: 12rem; height: 12.6rem; padding: .8rem; border-radius: 50%; background: #fff; border: .7rem solid var(--pc);
+  box-shadow: 0 .8rem 0 rgba(74,52,40,.22); animation: wiggle 1.6s ease-in-out infinite; }
+.watch-dots { display: flex; gap: .8rem; padding: .6rem 1.4rem; border-radius: 3rem; background: #fff; border: .5rem solid var(--ink); }
+.watch-dots i { width: 1.8rem; height: 1.8rem; border-radius: 50%; background: var(--ink); opacity: .3; animation: watch-dot 1.2s ease-in-out infinite; }
+.watch-dots i:nth-child(2) { animation-delay: .2s; }
+.watch-dots i:nth-child(3) { animation-delay: .4s; }
+@keyframes watch-dot { 40% { opacity: 1; transform: translateY(-.7rem); } }
+body.resting :is(.watch-avatar, .watch-dots i) { animation-play-state: paused; }
 .auto-press { animation: auto-press .7s ease; }
 @keyframes auto-press { 30% { transform: scale(.85); } 60% { transform: scale(1.12); } }
 

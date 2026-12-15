@@ -78,8 +78,12 @@ export class Overlays {
     await this.close(ov);
   }
 
-  /** Oferta de compra: ✔ compra, ✖ não compra. `auto`: decisão do computador (botões travados). */
-  buy(square: SquareDef, cost: number, auto?: boolean): Promise<boolean> {
+  /**
+   * Oferta de compra: ✔ compra, ✖ não compra. `auto`: decisão do computador (botões travados).
+   * `watch`: este aparelho só está olhando a decisão de outro jogador — a mesma janela aparece,
+   * sem toque e sem fechar (a resposta chega quando ele decide).
+   */
+  buy(square: SquareDef, cost: number, auto?: boolean, watch?: Person): Promise<boolean> {
     return new Promise((resolve) => {
       // Um toque sem querer no ✖ não pode tirar a chance de comprar: o 1º toque só pergunta.
       let asked = false;
@@ -112,7 +116,8 @@ export class Overlays {
         ),
         h('div', { class: 'caption' }, `${square.name}: ${cost} moedinhas`),
       );
-      const ov = this.open(modal, auto === undefined ? '' : 'auto');
+      const ov = this.open(modal, watch ? 'watching' : auto === undefined ? '' : 'auto');
+      if (watch) return void watching(modal, watch);
       void speak(say.offerBuy(square, cost), { interrupt: true });
       if (auto !== undefined) {
         setTimeout(() => {
@@ -124,8 +129,8 @@ export class Overlays {
     });
   }
 
-  /** Presente: escolher um amigo tocando no personagem dele. */
-  gift(friends: Who[], giftArt: string, auto?: number): Promise<number> {
+  /** Presente: escolher um amigo tocando no personagem dele. `watch`: só olhando (em rede). */
+  gift(friends: Who[], giftArt: string, auto?: number, watch?: Person): Promise<number> {
     return new Promise((resolve) => {
       const row = h('div', { class: 'friends-row' });
       friends.forEach((f) => {
@@ -140,7 +145,8 @@ export class Overlays {
         row.append(b);
       });
       const modal = h('div', { class: 'modal gift-modal' }, h('div', { class: 'gift-art', html: svg(giftArt) }), row);
-      const ov = this.open(modal, auto === undefined ? '' : 'auto');
+      const ov = this.open(modal, watch ? 'watching' : auto === undefined ? '' : 'auto');
+      if (watch) return void watching(modal, watch);
       void speak(say.askGift, { interrupt: true });
       if (auto !== undefined) {
         setTimeout(() => {
@@ -207,6 +213,7 @@ export class Overlays {
     amount: number,
     myCoins: number,
     auto?: number[],
+    watch?: Person,
   ): Promise<number[]> {
     return new Promise((resolve) => {
       const need = amount - myCoins;
@@ -270,8 +277,9 @@ export class Overlays {
         total,
         actions,
       );
-      const ov = this.open(modal, auto ? 'auto' : '');
+      const ov = this.open(modal, watch ? 'watching' : auto ? 'auto' : '');
       refresh();
+      if (watch) return void watching(modal, watch);
       void speak(say.debtChoose);
       if (auto) {
         auto.forEach((sq, i) => setTimeout(() => toggle(sq), 1600 + i * 600));
@@ -370,6 +378,18 @@ export class Overlays {
       { tone: 'info', minMs: 2400 },
     );
   }
+}
+
+/**
+ * Deixa a janela só para olhar: nada de toque, e o bichinho de quem está decidindo aparece no
+ * cantinho "pensando". Ela fica aberta até a decisão chegar (ninguém consegue fechar).
+ */
+function watching(modal: HTMLElement, who: Person): void {
+  modal.classList.add('watch');
+  const lk = look(who);
+  const badge = h('div', { class: 'watch-who' }, h('div', { class: 'watch-avatar', html: svg(lk.art, 'character') }), h('div', { class: 'watch-dots' }, h('i', {}), h('i', {}), h('i', {})));
+  badge.style.setProperty('--pc', lk.color);
+  modal.append(badge);
 }
 
 /** Mostra o efeito da carta com ícones (sem precisar ler). */

@@ -119,6 +119,8 @@ export interface GameState {
   /** Dono de cada casa (id do jogador) ou null. */
   owners: (string | null)[];
   current: number;
+  /** Quem começou a partida (sorteado). Partidas salvas antes disto começavam no primeiro. */
+  starter?: number;
   phase: Phase;
   /** Monte de compra de cada baralho (ids, o topo é o fim do array). */
   piles: { good: string[]; bad: string[] };

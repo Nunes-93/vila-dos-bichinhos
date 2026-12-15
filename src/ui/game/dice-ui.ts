@@ -16,6 +16,9 @@ function randomDie(): Die {
   return ((buf[0] % 6) + 1) as Die;
 }
 
+/** Os dados parados mostram a última jogada (a mesma em todos os aparelhos). */
+const RESTING: DicePair = [3, 4];
+
 function dieEl(value: Die, c: DiceColors, cls = ''): HTMLElement {
   return h('div', { class: `die ${cls}`, html: svg(dieFace(value, c.color, c.dot)) });
 }
@@ -30,11 +33,15 @@ export function diceResult(dice: DicePair, c: DiceColors, total = dice[0] + dice
   );
 }
 
-/** Dois dados grandes: um toque em qualquer um rola os dois. `autoMs`: o computador rola sozinho. */
-export function virtualDice(c: DiceColors, onRolled: (dice: DicePair) => void, autoMs = 0, onStart?: () => void): HTMLElement {
+/**
+ * Dois dados grandes: um toque em qualquer um rola os dois. `autoMs`: o computador rola sozinho.
+ * `rest`: como os dados ficam parados na mesa antes de rolar — a última jogada da partida, para
+ * todo mundo ver exatamente a mesma coisa (antes cada aparelho sorteava a sua).
+ */
+export function virtualDice(c: DiceColors, onRolled: (dice: DicePair) => void, autoMs = 0, onStart?: () => void, rest: DicePair = RESTING): HTMLElement {
   let rolling = false;
-  const d1 = dieEl(randomDie(), c, 'big');
-  const d2 = dieEl(randomDie(), c, 'big');
+  const d1 = dieEl(rest[0], c, 'big');
+  const d2 = dieEl(rest[1], c, 'big');
   const zone = h('button', { class: 'dice-zone virtual', type: 'button', 'aria-label': 'Rolar os dados' }, d1, d2, h('div', { class: 'tap-hint' }));
   if (autoMs) {
     zone.classList.add('auto');
@@ -67,9 +74,9 @@ export function virtualDice(c: DiceColors, onRolled: (dice: DicePair) => void, a
  * Em rede, na vez de outro jogador: os mesmos dados (na cor dele), sem toque. Quando a jogada
  * chega, `roll` faz a mesma animação de rolar e para no resultado — todos veem a mesma tela.
  */
-export function remoteDice(c: DiceColors): { el: HTMLElement; start: () => void; roll: (final: DicePair) => Promise<void> } {
-  const d1 = dieEl(randomDie(), c, 'big');
-  const d2 = dieEl(randomDie(), c, 'big');
+export function remoteDice(c: DiceColors, rest: DicePair = RESTING): { el: HTMLElement; start: () => void; roll: (final: DicePair) => Promise<void> } {
+  const d1 = dieEl(rest[0], c, 'big');
+  const d2 = dieEl(rest[1], c, 'big');
   const el = h('div', { class: 'dice-zone virtual auto remote' }, d1, d2);
   let startedAt = 0;
   const tumble = async () => {

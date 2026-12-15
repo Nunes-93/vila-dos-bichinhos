@@ -201,13 +201,15 @@ export class GameScreen {
     if (this.net && s.phase.kind !== 'over' && p.id !== this.net.myId) {
       const watching = !s.players.some((x) => x.id === this.net!.myId && !x.out);
       // Vez de outro aparelho: os mesmos dados dele aparecem aqui (sem toque) e rolam junto.
-      const dice = s.phase.kind === 'roll' ? remoteDice({ color: ch.color, dot: ch.dot }) : null;
+      const dice = s.phase.kind === 'roll' ? remoteDice({ color: ch.color, dot: ch.dot }, s.lastDice ?? undefined) : null;
       if (dice) this.remote = { player: s.current, start: dice.start, roll: dice.roll };
       this.setAction(
         this.hero(s.current),
         ...(dice ? [dice.el] : []),
         ...(watching ? [h('div', { class: 'watch-note' }, this.hooks.isHost?.() ? 'Você está assistindo. Este aparelho cuida da sala: não feche o app.' : 'Você está assistindo.')] : []),
       );
+      // Todo mundo vê a mesma tela: a janela da decisão dele abre aqui também, só para olhar.
+      this.mirror(s);
       return;
     }
     switch (s.phase.kind) {
@@ -216,7 +218,7 @@ export class GameScreen {
         const roll = (d: DicePair) => void this.dispatch({ type: 'roll', dice: d });
         // Em rede, avisa os outros aparelhos para os dados rolarem juntos.
         const started = this.net ? () => this.net!.client.rolling() : undefined;
-        const dice = virtualDice(colors, roll, bot ? 1500 : 0, started);
+        const dice = virtualDice(colors, roll, bot ? 1500 : 0, started, s.lastDice ?? undefined);
         this.setAction(this.hero(s.current), dice);
         break;
       }
@@ -246,6 +248,33 @@ export class GameScreen {
       case 'over':
         this.hooks.gameOver(s);
         break;
+    }
+  }
+
+  /**
+   * Em rede, na vez de outro aparelho: abre aqui a MESMA janela que ele está vendo (comprar,
+   * presente, dívida), sem toque e sem fechar. Todo mundo acompanha a decisão e espera junto.
+   */
+  private mirror(s: GameState): void {
+    const p = s.players[s.current];
+    const who = { characterId: p.characterId, colorId: p.colorId };
+    switch (s.phase.kind) {
+      case 'buy': {
+        const sq = BOARD[s.phase.square];
+        void this.overlays.buy(sq, sq.cost ?? 0, undefined, who);
+        break;
+      }
+      case 'gift': {
+        const friends = this.who().filter((w) => w.index !== s.current && !s.players[w.index].out);
+        void this.overlays.gift(friends, squareArtFor('gift'), undefined, who);
+        break;
+      }
+      case 'debt': {
+        const phase = s.phase;
+        const places = s.owners.flatMap((o, i) => (o === p.id ? [{ square: BOARD[i], index: i, color: look(p).color }] : []));
+        void this.overlays.debt(places, s.players[phase.creditor], phase.amount, p.coins, undefined, who);
+        break;
+      }
     }
   }
 

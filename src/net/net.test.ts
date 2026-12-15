@@ -6,6 +6,7 @@ import { botDecision } from '../engine/bot';
 import { HostHub } from './host';
 import { RoomClient } from './client';
 import type { ClientLink, HostMsg, LobbyConfig } from './protocol';
+import type { GameId } from '../games/ids';
 import type { MiniMove } from '../games/registry';
 import { canPlay } from '../games/baralho/engine/engine';
 import type { BState, BView } from '../games/baralho/engine/types';
@@ -33,8 +34,10 @@ function memLink(hub: HostHub, clientId: string): ClientLink {
   };
 }
 
+// Quem começa é sorteado entre quem ainda não começou: nos testes, dizer que p2/p3/p4 já
+// começaram deixa sempre p1 (o anfitrião) começando, sem mexer no sorteio do computador.
 function room(password?: string, botDelayMs = 5) {
-  const hub = new HostHub({ room: { name: 'Sala do Yan', locked: !!password }, password, config, rules, botDelayMs, seed: 11 });
+  const hub = new HostHub({ room: { name: 'Sala do Yan', locked: !!password }, password, config, rules, botDelayMs, seed: 11, starters: ['p2', 'p3', 'p4'] });
   const host = new RoomClient(hub.localLink());
   host.hello('dev-host', { name: 'Yan', characterId: 'passarinho', colorId: 'vermelho' });
   return { hub, host };
@@ -265,7 +268,7 @@ describe('sala em rede', () => {
 
 describe('sala em rede: configuração', () => {
   it('por tempo: quando o tempo acaba, o anfitrião fecha a rodada para todos', async () => {
-    const hub = new HostHub({ room: { name: 'S', locked: false }, config: { ...config, endMode: 'time', minutes: 0.0005 }, rules, botDelayMs: 5, seed: 2 });
+    const hub = new HostHub({ room: { name: 'S', locked: false }, config: { ...config, endMode: 'time', minutes: 0.0005 }, rules, botDelayMs: 5, seed: 2, starters: ['p2', 'p3', 'p4'] });
     const host = new RoomClient(hub.localLink());
     host.hello('dev-host', { name: 'Yan', characterId: 'passarinho', colorId: 'vermelho' });
     const a = join(hub, 'c1', 'Ísis', 'coelho', 'branco');
@@ -420,7 +423,7 @@ describe('voltar para a partida e jogar de novo', () => {
 
 describe('coleção de jogos na sala', () => {
   it('o jogo e a dificuldade escolhidos por quem criou chegam a todos; sem escolha, é o tabuleiro', async () => {
-    const hub = new HostHub({ room: { name: 'Sala', locked: false }, config: { ...config, game: 'baralho', difficulty: 'olho' }, rules, seed: 3 });
+    const hub = new HostHub({ room: { name: 'Sala', locked: false }, config: { ...config, game: 'baralho', difficulty: 'olho' }, rules, seed: 3, starters: ['p2', 'p3', 'p4'] });
     const host = new RoomClient(hub.localLink());
     host.hello('dev-host', { name: 'Yan', characterId: 'passarinho', colorId: 'vermelho' });
     const a = join(hub, 'c1', 'Ísis', 'coelho', 'branco');
@@ -440,8 +443,8 @@ describe('coleção de jogos na sala', () => {
     expect(got).toContainEqual({ t: 'reject', reason: 'version' });
   });
 
-  it('jogo da coleção que ainda não joga em rede não começa', async () => {
-    const hub = new HostHub({ room: { name: 'Sala', locked: false }, config: { ...config, game: 'memoria' }, rules, seed: 3 });
+  it('jogo que este app não conhece não começa', async () => {
+    const hub = new HostHub({ room: { name: 'Sala', locked: false }, config: { ...config, game: 'jogo-de-outra-versao' as GameId }, rules, seed: 3, starters: ['p2', 'p3', 'p4'] });
     const host = new RoomClient(hub.localLink());
     host.hello('dev-host', { name: 'Yan', characterId: 'passarinho', colorId: 'vermelho' });
     join(hub, 'c1', 'Ísis', 'coelho', 'branco');
@@ -469,7 +472,7 @@ describe('Bicho Baralho em rede', () => {
     return null;
   };
   const cardRoom = () => {
-    const hub = new HostHub({ room: { name: 'Cartas', locked: false }, config: { ...config, game: 'baralho', difficulty: 'contador', rounds: 1 }, rules, seed: 5 });
+    const hub = new HostHub({ room: { name: 'Cartas', locked: false }, config: { ...config, game: 'baralho', difficulty: 'contador', rounds: 1 }, rules, seed: 5, starters: ['p2', 'p3', 'p4'] });
     const host = new RoomClient(hub.localLink());
     host.hello('dev-host', { name: 'Yan', characterId: 'passarinho', colorId: 'vermelho' });
     const a = join(hub, 'c1', 'Ísis', 'coelho', 'branco');
@@ -557,7 +560,7 @@ describe('Bicho Baralho em rede', () => {
   it('sozinho contra o computador: bichinhos-robô ocupam as vagas e jogam sozinhos', async () => {
     vi.useFakeTimers();
     try {
-      const hub = new HostHub({ room: { name: 'Sozinho', locked: false }, config: { ...config, game: 'baralho', difficulty: 'passos', rounds: 1 }, rules, seed: 9 });
+      const hub = new HostHub({ room: { name: 'Sozinho', locked: false }, config: { ...config, game: 'baralho', difficulty: 'passos', rounds: 1 }, rules, seed: 9, starters: ['p2', 'p3', 'p4'] });
       const kid = new RoomClient(hub.localLink());
       kid.hello('dev-kid', { name: 'Ana', characterId: 'leao', colorId: 'amarelo' });
       await vi.advanceTimersByTimeAsync(5);
@@ -612,7 +615,7 @@ describe('Festival dos Números em rede', () => {
   it('festival inteiro entre anfitrião e dois clientes: todos terminam com o mesmo placar', async () => {
     vi.useFakeTimers();
     try {
-      const hub = new HostHub({ room: { name: 'Festa', locked: false }, config: { ...config, game: 'festival', difficulty: 'passos' }, rules, seed: 8 });
+      const hub = new HostHub({ room: { name: 'Festa', locked: false }, config: { ...config, game: 'festival', difficulty: 'passos' }, rules, seed: 8, starters: ['p2', 'p3', 'p4'] });
       const host = new RoomClient(hub.localLink());
       host.hello('dev-host', { name: 'Yan', characterId: 'passarinho', colorId: 'vermelho' });
       const a = join(hub, 'c1', 'Ísis', 'coelho', 'branco');

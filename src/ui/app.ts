@@ -4,6 +4,7 @@ import { Capacitor } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
 import { createGame } from '../engine/engine';
 import { randomSeed } from '../engine/rng';
+import { pickStarter } from '../engine/starter';
 import { DEFAULT_CONFIG, type GameState } from '../engine/types';
 import { setVolume } from '../audio/sound';
 import { loadHistory, loadJSON, loadSettings, removeKey, saveJSON, saveSettings, type Settings } from '../storage/storage';
@@ -72,6 +73,8 @@ export class App {
   private miniShown: MiniScreen | null = null;
   /** "Sozinho" nos jogos novos: a sala só neste aparelho, com os bichinhos do computador. */
   private soloHub: HostHub | null = null;
+  /** Quem já começou as partidas contra o computador (o sorteio não repete quem começou). */
+  private soloStarters: string[] = [];
 
   constructor(private stage: HTMLElement) {}
 
@@ -457,7 +460,10 @@ export class App {
     }
     this.updateSettings({ config: r.config, solo: r.solo, rentExtra: r.config.rentExtra });
     const setups = r.players.map((p, i) => ({ id: `p${i + 1}`, name: p.name, characterId: p.characterId, colorId: p.colorId, bot: !!p.bot }));
-    const state = createGame(setups, r.config, RULES, randomSeed());
+    // Quem começa é sorteado, pulando quem já começou (ninguém começa duas vezes seguidas).
+    const { index, past } = pickStarter(setups.map((s) => s.id), this.soloStarters);
+    this.soloStarters = past;
+    const state = createGame(setups, r.config, RULES, randomSeed(), index);
     this.playGame(state, 0, true);
   }
 
@@ -512,6 +518,7 @@ export class App {
       room: { name: 'Sozinho', locked: false },
       config: { endMode: 'broke', laps: 3, minutes: 12, doublesRollAgain: true, game: r.pick.game, difficulty: r.pick.difficulty, rounds: r.pick.rounds },
       rules: RULES,
+      starters: this.soloStarters,
     });
     this.soloHub = hub;
     const client = new RoomClient(hub.localLink());
@@ -535,6 +542,7 @@ export class App {
       });
     });
     hub.host.start();
+    this.soloStarters = hub.host.starters;
   }
 
   private closeSolo(): void {

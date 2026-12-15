@@ -19,6 +19,8 @@ interface PanelView {
 
 export class Panels {
   readonly el: HTMLElement;
+  /** Fileira dos painéis: encolhe junto (escala) quando a tela é curta, para nada ficar cortado. */
+  private readonly row: HTMLElement;
   private views: PanelView[] = [];
 
   private totalLaps: number;
@@ -26,6 +28,10 @@ export class Panels {
   constructor(state: GameState) {
     this.totalLaps = state.config.endMode === 'laps' ? state.config.laps : 0;
     this.el = h('div', { class: `panels n${state.players.length}` });
+    this.row = h('div', { class: 'panels-row' });
+    this.el.append(this.row);
+    // A largura útil muda com o aparelho (tablet é mais quadrado que celular): mede e ajusta.
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => this.fit()).observe(this.el);
     state.players.forEach((p) => {
       const ch = look(p);
       const avatar = h('div', { class: 'panel-avatar', html: svg(ch.art, 'character') });
@@ -46,8 +52,23 @@ export class Panels {
       root.style.setProperty('--pc-dark', ch.dark);
       if (p.bot) root.append(h('div', { class: 'bot-badge', html: svg(robot) }));
       this.views.push({ root, coins, count, places, placesCount, laps, avatar });
-      this.el.append(root);
+      this.row.append(root);
     });
+    this.fit();
+  }
+
+  /**
+   * Faz os painéis caberem na largura que existe: mede a fileira inteira e, se não couber,
+   * diminui todos juntos (nunca corta, nunca passa da borda). Quatro jogadores num tablet
+   * (tela mais quadrada) ficam menores do que num celular comprido.
+   */
+  fit(): void {
+    const room = this.el.clientWidth;
+    if (!room) return;
+    this.el.style.setProperty('--ps', '1');
+    const need = this.row.scrollWidth;
+    const scale = need > room ? Math.max(0.55, room / need) : 1;
+    this.el.style.setProperty('--ps', scale.toFixed(3));
   }
 
   panel(i: number): HTMLElement {
@@ -77,12 +98,11 @@ export class Panels {
     }
   }
 
-  /** Voltas completas -> mostra a volta atual de N ("2/3"); quem terminou mostra "3/3". */
+  /** Voltas COMPLETAS de N: começa em "0/3" e termina em "3/3" (a criança conta o que já fez). */
   setLaps(i: number, done: number): void {
     const v = this.views[i];
     if (!v.laps) return;
-    const current = Math.min(done + 1, this.totalLaps);
-    (v.laps.querySelector('span') as HTMLElement).textContent = `${done >= this.totalLaps ? this.totalLaps : current}/${this.totalLaps}`;
+    (v.laps.querySelector('span') as HTMLElement).textContent = `${Math.min(done, this.totalLaps)}/${this.totalLaps}`;
     v.laps.classList.toggle('last', done === this.totalLaps - 1);
   }
 
@@ -123,5 +143,6 @@ export class Panels {
       this.setPlaces(i, state.owners.filter((o) => o === p.id).length);
       this.setLaps(i, p.laps);
     });
+    this.fit();
   }
 }

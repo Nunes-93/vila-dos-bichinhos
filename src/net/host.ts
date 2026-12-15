@@ -12,6 +12,7 @@
 import { createGame, reduce, removePlayer } from '../engine/engine';
 import { botDecision } from '../engine/bot';
 import { randomSeed } from '../engine/rng';
+import { pickStarter } from '../engine/starter';
 import { DEFAULT_CONFIG, type Action, type Die, type GameState, type Rules } from '../engine/types';
 import { CHARACTERS } from '../data/characters';
 import { MINI_GAMES, type AnyMiniGame, type MiniEvent, type MiniMove } from '../games/registry';
@@ -50,6 +51,8 @@ export interface HostOptions {
   reconnectGraceMs?: number;
   random?: () => number;
   seed?: number;
+  /** Quem já começou partidas antes desta sala (sozinho: o app lembra entre uma partida e outra). */
+  starters?: string[];
   /** Relógio (ms). Testes trocam por um relógio falso. */
   now?: () => number;
 }
@@ -63,6 +66,8 @@ export class RoomHost {
   state: GameState | null = null;
   seq = 0;
   private nextSeat = 1;
+  /** Quem já começou uma partida nesta sala (para o sorteio não dar a mesma pessoa duas vezes). */
+  private pastStarters: string[] = [];
   private botTimer: ReturnType<typeof setTimeout> | null = null;
   private closed = false;
   /** Quem assiste sem jogar (o aparelho do anfitrião depois de sair da partida). */
@@ -82,6 +87,7 @@ export class RoomHost {
   ) {
     this.room = opts.room;
     this.config = { ...opts.config };
+    this.pastStarters = [...(opts.starters ?? [])];
   }
 
   // ---------------------------------------------------------------------------
@@ -102,6 +108,7 @@ export class RoomHost {
       mini: this.mini ? { game: this.mini.id, state: this.miniState } : null,
       seq: this.seq,
       nextSeat: this.nextSeat,
+      started: [...this.pastStarters],
       newHostDeviceId,
     };
   }
@@ -114,6 +121,7 @@ export class RoomHost {
     this.miniState = this.mini ? snap.mini!.state : null;
     this.seq = snap.seq;
     this.nextSeat = snap.nextSeat;
+    this.pastStarters = [...(snap.started ?? [])];
     this.seats = snap.seats.map((s) => ({ ...s, clientId: null, connected: false, isHost: s.deviceId === snap.newHostDeviceId }));
     // Dá um tempinho para todos reconectarem; quem não voltar é jogado pelo computador.
     this.botTimer = setTimeout(() => {
@@ -297,12 +305,28 @@ export class RoomHost {
     return id;
   }
 
+  /** Quem já começou partidas nesta sala (o app guarda isto entre uma partida e outra). */
+  get starters(): string[] {
+    return [...this.pastStarters];
+  }
+
+  /**
+   * Sorteia quem começa: só entre quem ainda NÃO começou nesta sala. Quando todos já começaram,
+   * a lista zera (menos o último, para ninguém começar duas vezes seguidas).
+   */
+  private nextStarter(ids: string[]): number {
+    const { index, past } = pickStarter(ids, this.pastStarters, this.opts.random ?? Math.random);
+    this.pastStarters = past;
+    return index;
+  }
+
   start(): boolean {
     if (!this.canStart()) return false;
     const game = this.config.game ?? 'vila';
     if (game !== 'vila') return this.startMini(game);
     const setups = this.seats.filter((s) => s.connected).map((s) => ({ id: s.id, name: s.name, characterId: s.characterId, colorId: s.colorId }));
-    this.state = createGame(setups, { ...DEFAULT_CONFIG, ...this.config }, this.opts.rules, this.opts.seed ?? randomSeed());
+    const first = this.nextStarter(setups.map((s) => s.id));
+    this.state = createGame(setups, { ...DEFAULT_CONFIG, ...this.config }, this.opts.rules, this.opts.seed ?? randomSeed(), first);
     // "Por tempo": quem conta o tempo é o anfitrião; quando acaba, fecha a rodada para todos.
     if (this.config.endMode === 'time') {
       this.clock = setTimeout(() => {
@@ -500,7 +524,7 @@ export class RoomHost {
     const setups = this.seats
       .filter((s) => s.connected)
       .map((s) => ({ id: s.id, name: s.name, characterId: s.characterId, colorId: s.colorId, ...(s.bot ? { bot: true } : {}) }));
-    const opts = { difficulty: this.config.difficulty ?? 'passos', rounds: this.config.rounds ?? 1 } as const;
+    const opts = { difficulty: this.config.difficulty ?? 'passos', rounds: this.config.rounds ?? 1, first: this.nextStarter(setups.map((s) => s.id)) } as const;
     const { state, events } = engine.create(setups, opts, this.opts.seed ?? randomSeed(), this.now());
     this.mini = engine;
     this.miniState = state;

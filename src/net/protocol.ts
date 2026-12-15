@@ -42,6 +42,8 @@ export interface HostSnapshot {
   mini?: { game: GameId; state: unknown } | null;
   seq: number;
   nextSeat: number;
+  /** Quem já começou uma partida nesta sala (o sorteio de quem começa não repete). */
+  started?: string[];
   /** Aparelho que vai virar o novo anfitrião. */
   newHostDeviceId: string;
 }
