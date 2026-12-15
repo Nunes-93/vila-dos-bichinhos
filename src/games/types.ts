@@ -1,4 +1,4 @@
-// Contrato dos jogos novos da coleção (Bicho Baralho, Festival dos Números, Memória da Vila).
+// Contrato dos jogos novos da coleção (Bicho Baralho, Memória da Vila, Cozinha da Vila).
 // Cada jogo tem um motor puro e determinístico por semente: estado + jogada -> novo estado +
 // eventos, sem DOM. Quem roda o motor é sempre o anfitrião da sala (RoomHost) — inclusive
 // no "sozinho contra o computador", que é uma sala só neste aparelho, com bichinhos-robô.

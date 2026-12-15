@@ -50,18 +50,6 @@ function cardsArt(): string {
   return card(-13, -14, 'azul', 3, 'passarinho') + card(13, 12, 'verde', 4, 'sapo');
 }
 
-/** Festival dos Números: balões com 1, 2 e 3 e confete. */
-function festivalArt(): string {
-  const balloon = (x: number, y: number, colorId: string, n: number) => {
-    const c = color(colorId);
-    return `<path d="M${x} ${y + 17} q-3 12 2 22" fill="none" stroke="${O}" stroke-width="2"/><ellipse cx="${x}" cy="${y}" rx="15" ry="17" fill="${c.main}" stroke="${O}" stroke-width="3.5"/><path d="M${x - 3} ${y + 17} l3 4 l3 -4 z" fill="${c.dark}"/>${num(n, x, y + 7, 20)}`;
-  };
-  const dots = [[12, 14, '#F25C54'], [86, 20, '#4D96FF'], [20, 70, '#FFD23F'], [80, 66, '#9B5DE5'], [50, 8, '#4CC163']]
-    .map(([x, y, f]) => `<circle cx="${x}" cy="${y}" r="3.5" fill="${f}"/>`)
-    .join('');
-  return dots + balloon(28, 36, 'vermelho', 1) + balloon(72, 32, 'azul', 3) + balloon(50, 52, 'amarelo', 2) + bicho('porquinho', 30, 66, 0.34);
-}
-
 /** Memória da Vila: cartas viradas para baixo e um par igualzinho virado para cima. */
 function memoryArt(): string {
   const back = (x: number, y: number) =>
@@ -95,7 +83,6 @@ export function memoryBoardArt(d: Difficulty): string {
 export const GAMES: GameInfo[] = [
   { id: 'vila', name: 'Vila das Moedinhas', color: '#4CC163', art: boardArt, ready: true },
   { id: 'baralho', name: 'Bicho Baralho', color: '#4D96FF', art: cardsArt, ready: true },
-  { id: 'festival', name: 'Festival dos Números', color: '#FF9F1C', art: festivalArt, ready: true },
   { id: 'memoria', name: 'Memória da Vila', color: '#9B5DE5', art: memoryArt, ready: true },
 ];
 

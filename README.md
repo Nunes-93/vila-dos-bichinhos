@@ -15,7 +15,6 @@ da sala de espera mostra qual é. Cada partida terminada fica registrada com o j
 |---|---|---|
 | **Vila das Moedinhas** (tabuleiro "compra e passa pela casa") | contar casas, moedinhas | pronto (regras abaixo) |
 | **Bicho Baralho** (combina cor, número ou ação) | cores, quantidades 0 a 9, estratégia | pronto (regras abaixo) |
-| **Festival dos Números** (minijogos simultâneos) | contar, comparar, números | pronto (regras abaixo) |
 | **Memória da Vila** (pares iguais) | memória, atenção | pronto (regras abaixo) |
 
 Os jogos de contar têm três dificuldades, iguais para toda a sala: **Primeiros passos** (1 a 5),
@@ -52,27 +51,9 @@ carta de ação. Também há 4 coringas e 4 coringas +4. Em "Primeiros passos" o
   de um vencedor.
 - Fim: pódio com os bichinhos e festa; "Jogar de novo" (em rede, quem cuida da sala ou o líder).
 
-## Festival dos Números
-
-8 rodadas; cada uma é um minijogo de 20 a 40 s sorteado (os 4 de competir uma vez cada e 4 de
-cooperar, nunca o mesmo duas vezes seguidas). Todos jogam ao mesmo tempo, vendo a mesma pergunta.
-Competir: acerto = estrela; o primeiro a acertar ganha a estrela dourada (vale 2). Cooperar: se o
-time consegue, todos ganham estrela. Errar nunca tira nada: aparece o certo e segue. Vence quem somar
-mais pontos (empate: todos esses). Em "Olho vivo" os números somem: só bolinhas e desenhos.
-
-| Minijogo | Tipo | Como é |
-|---|---|---|
-| Feira | competir | o ursinho pede N maçãs (número + dedinhos + bolinhas); cada um toca as maçãs, o número cresce, e entrega (✔) |
-| Olho de Águia | competir | passarinhos passam voando e somem em 1 a 2 s: quantos eram? |
-| Quem tem mais? | competir | o prato de biscoitos de cada jogador; toca em quem tem mais, ou em "iguais" |
-| Bingo | competir | aparecem 4 quantidades seguidas (só desenhos); quem tem o número na cartela marca |
-| Trem | cooperar | vagões numerados repartidos; cada um põe o seu quando for a vez daquele número |
-| Foguete 10-9-8 | cooperar | contagem regressiva em revezamento; o número da vez pulsa no aparelho de quem toca |
-| Cesta Gigante | cooperar | pedido grande (6 a 14 morangos); cada um tem uma parte e põe/tira; tem que fechar exato |
-
 ## Android (tablet e celular)
 
-APK pronto: `apkila-das-moedinhas-debug.apk`. Como instalar no Galaxy Tab S9, gerar de novo,
+APK pronto: `apk/vila-das-moedinhas-debug.apk`. Como instalar no Galaxy Tab S9, gerar de novo,
 compilar no Android Studio ou no GitHub: veja **[docs/ANDROID.md](docs/ANDROID.md)**.
 
 Para gerar de novo: `npm run android:apk`.
@@ -276,9 +257,6 @@ No fim, o vencedor comemora sem parar em cima da torre de moedas.
 | Bicho Baralho: computador (qual carta jogar, cor do coringa, ~10% esquece a campainha) | `src/games/baralho/engine/bot.ts` |
 | Bicho Baralho: desenho das cartas e bichinho de cada cor | `src/games/baralho/ui/cards.ts` |
 | Bicho Baralho: tela da partida | `src/games/baralho/ui/screen.ts` |
-| Festival: minijogos, tempos e pontos | `src/games/festival/engine/engine.ts` |
-| Festival: computador | `src/games/festival/engine/bot.ts` |
-| Festival: desenhos e telas dos minijogos | `src/games/festival/ui/art.ts`, `src/games/festival/ui/screen.ts` |
 | Memória: regras, tamanho do tabuleiro e tempos | `src/games/memoria/engine/engine.ts` |
 | Memória: computador (quanto ele lembra, ~10% de erro) | `src/games/memoria/engine/bot.ts` |
 | Memória: figuras das cartas (quais e como são desenhadas) | `src/games/memoria/ui/cards.ts` |

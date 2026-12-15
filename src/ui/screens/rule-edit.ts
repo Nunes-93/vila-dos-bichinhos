@@ -8,6 +8,7 @@ import { MAX_RENT_EXTRA, type LobbyConfig } from '../../net/protocol';
 import type { Die } from '../../engine/types';
 import { sfx } from '../../audio/sound';
 import { button, h, svg } from '../dom';
+import { carousel } from './carousel';
 import { optionCard, stepperRow } from './options';
 
 /** Cada botão de regra da sala de espera. */
@@ -56,22 +57,23 @@ export function openRuleEdit(host: HTMLElement, rule: RuleId, start: LobbyConfig
     title.textContent = rule === 'difficulty' && memory ? 'Quantas cartas?' : rule === 'amount' && cfg.endMode === 'time' ? 'Quanto tempo?' : TITLE[rule];
     const parts: HTMLElement[] = [];
     if (rule === 'game') {
-      parts.push(
-        h('div', { class: 'game-cards pick' }, ...GAMES.map((g) => {
-          const card = button(
-            h('div', { class: 'game-card-inner' }, h('div', { class: 'game-card-art', html: svg(g.art()) }), h('div', { class: 'game-card-name' }, g.name)),
-            () => {
-              sfx.tap();
-              if (g.ready) set({ game: g.id });
-            },
-            `game-card${g.ready ? '' : ' soon'}${game === g.id ? ' on' : ''}`,
-            g.ready ? g.name : `${g.name} (em breve)`,
-          );
-          card.style.setProperty('--gc', g.color);
-          if (!g.ready) card.append(h('div', { class: 'soon-badge', html: svg(hourglass) }, h('span', {}, 'em breve')));
-          return card;
-        })),
-      );
+      const cards = GAMES.map((g) => {
+        const card = button(
+          h('div', { class: 'game-card-inner' }, h('div', { class: 'game-card-art', html: svg(g.art()) }), h('div', { class: 'game-card-name' }, g.name)),
+          () => {
+            sfx.tap();
+            if (g.ready) set({ game: g.id });
+          },
+          `game-card${g.ready ? '' : ' soon'}${game === g.id ? ' on' : ''}`,
+          g.ready ? g.name : `${g.name} (em breve)`,
+        );
+        card.style.setProperty('--gc', g.color);
+        if (!g.ready) card.append(h('div', { class: 'soon-badge', html: svg(hourglass) }, h('span', {}, 'em breve')));
+        return card;
+      });
+      const shelf = carousel(cards, 'game-cards pick');
+      queueMicrotask(() => shelf.show(GAMES.findIndex((g) => g.id === game)));
+      parts.push(shelf.el);
     } else if (rule === 'difficulty') {
       const d = cfg.difficulty ?? 'passos';
       const desc: Record<Difficulty, string> = { passos: 'De 1 a 5, com o número.', contador: 'De 1 a 9, com o número.', olho: 'De 1 a 9, sem o número: só contando.' };

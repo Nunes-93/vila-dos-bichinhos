@@ -12,6 +12,7 @@ import { MAX_RENT_EXTRA } from '../../net/protocol';
 import type { Settings } from '../../storage/storage';
 import { button, h, svg } from '../dom';
 import { look } from '../look';
+import { carousel } from './carousel';
 import { optionCard, stepperRow } from './options';
 import { freeColor, freeSeat, openCharacterPicker } from './picker';
 import { allowedColors } from '../../art/palette';
@@ -227,30 +228,26 @@ export function setupScreen(settings: Settings, onStart: (r: SetupResult) => voi
 
   // ---------- qual jogo (só ao criar sala) ----------
   function gamePage(): HTMLElement {
-    return h(
-      'div',
-      { class: 'page one-question' },
-      h(
-        'div',
-        { class: 'game-cards pick' },
-        ...GAMES.map((g) => {
-          const card = button(
-            h('div', { class: 'game-card-inner' }, h('div', { class: 'game-card-art', html: svg(g.art()) }), h('div', { class: 'game-card-name' }, g.name)),
-            () => {
-              sfx.tap();
-              if (!g.ready) return;
-              game = g.id;
-              render();
-            },
-            `game-card${g.ready ? '' : ' soon'}${game === g.id ? ' on' : ''}`,
-            g.ready ? g.name : `${g.name} (em breve)`,
-          );
-          card.style.setProperty('--gc', g.color);
-          if (!g.ready) card.append(h('div', { class: 'soon-badge', html: svg(hourglass) }, h('span', {}, 'em breve')));
-          return card;
-        }),
-      ),
-    );
+    const cards = GAMES.map((g) => {
+      const card = button(
+        h('div', { class: 'game-card-inner' }, h('div', { class: 'game-card-art', html: svg(g.art()) }), h('div', { class: 'game-card-name' }, g.name)),
+        () => {
+          sfx.tap();
+          if (!g.ready) return;
+          game = g.id;
+          render();
+        },
+        `game-card${g.ready ? '' : ' soon'}${game === g.id ? ' on' : ''}`,
+        g.ready ? g.name : `${g.name} (em breve)`,
+      );
+      card.style.setProperty('--gc', g.color);
+      if (!g.ready) card.append(h('div', { class: 'soon-badge', html: svg(hourglass) }, h('span', {}, 'em breve')));
+      return card;
+    });
+    // A coleção cresce: os cartões ficam num carrossel, já no jogo escolhido.
+    const shelf = carousel(cards, 'game-cards pick');
+    queueMicrotask(() => shelf.show(GAMES.findIndex((g) => g.id === game)));
+    return h('div', { class: 'page one-question' }, shelf.el);
   }
 
   // ---------- como o jogo acaba ----------

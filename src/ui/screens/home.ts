@@ -4,6 +4,7 @@ import { GAMES, type GameId } from '../../games/catalog';
 import { check, cross, exitDoor, hourglass, wifi } from '../../art/icons';
 import { sfx } from '../../audio/sound';
 import { button, h, svg } from '../dom';
+import { carousel } from './carousel';
 
 export interface HomeOptions {
   /** Tocou no cartão de um jogo: começa a configurar a partida contra o computador. */
@@ -15,28 +16,25 @@ export interface HomeOptions {
 }
 
 export function homeScreen(opts: HomeOptions): HTMLElement {
-  // Um cartão grande por jogo. Os que ainda não estão prontos aparecem como "em breve".
-  const cards = h(
-    'div',
-    { class: 'game-cards' },
-    ...GAMES.map((g) => {
-      const card = button(
-        h('div', { class: 'game-card-inner' }, h('div', { class: 'game-card-art', html: svg(g.art()) }), h('div', { class: 'game-card-name' }, g.name)),
-        () => {
-          sfx.tap();
-          if (g.ready) return opts.onGame(g.id);
-          card.classList.remove('nudge');
-          void card.offsetWidth;
-          card.classList.add('nudge');
-        },
-        `game-card${g.ready ? '' : ' soon'}`,
-        g.ready ? g.name : `${g.name} (em breve)`,
-      );
-      card.style.setProperty('--gc', g.color);
-      if (!g.ready) card.append(h('div', { class: 'soon-badge', html: svg(hourglass) }, h('span', {}, 'em breve')));
-      return card;
-    }),
-  );
+  // Um cartão grande por jogo, num carrossel (a coleção vai crescendo).
+  const cards = GAMES.map((g) => {
+    const card = button(
+      h('div', { class: 'game-card-inner' }, h('div', { class: 'game-card-art', html: svg(g.art()) }), h('div', { class: 'game-card-name' }, g.name)),
+      () => {
+        sfx.tap();
+        if (g.ready) return opts.onGame(g.id);
+        card.classList.remove('nudge');
+        void card.offsetWidth;
+        card.classList.add('nudge');
+      },
+      `game-card${g.ready ? '' : ' soon'}`,
+      g.ready ? g.name : `${g.name} (em breve)`,
+    );
+    card.style.setProperty('--gc', g.color);
+    if (!g.ready) card.append(h('div', { class: 'soon-badge', html: svg(hourglass) }, h('span', {}, 'em breve')));
+    return card;
+  });
+  const shelf = carousel(cards, 'game-cards');
 
   // Embaixo: jogar em rede (ou voltar para a sala em que este aparelho estava).
   const item = (icon: string, label: string, fn: () => void, cls: string, aria = label) =>
@@ -53,7 +51,7 @@ export function homeScreen(opts: HomeOptions): HTMLElement {
     { class: 'screen home-screen hub' },
     h('div', { class: 'sky' }, h('div', { class: 'sun' }), h('div', { class: 'cloud c1' }), h('div', { class: 'cloud c2' })),
     h('h1', { class: 'title' }, 'Vila dos Bichinhos'),
-    cards,
+    shelf.el,
     net,
     opts.netRoom
       ? button('Outra sala', () => {

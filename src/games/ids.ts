@@ -1,6 +1,6 @@
 // Ids dos jogos e dificuldades (sem desenhos: os motores e a rede usam só isto).
 
-export type GameId = 'vila' | 'baralho' | 'festival' | 'memoria';
+export type GameId = 'vila' | 'baralho' | 'memoria';
 
 /** Vale para todos da sala. "Olho vivo" esconde o número escrito: só contando os desenhos. */
 export type Difficulty = 'passos' | 'contador' | 'olho';

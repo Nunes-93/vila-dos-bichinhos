@@ -6,7 +6,7 @@
 import { squareArtFor } from '../../../art';
 import { coin, star } from '../../../art/icons';
 import { colorById } from '../../../art/palette';
-import { ball, apple, cookie, rocket, strawberry } from '../../festival/ui/art';
+import { ball, apple, cookie, rocket, strawberry } from '../../../art/treats';
 import type { Face, Motif } from '../engine/types';
 
 const O = '#4A3428';
