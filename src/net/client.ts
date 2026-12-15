@@ -23,6 +23,12 @@ export interface ClientEvents {
   rolling: string;
   /** Jogos novos: a tela deste aparelho mudou (`first`: a partida começou ou voltei para ela). */
   view: { view: MiniView; events: MiniEvent[]; first: boolean };
+  /** Alguém quer começar: este aparelho precisa confirmar (ou já confirmou e está esperando). */
+  ready: { by: string; waiting: string[] };
+  /** Agora não (alguém cancelou, ou a sala mudou e o pedido caiu). */
+  readyOff: { by: string | null };
+  /** Todos confirmaram: 3, 2, 1... */
+  countdown: { ms: number };
 }
 
 export class RoomClient {
@@ -133,8 +139,14 @@ export class RoomClient {
     this.link.send({ t: 'config', config });
   }
 
+  /** Pede para começar: todos na sala vão confirmar antes. */
   startGame(): void {
     this.link.send({ t: 'start' });
+  }
+
+  /** Responde ao pedido de começar: vamos (true) ou agora não (false). */
+  ready(ok: boolean): void {
+    this.link.send({ t: 'ready', ok });
   }
 
   /** Sai da partida/sala de verdade (perde tudo); a sala continua para os outros. */
@@ -208,6 +220,12 @@ export class RoomClient {
         return this.emit('moveTo', m.address);
       case 'rolling':
         return this.emit('rolling', m.playerId);
+      case 'ready':
+        return this.emit('ready', { by: m.by, waiting: m.waiting });
+      case 'readyOff':
+        return this.emit('readyOff', { by: m.by });
+      case 'countdown':
+        return this.emit('countdown', { ms: m.ms });
       case 'view': {
         const first = !this.mini;
         if (!first && m.seq < this.seq) return; // atrasada

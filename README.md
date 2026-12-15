@@ -167,11 +167,21 @@ nenhum — o que a criança treina é lembrar onde viu a figura.
 
 Um aparelho com o app cria a sala (qual jogo, as regras, nome e senha opcional, passo a passo) e os
 outros entram pela lista de salas, que aparece sozinha. Os quatro jogos da coleção jogam em rede.
-A versão da rede é a 2: um aparelho com o app antigo não
+A versão da rede é a 3: um aparelho com o app antigo não
 entra numa sala nova (aparece o aviso de versão). Só pelo app (o navegador do PC não joga em rede). Cada um escolhe nome,
-bichinho e cor (sem repetir cor) e o líder escolhe as regras. Quem sai perde tudo e a partida
-continua; quem criou a sala pode sair que ela não cai. Quem fechou o app sem querer é jogado pelo
-computador e, ao abrir de novo, toca em **Voltar para a sala** e continua de onde está. Detalhes em [docs/ANDROID.md](docs/ANDROID.md#5-jogar-em-rede-mesmo-wi-fi).
+bichinho e cor (sem repetir cor) e o primeiro da lista escolhe as regras — **tocando nos botões de
+regra da sala de espera**, que abrem a mesma pergunta do passo a passo e valem na hora para todos.
+
+**Começar é combinado:** quem manda na sala toca em *Começar* e a pergunta aparece em todos os
+aparelhos (✔ vamos / ✖ agora não). Quem cancela faz aparecer um avisinho em todas as telas
+("fulano cancelou"), que some sozinho. Quando todos confirmam, vem a contagem **3, 2, 1** com os
+bichinhos dançando, e a partida abre junto em todo mundo. Chegou gente nova no meio do pedido? Ele
+cai sozinho (ela também precisa escolher o bichinho).
+
+**Quem sai pode voltar:** a vaga fica guardada e o computador joga por ele até ele voltar — é só
+abrir o app e tocar em **Voltar para a sala** (vale também para quem caiu do Wi-Fi ou fechou o app
+sem querer). Quem não estava na partida quando ela começou não entra no meio. Quem criou a sala
+pode sair que ela não cai. Quem começa a partida é sorteado, pulando quem já começou. Detalhes em [docs/ANDROID.md](docs/ANDROID.md#5-jogar-em-rede-mesmo-wi-fi).
 
 Para testar no PC sem aparelhos: abra `http://localhost:5173/?lan=dev` em duas ou mais abas. Cada
 aba vira um "aparelho" e as salas aparecem entre elas.
@@ -202,18 +212,17 @@ ela não aparece.
 O jogo não tem voz: foi retirada porque, em rede, quem estava com a voz ligada ficava mais lento e
 a partida saía de sincronia. Tudo é mostrado com ícones, cores e números, com sons de efeito.
 
-## Área do adulto
+## Menu do adulto
 
-Na tela inicial, **segure o cadeado** do canto por **3 segundos** (um anel verde mostra o tempo;
-um toque rápido só mostra a dica). Durante a partida, segure a engrenagem do mesmo jeito. Lá dentro:
+A tela inicial tem só os cartões dos jogos e o "Jogar em rede": o cadeado da área do adulto e o
+botão **Continuar** saíram (pedido do usuário), e com eles a partida salva do tabuleiro.
 
-- **Ajustes:** sons (liga/desliga) e volume.
-- **Apagar dados:** a partida salva, o histórico, ou tudo.
+Durante a partida, **segure a engrenagem** do canto por **3 segundos** (um anel verde mostra o
+tempo; um toque rápido só mostra a dica): lá dá para ligar/desligar os sons e sair para o início.
+Sair de uma partida contra o computador acaba com ela; em rede, a vaga fica guardada.
 
-O botão **Histórico** saiu da tela inicial (pedido do usuário). As partidas continuam sendo
-registradas (jogo, placar, vencedor) e a tela `src/ui/screens/history.ts` continua no código.
-
-Na partida, o menu do adulto liga/desliga os sons e sai para o início. A partida fica salva ao sair.
+O botão **Histórico** também não está na tela inicial. As partidas continuam sendo registradas
+(jogo, placar, vencedor) e a tela `src/ui/screens/history.ts` continua no código.
 
 ## Personagens
 
@@ -275,6 +284,9 @@ No fim, o vencedor comemora sem parar em cima da torre de moedas.
 | Memória: figuras das cartas (quais e como são desenhadas) | `src/games/memoria/ui/cards.ts` |
 | Memória: tela da partida | `src/games/memoria/ui/screen.ts` |
 | Quem começa a partida (sorteio sem repetir) | `src/engine/starter.ts` |
+| Sala de espera (lugares, botões de regra, confirmar e contagem 3, 2, 1) | `src/ui/screens/lobby.ts` |
+| Perguntas de regra da sala de espera | `src/ui/screens/rule-edit.ts`, `src/ui/screens/options.ts` |
+| Confirmação de todos e contagem (lado do anfitrião) | `src/net/host.ts` (`askStart`), `src/net/protocol.ts` (`COUNTDOWN_MS`) |
 | Pódio e menu do adulto dos jogos novos | `src/games/ui/shared.ts` |
 | Arrumação "tipo dado" de 1 a 9 desenhos | `src/games/pips.ts` |
 | Casas do tabuleiro (nome falado, preço, ordem) | `src/data/board.ts` |

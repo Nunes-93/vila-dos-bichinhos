@@ -6,8 +6,11 @@ import type { Action, GameConfig, GameEvent, GameState } from '../engine/types';
 import type { Difficulty, GameId } from '../games/ids';
 import type { MiniEvent, MiniMove, MiniView } from '../games/registry';
 
-/** 2: a sala escolhe o jogo da coleção (aparelhos com o app antigo recebem 'version'). */
-export const NET_VERSION = 2;
+/** 3: todos confirmam antes de começar (aparelhos com o app antigo recebem 'version'). */
+export const NET_VERSION = 3;
+
+/** Contagem "3, 2, 1" depois que todos confirmam. */
+export const COUNTDOWN_MS = 3200;
 export const SERVICE_TYPE = '_vilamoedinhas._tcp';
 export const DEFAULT_PORT = 47621;
 export const MAX_SEATS = 4;
@@ -90,6 +93,8 @@ export type ClientMsg =
   /** Quem manda na sala de espera (líder) pode mudar o fim da partida e começar. */
   | { t: 'config'; config: LobbyConfig }
   | { t: 'start' }
+  /** Resposta ao pedido de começar: vamos (true) ou agora não (false). */
+  | { t: 'ready'; ok: boolean }
   /** Sair de verdade: perde tudo; a sala e a partida continuam para os outros. */
   | { t: 'leave' }
   /** Ligação encerrada sem sair (ex.: app em segundo plano). */
@@ -105,6 +110,12 @@ export type RejectReason = 'password' | 'full' | 'started' | 'version';
 
 export type HostMsg =
   | { t: 'welcome'; playerId: string; room: RoomInfo }
+  /** Alguém pediu para começar: cada aparelho confirma. `waiting`: quem ainda não respondeu. */
+  | { t: 'ready'; by: string; waiting: string[] }
+  /** Agora não: quem cancelou (ou null, quando a sala mudou e o pedido caiu). */
+  | { t: 'readyOff'; by: string | null }
+  /** Todos confirmaram: a contagem começou em todos os aparelhos. */
+  | { t: 'countdown'; ms: number }
   | { t: 'reject'; reason: RejectReason }
   | { t: 'lobby'; room: RoomInfo; seats: SeatInfo[]; config: LobbyConfig; leaderId: string | null }
   | { t: 'start'; state: GameState; seq: number }

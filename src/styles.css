@@ -996,6 +996,28 @@ body.resting :is(.c1, .c2, .parade-item, svg.character .ch-eyes, .panel.current 
 .rule-chip.editable { border-color: #4d96ff; box-shadow: 0 .6rem 0 rgba(74,52,40,.2); }
 .rule-chip.editable:active { transform: translateY(.4rem); box-shadow: 0 .2rem 0 rgba(74,52,40,.2); }
 
+/* começar a partida: todos confirmam, depois a contagem 3, 2, 1 */
+.ask-overlay { z-index: 70; }
+.ask-modal { max-width: 95vw; gap: 2.4rem; }
+.wait-row { display: flex; gap: 3rem; flex-wrap: wrap; justify-content: center; }
+.wait-who { display: flex; flex-direction: column; align-items: center; gap: .8rem; }
+.wait-avatar { width: 16rem; height: 17rem; }
+.wait-name { font-size: 3rem; font-weight: 800; }
+.ask-modal .watch-dots { border-width: .4rem; }
+
+.count-overlay { z-index: 75; }
+.count-modal { gap: 2rem; }
+.count-modal .dance-row { gap: 3rem; }
+.count-modal .dancer { width: 18rem; height: 20rem; }
+.count-num { font-size: 16rem; font-weight: 800; line-height: 1; color: #fff; -webkit-text-stroke: .9rem var(--ink); paint-order: stroke fill; }
+.count-num.pop { animation: count-pop .5s cubic-bezier(.3,1.6,.5,1); }
+@keyframes count-pop { from { transform: scale(.3); opacity: .2; } }
+
+/* avisinho que some sozinho ("fulano cancelou") */
+.toast { z-index: 80; background: none; align-items: flex-start; pointer-events: none; }
+.toast-modal { margin-top: 8rem; padding: 2.4rem 4rem; font-size: 3.6rem; font-weight: 800; text-align: center; max-width: 80rem; }
+.toast.out { animation: fade-out .4s ease forwards; }
+
 /* janelinha de uma regra (tocou no botão da sala de espera) */
 .rule-modal { gap: 3rem; max-width: 95vw; }
 .rule-modal h2 { margin: 0; font-size: 5.4rem; text-align: center; }

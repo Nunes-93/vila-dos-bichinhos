@@ -2,7 +2,7 @@
 // (sem repetir cor — quem confere é o anfitrião). O anfitrião escolhe como o jogo acaba e começa.
 
 import { characterById } from '../../data/characters';
-import { clock, coin, crown, dieFace, flag, home, lap, lock, noCoins, play, wifi } from '../../art/icons';
+import { check, clock, coin, cross, crown, dieFace, flag, home, lap, lock, noCoins, play, wifi } from '../../art/icons';
 import { sfx } from '../../audio/sound';
 import type { RoomClient } from '../../net/client';
 import type { HostHub } from '../../net/host';
@@ -176,14 +176,129 @@ export function lobbyScreen(o: LobbyOptions): { el: HTMLElement; destroy: () => 
     hostNote.classList.toggle('hidden', playing || !hub);
   }
 
+  // ---------- começar: todos confirmam, depois 3, 2, 1 ----------
+
+  const nameOf = (id: string) => {
+    const s = client.seats.find((x) => x.id === id);
+    return s ? s.name || characterById(s.characterId).name : 'Alguém';
+  };
+  const avatarOf = (id: string) => {
+    const s = client.seats.find((x) => x.id === id);
+    return h('div', { class: 'wait-avatar', html: s ? svg(look(s).art, 'character') : '' });
+  };
+  let ask: HTMLElement | null = null;
+  let counting = false;
+  const timers: number[] = [];
+  const later = (fn: () => void, ms: number) => timers.push(window.setTimeout(fn, ms));
+  const closeAsk = () => {
+    ask?.remove();
+    ask = null;
+  };
+
+  /** Pedido de começar: quem ainda não respondeu vê "pode começar?"; os outros, quem falta. */
+  function showAsk(by: string, waiting: string[]): void {
+    if (counting) return;
+    closeAsk();
+    const decided = by === client.myId || !waiting.includes(client.myId ?? '');
+    const no = button(svg(cross), () => {
+      sfx.tap();
+      client.ready(false);
+    }, 'icon-btn no-btn', 'Agora não');
+    const modal = decided
+      ? h(
+          'div',
+          { class: 'modal ask-modal' },
+          h('div', { class: 'gate-text big' }, waiting.length ? 'Esperando os amigos…' : 'Vamos começar!'),
+          h('div', { class: 'wait-row' }, ...waiting.map((id) => h('div', { class: 'wait-who' }, avatarOf(id), h('div', { class: 'wait-name' }, nameOf(id)), h('div', { class: 'watch-dots' }, h('i', {}), h('i', {}), h('i', {}))))),
+          h('div', { class: 'choice-row' }, no),
+          h('div', { class: 'caption' }, 'Dá para cancelar enquanto todos não confirmam.'),
+        )
+      : h(
+          'div',
+          { class: 'modal ask-modal' },
+          h('div', { class: 'gate-text big' }, `${nameOf(by)} quer começar a partida!`),
+          h('div', { class: 'wait-row' }, h('div', { class: 'wait-who' }, avatarOf(by))),
+          h(
+            'div',
+            { class: 'choice-row' },
+            no,
+            button(svg(check), () => {
+              sfx.tap();
+              client.ready(true);
+            }, 'icon-btn ok-btn', 'Vamos!'),
+          ),
+          h('div', { class: 'caption' }, 'Ainda escolhendo o bichinho? Toque no X: ninguém começa.'),
+        );
+    ask = h('div', { class: 'overlay ask-overlay' }, modal);
+    root.append(ask);
+    sfx.bell();
+  }
+
+  /** Avisinho que aparece e some sozinho ("fulano cancelou"). */
+  function toast(text: string): void {
+    const el = h('div', { class: 'overlay toast' }, h('div', { class: 'modal toast-modal' }, text));
+    root.append(el);
+    later(() => {
+      el.classList.add('out');
+      later(() => el.remove(), 400);
+    }, 2600);
+  }
+
+  /** 3, 2, 1 com os bichinhos de todo mundo dançando. */
+  function showCountdown(ms: number): void {
+    closeAsk();
+    counting = true;
+    const dancers = client.seats.filter((s) => s.connected).map((s, i) => {
+      const el = h('div', { class: 'dancer', html: svg(look(s).art, 'character') });
+      el.style.animationDelay = `${i * 0.12}s`;
+      return el;
+    });
+    const num = h('div', { class: 'count-num' }, '3');
+    const ov = h(
+      'div',
+      { class: 'overlay count-overlay' },
+      h(
+        'div',
+        { class: 'modal count-modal' },
+        h('div', { class: 'gate-text big' }, 'A partida vai começar!'),
+        h('div', { class: 'dance-row' }, ...dancers),
+        num,
+        h('div', { class: 'caption' }, 'Aguarde…'),
+      ),
+    );
+    root.append(ov);
+    sfx.dance();
+    const steps = ['2', '1', 'Vamos lá!'];
+    const show = (text: string) => {
+      num.textContent = text;
+      num.classList.remove('pop');
+      void num.offsetWidth;
+      num.classList.add('pop');
+      sfx.pop();
+    };
+    const gap = Math.max(600, Math.floor(ms / 4));
+    steps.forEach((text, i) => later(() => show(text), gap * (i + 1)));
+  }
+
   const hostNote = h('div', { class: 'watch-note hidden' }, 'Você saiu da sala, mas este aparelho continua cuidando dela. Não feche o app.');
-  const offs = [client.on('lobby', render), client.on('welcome', render)];
+  const offs = [
+    client.on('lobby', render),
+    client.on('welcome', render),
+    client.on('ready', ({ by, waiting }) => showAsk(by, waiting)),
+    client.on('readyOff', ({ by }) => {
+      closeAsk();
+      counting = false;
+      toast(by ? `${nameOf(by)} cancelou. Agora não.` : 'A partida não vai começar agora.');
+    }),
+    client.on('countdown', ({ ms }) => showCountdown(ms)),
+  ];
   render();
   root.append(h('div', { class: 'wizard-head' }, title, h('div', { class: 'hint' }, 'Cada um escolhe o bichinho e a cor no próprio aparelho. Cores não se repetem.')), hostNote, seatsEl, configEl, footer);
   return {
     el: root,
     destroy: () => {
       for (const off of offs) off();
+      for (const t of timers) clearTimeout(t);
     },
   };
 }

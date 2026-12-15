@@ -37,7 +37,7 @@ function memLink(hub: HostHub, clientId: string): ClientLink {
 // Quem começa é sorteado entre quem ainda não começou: nos testes, dizer que p2/p3/p4 já
 // começaram deixa sempre p1 (o anfitrião) começando, sem mexer no sorteio do computador.
 function room(password?: string, botDelayMs = 5) {
-  const hub = new HostHub({ room: { name: 'Sala do Yan', locked: !!password }, password, config, rules, botDelayMs, seed: 11, starters: ['p2', 'p3', 'p4'] });
+  const hub = new HostHub({ room: { name: 'Sala do Yan', locked: !!password }, password, config, rules, botDelayMs, seed: 11, starters: ['p2', 'p3', 'p4'], countdownMs: 0 });
   const host = new RoomClient(hub.localLink());
   host.hello('dev-host', { name: 'Yan', characterId: 'passarinho', colorId: 'vermelho' });
   return { hub, host };
@@ -254,6 +254,8 @@ describe('sala em rede', () => {
     expect(b.isLeader).toBe(false);
     a.startGame();
     await flush();
+    b.ready(true); // todos confirmam antes de começar
+    await flush();
     expect(a.state?.players.map((p) => p.name)).toEqual(['Ísis', 'Nunes']);
     expect(host.state).not.toBeNull(); // o aparelho do anfitrião continua assistindo
   });
@@ -314,6 +316,97 @@ describe('sala em rede: configuração', () => {
     hub.host.start();
     await flush();
     expect(host.state?.config.rentExtra).toBe(7);
+  });
+});
+
+describe('começar a partida: todos confirmam', () => {
+  /** Sala com a contagem curtinha, para o teste não esperar 3 segundos. */
+  function ready(botDelayMs = 5) {
+    const hub = new HostHub({ room: { name: 'Sala do Yan', locked: false }, config, rules, botDelayMs, seed: 11, starters: ['p2', 'p3', 'p4'], countdownMs: 150 });
+    const host = new RoomClient(hub.localLink());
+    host.hello('dev-host', { name: 'Yan', characterId: 'passarinho', colorId: 'vermelho' });
+    return { hub, host };
+  }
+
+  it('o pedido chega para todos e a partida só começa quando todos dizem que sim', async () => {
+    const { hub, host } = ready();
+    const a = join(hub, 'c1', 'Ísis', 'coelho', 'branco');
+    const b = join(hub, 'c2', 'Nunes', 'raposa', 'laranja');
+    await flush();
+    const asks: { by: string; waiting: string[] }[] = [];
+    const counts: number[] = [];
+    for (const c of [host, a, b]) c.on('ready', (r) => asks.push(r));
+    a.on('countdown', ({ ms }) => counts.push(ms));
+    host.startGame();
+    await flush();
+    expect(asks[0]).toEqual({ by: 'p1', waiting: ['p2', 'p3'] });
+    expect(asks.length).toBe(3); // o pedido vai para os três aparelhos
+    expect(host.state).toBeNull(); // ninguém começou ainda
+    a.ready(true);
+    await flush();
+    expect(asks.at(-1)?.waiting).toEqual(['p3']);
+    expect(host.state).toBeNull();
+    b.ready(true);
+    await flush();
+    expect(counts).toEqual([150]); // todos confirmaram: 3, 2, 1...
+    expect(host.state).toBeNull();
+    await new Promise((r) => setTimeout(r, 250));
+    await flush();
+    expect(host.state).not.toBeNull();
+    expect(b.state?.players.map((p) => p.name)).toEqual(['Yan', 'Ísis', 'Nunes']);
+  });
+
+  it('quem cancela avisa todo mundo e a partida não começa', async () => {
+    const { hub, host } = ready();
+    const a = join(hub, 'c1', 'Ísis', 'coelho', 'branco');
+    await flush();
+    const off: (string | null)[] = [];
+    for (const c of [host, a]) c.on('readyOff', ({ by }) => off.push(by));
+    host.startGame();
+    await flush();
+    a.ready(false);
+    await flush(10);
+    expect(off).toEqual(['p2', 'p2']); // os dois aparelhos recebem o aviso
+    expect(host.state).toBeNull();
+    // Dá para pedir de novo depois.
+    host.startGame();
+    await flush();
+    a.ready(true);
+    await new Promise((r) => setTimeout(r, 250));
+    await flush();
+    expect(host.state).not.toBeNull();
+  });
+
+  it('quem sai enquanto todos confirmam não trava a partida', async () => {
+    const { hub, host } = ready();
+    const a = join(hub, 'c1', 'Ísis', 'coelho', 'branco');
+    const b = join(hub, 'c2', 'Nunes', 'raposa', 'laranja');
+    await flush();
+    host.startGame();
+    await flush();
+    a.ready(true);
+    await flush();
+    b.leave(); // fechou o app em vez de responder
+    await new Promise((r) => setTimeout(r, 250));
+    await flush();
+    expect(host.state?.players.map((p) => p.name)).toEqual(['Yan', 'Ísis']);
+  });
+
+  it('chegou gente nova: o pedido cai (ela também escolhe o bichinho)', async () => {
+    const { hub, host } = ready();
+    const a = join(hub, 'c1', 'Ísis', 'coelho', 'branco');
+    await flush();
+    const off: (string | null)[] = [];
+    host.on('readyOff', ({ by }) => off.push(by));
+    host.startGame();
+    await flush();
+    join(hub, 'c3', 'Bia', 'gato', 'cinza');
+    await flush();
+    a.ready(true);
+    await new Promise((r) => setTimeout(r, 250));
+    await flush();
+    expect(off).toEqual([null]);
+    expect(host.state).toBeNull();
   });
 });
 

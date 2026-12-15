@@ -18,6 +18,7 @@ import { CHARACTERS } from '../data/characters';
 import { MINI_GAMES, type AnyMiniGame, type MiniEvent, type MiniMove } from '../games/registry';
 import { allowedColors } from '../art/palette';
 import {
+  COUNTDOWN_MS,
   MAX_RENT_EXTRA,
   MAX_SEATS,
   NET_VERSION,
@@ -36,7 +37,6 @@ interface Seat extends SeatInfo {
   deviceId: string;
   /** Aparelho ligado agora (null: caiu, saiu, ou é bichinho do computador). */
   clientId: string | null;
-  /** Saiu da partida de verdade (não volta). */
 }
 
 export interface HostOptions {
@@ -52,6 +52,8 @@ export interface HostOptions {
   seed?: number;
   /** Quem já começou partidas antes desta sala (sozinho: o app lembra entre uma partida e outra). */
   starters?: string[];
+  /** Contagem "3, 2, 1" depois que todos confirmam (ms). */
+  countdownMs?: number;
   /** Relógio (ms). Testes trocam por um relógio falso. */
   now?: () => number;
 }
@@ -72,6 +74,8 @@ export class RoomHost {
   /** Quem assiste sem jogar (o aparelho do anfitrião depois de sair da partida). */
   private watchers = new Set<string>();
   private clock: ReturnType<typeof setTimeout> | null = null;
+  /** Pedido de começar esperando a confirmação de todos (e, depois, a contagem). */
+  private asking: { by: string; waiting: Set<string>; timer: ReturnType<typeof setTimeout> | null } | null = null;
   private handover: { seatId: string; resolve: (ok: boolean) => void; timer: ReturnType<typeof setTimeout> } | null = null;
   /** Jogo novo em andamento (o tabuleiro usa `state`). */
   mini: AnyMiniGame | null = null;
@@ -202,8 +206,10 @@ export class RoomHost {
         if (this.isLeader(clientId)) this.setConfig(msg.config);
         return;
       case 'start':
-        if (this.isLeader(clientId)) this.start();
+        if (this.isLeader(clientId)) this.askStart(clientId);
         return;
+      case 'ready':
+        return this.answerReady(clientId, msg.ok);
       case 'leave':
         return this.leave(clientId);
       case 'bye':
@@ -240,6 +246,7 @@ export class RoomHost {
     if (seat.isHost) this.watchers.add(clientId);
     if (!this.started) {
       this.seats = this.seats.filter((s) => s !== seat);
+      this.asksSeatGone(seat.id);
       this.broadcastLobby();
       return;
     }
@@ -256,6 +263,7 @@ export class RoomHost {
       seat.clientId = null;
       seat.connected = false;
       this.seats = this.seats.filter((s) => s !== seat);
+      this.asksSeatGone(seat.id);
       this.broadcastLobby();
       return;
     }
@@ -313,6 +321,64 @@ export class RoomHost {
     return index;
   }
 
+  /**
+   * O primeiro da lista tocou em "Começar": ninguém começa antes de todos confirmarem (pode ter
+   * gente ainda escolhendo o bichinho). Quando todos dizem que sim, vem a contagem 3, 2, 1.
+   */
+  askStart(clientId: string): void {
+    const seat = this.seats.find((s) => s.clientId === clientId);
+    if (!seat || this.asking || this.closed || !this.canStart()) return;
+    const others = this.seats.filter((s) => s.connected && s.clientId && s.id !== seat.id).map((s) => s.id);
+    this.asking = { by: seat.id, waiting: new Set(others), timer: null };
+    this.sendAsk();
+    if (!others.length) this.beginCountdown();
+  }
+
+  private sendAsk(): void {
+    const a = this.asking;
+    if (!a) return;
+    for (const id of this.targets()) this.send(id, { t: 'ready', by: a.by, waiting: [...a.waiting] });
+  }
+
+  private answerReady(clientId: string, ok: boolean): void {
+    const seat = this.seats.find((s) => s.clientId === clientId);
+    if (!seat || !this.asking || this.asking.timer) return; // depois da contagem não dá mais
+    if (!ok) return this.cancelStart(seat.id);
+    this.asking.waiting.delete(seat.id);
+    if (this.asking.waiting.size) return this.sendAsk();
+    this.beginCountdown();
+  }
+
+  /** Agora não: todos os aparelhos fecham a pergunta e recebem o aviso de quem cancelou. */
+  cancelStart(by: string | null): void {
+    const a = this.asking;
+    if (!a) return;
+    if (a.timer) clearTimeout(a.timer);
+    this.asking = null;
+    for (const id of this.targets()) this.send(id, { t: 'readyOff', by });
+  }
+
+  private beginCountdown(): void {
+    const a = this.asking;
+    if (!a) return;
+    const ms = this.opts.countdownMs ?? COUNTDOWN_MS;
+    for (const id of this.targets()) this.send(id, { t: 'countdown', ms });
+    a.timer = setTimeout(() => {
+      this.asking = null;
+      this.start();
+    }, ms);
+  }
+
+  /** Alguém entrou, saiu ou caiu enquanto esperava: ajusta (ou desfaz) o pedido de começar. */
+  private asksSeatGone(seatId: string): void {
+    const a = this.asking;
+    if (!a || a.timer) return;
+    if (a.by === seatId) return this.cancelStart(null);
+    if (!a.waiting.delete(seatId)) return;
+    if (a.waiting.size) return this.sendAsk();
+    this.beginCountdown();
+  }
+
   start(): boolean {
     if (!this.canStart()) return false;
     const game = this.config.game ?? 'vila';
@@ -335,6 +401,8 @@ export class RoomHost {
   close(): void {
     if (this.closed) return;
     this.closed = true;
+    if (this.asking?.timer) clearTimeout(this.asking.timer);
+    this.asking = null;
     if (this.botTimer) clearTimeout(this.botTimer);
     if (this.clock) clearTimeout(this.clock);
     this.stopMiniTimers();
@@ -433,6 +501,8 @@ export class RoomHost {
     };
     this.assignLook(seat, msg);
     this.seats.push(seat);
+    // Chegou gente nova no meio do pedido de começar: desfaz (ela também precisa escolher).
+    this.cancelStart(null);
     this.send(clientId, { t: 'welcome', playerId: seat.id, room: this.room });
     this.broadcastLobby();
   }
