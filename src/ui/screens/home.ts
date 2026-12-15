@@ -127,8 +127,17 @@ async function baixarAgora(screen: HTMLElement, info: UpdateInfo): Promise<void>
       'div',
       { class: 'modal confirm-modal' },
       h('div', { class: 'gate-text big' }, 'O Android precisa da sua permissão'),
-      h('div', { class: 'caption' }, 'Ligue "permitir instalar apps deste aplicativo" na tela que abriu, volte para o jogo e toque no botão verde de novo.'),
-      h('div', { class: 'choice-row' }, button(svg(check), () => aviso.remove(), 'icon-btn ok-btn', 'Entendi')),
+      h('div', { class: 'caption' }, 'Ligue "permitir instalar apps deste aplicativo" na tela que abriu, volte para o jogo e toque no ✓ aqui.'),
+      h(
+        'div',
+        { class: 'choice-row' },
+        button(svg(cross), () => aviso.remove(), 'icon-btn no-btn', 'Agora não'),
+        // O aviso cobre a tela toda, então o botão verde fica atrás: quem tenta de novo é este ✓.
+        button(svg(check), () => {
+          aviso.remove();
+          void baixarAgora(screen, info);
+        }, 'icon-btn ok-btn', 'Já liguei, baixar agora'),
+      ),
     ),
   );
   screen.append(aviso);

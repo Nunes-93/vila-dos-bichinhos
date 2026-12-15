@@ -51,6 +51,8 @@ interface NetSession {
   password?: string;
   hello?: () => void;
   reconnecting?: boolean;
+  /** Saiu da partida e está na tela inicial, mas a sala continua (a vaga é do computador). */
+  away?: boolean;
 }
 
 export class App {
@@ -127,10 +129,15 @@ export class App {
   }
 
   async showHome(): Promise<void> {
+    // Dois jeitos de voltar: a sala está de pé AQUI (saí da partida pela engrenagem) ou é a
+    // última sala em que este aparelho entrou (aí reconecta).
+    const aqui = this.net?.away ? this.net : null;
     const lastRoom = this.net ? null : await loadJSON<LastRoom | null>('lastRoom', null);
     this.mount(
       homeScreen({
-        netRoom: lastRoom
+        netRoom: aqui
+          ? { name: aqui.hub?.host.room.name ?? 'sua sala', onBack: () => this.backToRoom(aqui) }
+          : lastRoom
           ? {
               name: lastRoom.name,
               onBack: () => void this.enterRoom(getLan(), { join: { ...lastRoom, locked: false, password: '' } }),
@@ -249,8 +256,10 @@ export class App {
     });
     session.hello = () => client.hello(deviceId, profile, choice.join?.password, lan.canHost);
     if (choice.join) session.target = { ...target!, host: choice.join.host };
-    session.hello();
+    // A sala de espera entra ANTES do "oi": quem está voltando para uma partida que já rola
+    // recebe a resposta na hora, e a tela da partida tem que ficar por cima — não embaixo.
     this.showLobby(session);
+    session.hello();
   }
 
   private showLobby(session: NetSession): void {
@@ -281,8 +290,7 @@ export class App {
         settings: () => this.settings,
         updateSettings: (p) => this.updateSettings(p),
         exit: () => this.leaveNet(),
-        netLeave: () => this.leaveNet(),
-        closeRoom: () => this.closeRoom(),
+        netLeave: () => this.exitToHome(),
         isHost: () => !!session.hub,
         gameOver: (s) => void this.finishNet(s),
       },
@@ -322,27 +330,45 @@ export class App {
    * sala fecha a sala ao sair (a sala vive neste aparelho, então não dá para sair e deixá-la de pé).
    */
   private exitToHome(): void {
-    if (this.net?.hub) return this.closeRoom();
+    const s = this.net;
+    const over = s?.client.state?.phase.kind === 'over' || s?.client.mini?.phase.kind === 'over';
+    const emPartida = !!s?.client.state || !!s?.client.mini;
+    // Sem partida rolando (sala de espera ou pódio) não há vaga para guardar: quem cuida da
+    // sala fecha a sala, os outros só saem.
+    if (s?.hub && (!emPartida || over)) return this.closeRoom();
+    if (s?.hub) {
+      // A sala vive neste aparelho: ele continua servindo os amigos com o jogo na tela inicial,
+      // e o computador joga a vaga daqui até a pessoa voltar.
+      s.away = true;
+      s.client.forfeit();
+      this.endShown = null;
+      void this.showHome();
+      return;
+    }
     this.leaveNet();
   }
 
-  private leaveNet(goHome = true): void {
+  /** Voltou para a partida que estava rolando: a vaga sai do computador e volta para cá. */
+  private backToRoom(s: NetSession): void {
+    if (this.net !== s) return void this.showHome();
+    s.away = false;
+    s.hello?.();
+    const over = s.client.state?.phase.kind === 'over' || s.client.mini?.phase.kind === 'over';
+    if (over || (!s.client.state && !s.client.mini)) return this.showLobby(s);
+    if (s.client.mini) return this.playMiniNet(s);
+    if (s.client.state) this.playNetGame(s, s.client.state, false);
+  }
+
+  private leaveNet(): void {
     const s = this.net;
+    // A sala vive no aparelho de quem a criou: ele não "sai" dela, fecha. Quem quer só dar uma
+    // saída da partida usa a engrenagem, que passa pelo exitToHome e deixa a sala de pé.
+    if (s?.hub) return this.closeRoom();
     const over = s?.client.state?.phase.kind === 'over' || s?.client.mini?.phase.kind === 'over';
     // Saiu de uma partida que está rolando: a vaga fica guardada, então o aparelho lembra a sala
     // e a tela inicial mostra "Voltar para a sala".
     const canReturn = !!s && !!s.target && !over && (!!s.client.state || !!s.client.mini);
     if (!canReturn) void removeKey('lastRoom');
-    // Quem cuida da sala continua servindo SÓ enquanto há partida rolando: aí faz sentido ele
-    // sair do jogo e deixar a sala de pé para os amigos. Na sala de espera ou no pódio não há
-    // nada para segurar, e ficar na sala fazia o botão "Sair" parecer que não funcionava.
-    const emPartida = !!s?.client.state || !!s?.client.mini;
-    if (s?.hub && (over || !emPartida)) return this.closeRoom();
-    if (s?.hub && goHome) {
-      s.client.forfeit();
-      if (!s.client.state) this.showLobby(s); // sala de espera: mostra "entrar de novo / fechar"
-      return;
-    }
     this.net = null;
     if (s) {
       s.client.forfeit();
@@ -537,11 +563,16 @@ export class App {
 
   /** Em rede: a partida de um jogo novo começou (ou este aparelho voltou para ela). */
   private playMiniNet(session: NetSession): void {
-    const game = session.client.config?.game ?? 'vila';
+    // A tela que chegou já diz qual jogo é; a configuração da sala pode nem ter chegado ainda
+    // em quem está voltando para uma partida que começou sem ele na tela.
+    const game = session.client.mini?.game ?? session.client.config?.game ?? 'vila';
     this.showMini(game, {
       client: session.client,
       onExit: () => this.exitToHome(),
-      exitNote: () => (session.hub ? 'A casinha fecha a sala e volta para a tela inicial.' : 'A casinha sai da sala e volta para a tela inicial.'),
+      exitNote: () =>
+        session.hub
+          ? 'O computador joga por você e a sala continua neste aparelho. É só não fechar o jogo.'
+          : 'O computador joga por você, e você pode voltar quando quiser.',
       onOver: (view) => {
         const again = session.client.isLeader || !!session.hub ? () => session.client.rematch() : null;
         // Marcar DEPOIS de montar o pódio: finishMini é assíncrono e o mount() zera o endShown.

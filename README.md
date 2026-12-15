@@ -26,6 +26,11 @@ Na **Memória da Vila** não há número nenhum: a mesma escolha vira o tamanho 
 **12, 18 ou 24 cartas**. Na **Cozinha da Vila** a mesma escolha vira o tamanho do pedido —
 **2, 3 ou 4 coisas** (e um balcão com 4, 6 ou 10 coisas, com o freguês mais ou menos apressado).
 
+Em qualquer jogo em rede, quem sai no meio da partida deixa a vaga com o computador e volta
+quando quiser pelo botão **"Voltar para a sala"** da tela inicial — inclusive quem criou a sala,
+que continua servindo os amigos com o jogo aberto na tela inicial (só não pode fechar o app).
+A sala só acaba mesmo em **"Fechar a sala"**, na sala de espera.
+
 Nos jogos novos, "sozinho" é uma sala só neste aparelho: a criança e 1 a 3 bichinhos do computador
 (selo de robô). O computador joga com 1 a 2 s de atraso e erra de propósito cerca de 10% das provas de
 atenção (no Bicho Baralho, esquece a campainha), para não ser imbatível. Em rede, quem cai é jogado pelo computador até voltar.

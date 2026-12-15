@@ -464,7 +464,9 @@ export class RoomHost {
       if (msg.canHost !== undefined) back.canHost = msg.canHost;
       back.clientId = clientId;
       back.connected = true;
+      this.watchers.delete(clientId); // tem vaga de novo: não é mais só quem assiste
       this.send(clientId, { t: 'welcome', playerId: back.id, room: this.room });
+      this.send(clientId, this.lobby()); // quem volta recebe de novo a sala e as regras
       if (this.mini) {
         this.clearBot(back.id);
         this.miniState = this.mini.setBot(this.miniState, back.id, false);

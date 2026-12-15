@@ -30,8 +30,6 @@ export interface GameHooks {
   exit: () => void;
   /** Rede: sair da partida (a vaga fica guardada; o computador joga até ele voltar). */
   netLeave?: () => void;
-  /** Rede, só no aparelho que criou a sala: fecha a sala para todos. */
-  closeRoom?: () => void;
   /** Rede: este aparelho cuida da sala agora? (muda se a sala passar para outro aparelho) */
   isHost?: () => boolean;
   gameOver: (state: GameState) => void;
@@ -621,7 +619,11 @@ export class GameScreen {
     sfx.tap();
     const layer = this.el.querySelector('.overlay-layer') as HTMLElement;
     const souDono = !!this.net && !!this.hooks.isHost?.();
-    const nota = !this.net ? 'A casinha volta para a tela inicial e a partida acaba.' : souDono ? 'A casinha fecha a sala e volta para a tela inicial.' : 'A casinha sai da sala e volta para a tela inicial.';
+    const nota = !this.net
+      ? 'A casinha volta para a tela inicial e a partida acaba.'
+      : souDono
+        ? 'O computador joga por você e a sala continua neste aparelho. É só não fechar o jogo.'
+        : 'O computador joga por você, e você pode voltar quando quiser.';
     const exitBtn = button(svg(home), () => {
       sfx.tap();
       const ask = h(
@@ -639,9 +641,9 @@ export class GameScreen {
             button(svg(check), () => {
               ask.remove();
               ov.remove();
-              if (!this.net) return this.hooks.exit();
-              if (souDono) this.hooks.closeRoom?.();
-              else this.hooks.netLeave?.();
+              // Em rede, quem decide é o app: a vaga fica com o computador e a sala continua.
+              if (this.net) this.hooks.netLeave?.();
+              else this.hooks.exit();
             }, 'icon-btn ok-btn', 'Sim'),
           ),
         ),
