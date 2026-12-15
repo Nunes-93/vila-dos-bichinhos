@@ -20,6 +20,8 @@ const eyeIcon = `<ellipse cx="50" cy="50" rx="40" ry="28" fill="#fff" stroke="#4
 const skipIcon = `<circle cx="50" cy="50" r="38" fill="#fff" stroke="#F25C54" stroke-width="10"/><line x1="24" y1="76" x2="76" y2="24" stroke="#F25C54" stroke-width="10" stroke-linecap="round"/>`;
 /** Seta do sentido da vez (gira ao inverter). */
 const turnArrow = `<path d="M20 50 A30 30 0 1 1 50 80" fill="none" stroke="#4A3428" stroke-width="9" stroke-linecap="round"/><path d="M36 70 L52 86 L56 66Z" fill="#4A3428"/>`;
+/** Seta gorda amarela que aponta para quem é da vez agora (aponta para cima; o CSS vira ao contrário na minha). */
+const turnPointer = `<path d="M50 4 L92 48 H68 V96 H32 V48 H8 Z" fill="#FFD23F" stroke="#4A3428" stroke-width="7" stroke-linejoin="round"/>`;
 
 export class BaralhoScreen {
   readonly el: HTMLElement;
@@ -183,6 +185,9 @@ export class BaralhoScreen {
 
   private render(): void {
     if (this.destroyed) return;
+    // Na minha vez a tela inteira ganha uma moldura amarela: é o aviso mais forte de "agora é você".
+    const ph = this.v.phase.kind;
+    this.el.classList.toggle('my-turn', this.myTurn && (ph === 'play' || ph === 'drawn'));
     this.renderOthers();
     this.renderTable();
     this.renderMe();
@@ -215,6 +220,8 @@ export class BaralhoScreen {
               this.crowns(p),
             ),
             p.bot ? h('div', { class: 'bb-robot', html: svg(robotIcon) }) : null,
+            // De quem é a vez: seta amarela apontando para o bichinho, para todo mundo ver.
+            current ? h('div', { class: 'bb-turn-mark', html: svg(turnPointer) }) : null,
             ph.kind === 'bell' && current ? h('div', { class: 'bb-ringing', html: svg(bell) }) : null,
           );
           el.style.setProperty('--pc', lk.color);
@@ -255,7 +262,9 @@ export class BaralhoScreen {
     const lk = look(me);
     this.meBar.className = `bb-me${this.myTurn ? ' current' : ''}`;
     this.meBar.style.setProperty('--pc', lk.color);
-    this.meBar.replaceChildren(h('div', { class: 'bb-avatar', html: avatarHtml(me) }), this.crowns(me));
+    const partes: HTMLElement[] = [h('div', { class: 'bb-avatar', html: avatarHtml(me) }), this.crowns(me)];
+    if (this.myTurn) partes.unshift(h('div', { class: 'bb-turn-mark', html: svg(turnPointer) }));
+    this.meBar.replaceChildren(...partes);
   }
 
   private renderHand(): void {

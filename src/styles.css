@@ -1092,9 +1092,18 @@ body[data-screen="game"]:has(.bb-screen) { background: #64a94d; }
 .bb-others { position: absolute; top: 1.6rem; left: 50%; translate: -50% 0; display: flex; gap: 2.4rem; }
 .bb-player { position: relative; display: flex; align-items: center; gap: 1.2rem; padding: .8rem 2.4rem .8rem 1rem; border-radius: 3rem; background: #fff;
   border: .7rem solid var(--pc); box-shadow: 0 .8rem 0 rgba(74,52,40,.2); transition: transform .2s; }
-.bb-player.current { transform: scale(1.06); box-shadow: 0 0 0 .7rem var(--ink), 0 .8rem 0 .7rem rgba(74,52,40,.2); }
+/* De quem é a vez: o MESMO amarelo que o resto do jogo usa para dizer "é aqui". */
+.bb-player.current { transform: scale(1.1); box-shadow: 0 0 0 1rem #ffd23f, 0 0 0 1.5rem rgba(74,52,40,.25), 0 .8rem 0 1.5rem rgba(74,52,40,.2); }
+.bb-player.current .bb-avatar { animation: wiggle 1.4s ease-in-out infinite; }
+/* Quem não é da vez fica mais apagadinho, para a vez pular aos olhos. */
+.bb-player:not(.current):not(.out) { opacity: .62; }
 .bb-player.out { opacity: .4; filter: grayscale(.8); }
 .bb-player.thinking .bb-avatar { animation: tilt .7s ease-in-out infinite alternate; }
+/* A seta que aponta para quem é da vez: embaixo do painel de cima, em cima do meu painel. */
+.bb-turn-mark { position: absolute; left: 50%; bottom: -7.4rem; width: 6.4rem; height: 6.4rem; translate: -50% 0; pointer-events: none;
+  filter: drop-shadow(0 .4rem 0 rgba(74,52,40,.25)); animation: bb-point 1s ease-in-out infinite; }
+.bb-me .bb-turn-mark { bottom: auto; top: -7.4rem; rotate: 180deg; }
+@keyframes bb-point { 0%, 100% { translate: -50% 0; } 50% { translate: -50% -1.4rem; } }
 .bb-avatar { width: 9rem; height: 9.5rem; flex: none; }
 .bb-avatar.big { width: 18rem; height: 19rem; }
 .bb-player-info { display: flex; flex-direction: column; gap: .4rem; }
@@ -1130,7 +1139,8 @@ body[data-screen="game"]:has(.bb-screen) { background: #64a94d; }
 .bb-round-dot { width: 4.4rem; height: 4.4rem; opacity: .3; filter: grayscale(1); }
 .bb-round-dot.done { opacity: 1; filter: none; }
 .bb-round-dot.now { opacity: .8; filter: none; animation: pulse 1.4s ease-in-out infinite; }
-.bb-table .bb-rounds { position: absolute; left: 50%; top: -6rem; translate: -50% 0; }
+/* As coroas das rodadas saem do meio: ali agora passa a seta de quem é da vez. */
+.bb-table .bb-rounds { position: absolute; right: calc(100% + 3rem); top: 50%; translate: 0 -50%; flex-direction: column; }
 .flash { animation: bb-flash 1.2s ease; }
 @keyframes bb-flash { 20%, 60% { transform: scale(1.08); filter: drop-shadow(0 0 2rem #fff) drop-shadow(0 0 1rem #ffd23f); } 40%, 80% { transform: scale(1); } }
 
@@ -1138,7 +1148,7 @@ body[data-screen="game"]:has(.bb-screen) { background: #64a94d; }
 .bb-me { position: absolute; left: 3rem; bottom: 3rem; display: flex; flex-direction: column; align-items: center; gap: .8rem; padding: 1.2rem 2rem; border-radius: 3.6rem;
   background: #fff; border: .7rem solid var(--pc); box-shadow: 0 .8rem 0 rgba(74,52,40,.2); }
 .bb-me .bb-avatar { width: 12rem; height: 12.6rem; }
-.bb-me.current { box-shadow: 0 0 0 .8rem #ffd23f, 0 .8rem 0 .8rem rgba(74,52,40,.2); }
+.bb-me.current { box-shadow: 0 0 0 .8rem #ffd23f, 0 0 0 1.3rem rgba(74,52,40,.25), 0 .8rem 0 1.3rem rgba(74,52,40,.2); }
 .bb-me.current .bb-avatar { animation: wiggle 1.4s ease-in-out infinite; }
 .bb-me.watching { border-color: #ddcdb9; }
 .bb-watch { width: 10rem; height: 10rem; }
@@ -1158,6 +1168,11 @@ body[data-screen="game"]:has(.bb-screen) { background: #64a94d; }
 @keyframes lift { 40% { transform: translateY(-3rem); } }
 .bb-side { position: absolute; right: 6rem; bottom: 6rem; }
 .bb-pass { width: 15rem !important; height: 15rem !important; background: #fff; border-radius: 50%; animation: pulse 1.2s ease-in-out infinite; }
+
+/* Minha vez: moldura amarela em volta da tela inteira, sem mexer em nada de lugar. */
+.bb-screen.my-turn::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 15;
+  box-shadow: inset 0 0 0 1.2rem #ffd23f, inset 0 0 4rem rgba(255,210,63,.5); animation: bb-frame 1.6s ease-in-out infinite; }
+@keyframes bb-frame { 0%, 100% { opacity: .5; } 50% { opacity: 1; } }
 
 /* por cima: campainha, pergunta, cor, rodada */
 .bb-layer { position: absolute; inset: 0; pointer-events: none; z-index: 20; }
@@ -1189,7 +1204,8 @@ body[data-screen="game"]:has(.bb-screen) { background: #64a94d; }
 .bb-round { display: flex; flex-direction: column; align-items: center; gap: 2rem; padding: 3rem 6rem; }
 .bb-round-crown { width: 14rem; height: 12rem; animation: crown-in .5s ease; }
 .bb-round-winners { display: flex; gap: 3rem; }
-body.resting :is(.bb-pile.can-draw .bb-pile-stack, .bb-hand-card.bb-hint, .bb-hand-card.drawn, .bb-me.current .bb-avatar, .bb-player.thinking .bb-avatar, .bb-pass, .bb-q-eye, .bb-round-dot.now) { animation-play-state: paused; }
+body.resting .bb-screen.my-turn::after { animation-play-state: paused; }
+body.resting :is(.bb-pile.can-draw .bb-pile-stack, .bb-hand-card.bb-hint, .bb-hand-card.drawn, .bb-me.current .bb-avatar, .bb-player.current .bb-avatar, .bb-player.thinking .bb-avatar, .bb-turn-mark, .bb-pass, .bb-q-eye, .bb-round-dot.now) { animation-play-state: paused; }
 
 /* ===================================================================== pódio (jogos novos) */
 .podium-screen { justify-content: center; gap: 4rem; padding: 4rem 6rem 18rem; }

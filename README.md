@@ -45,6 +45,9 @@ carta de ação. Também há 4 coringas e 4 coringas +4. Em "Primeiros passos" o
 (76 cartas). As cartas que servem sobem da mão e ganham um anel amarelo — o mesmo do monte
 quando é a vez de comprar —, menos em "Olho vivo".
 
+- **De quem é a vez** aparece em todos os aparelhos: o painel do bichinho da vez cresce, ganha o
+  anel amarelo e uma seta grande apontando para ele, e os outros painéis ficam apagadinhos. No
+  aparelho de quem tem a vez, a tela inteira ganha uma moldura amarela.
 - 7 cartas para cada um e uma carta de número na mesa. Na vez, joga uma carta da **mesma cor**, do
   **mesmo número** ou do **mesmo desenho de ação**. Também pode tocar no monte e comprar 1. Se a
   comprada servir, pode jogá-la (ou passar com a seta); se não servir, a vez passa.
