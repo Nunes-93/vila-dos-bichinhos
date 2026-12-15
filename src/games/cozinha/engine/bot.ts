@@ -9,9 +9,9 @@ import { itemKind, missing, type CMove, type CState } from './types';
  *  primeiros passos ele atende uns 7 fregueses por rodada, que é o que uma criança de 4 anos
  *  faz com calma. Quem já pegou o jeito ganha dele. */
 export const PACE: Record<string, [number, number]> = {
-  passos: [2600, 4200],
-  contador: [1800, 3000],
-  olho: [1300, 2200],
+  passos: [3000, 4800],
+  contador: [2000, 3400],
+  olho: [1400, 2400],
 };
 
 /** De vez em quando ele tira a comida crua da chapa... */
@@ -24,6 +24,8 @@ const between = (random: () => number, a: number, b: number) => Math.round(a + r
 export function cozinhaBotPlan(s: CState, pid: string, random: () => number, now: number): (BotPlan<CMove> & { key: string }) | null {
   const me = s.players.find((p) => p.id === pid);
   if (!me || me.out || s.phase.kind !== 'open' || !me.client) return null;
+  // O pedido fechou: o freguês leva sozinho, não há nada a fazer.
+  if (me.deliver) return null;
   const key = `${me.served}:${me.tray.length}:${me.cook ? me.cook.item : '-'}`;
   const [slow, fast] = PACE[s.difficulty] ?? PACE.passos;
 
@@ -41,8 +43,8 @@ export function cozinhaBotPlan(s: CState, pid: string, random: () => number, now
   }
 
   const left = missing(me);
+  if (!left.length) return null;
   const delayMs = between(random, slow, fast);
-  if (!left.length) return { key, delayMs, move: { type: 'serve' } };
   const item = left[Math.min(left.length - 1, Math.floor(random() * left.length))];
   return { key, delayMs, move: itemKind(item) === 'ready' ? { type: 'take', item } : { type: 'cook', item } };
 }

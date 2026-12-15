@@ -89,7 +89,7 @@ function kitchenArt(): string {
     `<rect x="4" y="4" width="92" height="92" rx="12" fill="#FFE1A8" stroke="${O}" stroke-width="4"/>` +
     `<g transform="translate(54 8) scale(.32)">${chapa}</g>` +
     bicho('coelho', 2, 12, 0.46) +
-    `<g transform="translate(36 28) scale(.4)">${hamburguer(1)}</g>` +
+    `<g transform="translate(34 24) scale(.44)">${hamburguer(1)}</g>` +
     `<g transform="translate(66 30) scale(.32)">${suco(1)}</g>` +
     `<rect x="4" y="62" width="92" height="18" rx="6" fill="#E2B27A" stroke="${O}" stroke-width="4"/>` +
     `<path d="M14 70 H86" stroke="#C08E57" stroke-width="4" stroke-linecap="round"/>`
@@ -98,7 +98,7 @@ function kitchenArt(): string {
 
 /** Na Cozinha o "nível" é o tamanho do pedido: o balãozinho com 2, 3 ou 4 coisas. */
 export function orderArt(d: Difficulty): string {
-  const picks = (['hamburguer', 'pao', 'suco', 'queijo'] as const).slice(0, ORDER_SIZE[d] ?? 2);
+  const picks = (['hamburguer', 'batata', 'suco', 'sorvete'] as const).slice(0, ORDER_SIZE[d] ?? 2);
   const cols = picks.length === 4 ? 2 : picks.length;
   const rows = Math.ceil(picks.length / cols);
   const cw = 76 / cols;

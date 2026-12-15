@@ -152,22 +152,29 @@ Uma lanchonete de bichinhos. **Cada criança tem a sua cozinha e o seu freguês*
 vez de ninguém, e uma criança de 4 anos não fica parada esperando uma de 7. No fim do tempo, vence
 quem atendeu mais fregueses (empate: todos esses).
 
+- **Nada é montado por partes.** Cada coisa do balcão já vem pronta: o lanche, o prato feito
+  (arroz, feijão e bife), a fatia de pizza, os nuggets, a batata, o prato de salada, o suco, o
+  leite, o sorvete, o bolo, o biscoito e o morango. A criança só pega ou esquenta.
 - O freguês senta no balcão e mostra num balão o que quer — **só figuras**, de 2 a 4 coisas
-  (a escolha da configuração). A ordem de montar não importa; o que já está na bandeja fica
-  apagadinho e ganha um tiquinho verde.
-- **Coisa pronta** (pão, queijo, alface, tomate, morango, biscoito): é só tocar e ela vai para a
-  bandeja. **Hambúrguer, batata e ovo** vão para a **chapa**; **suco e leite** vão para a
-  **torneira**: a criança **segura o dedo** no botão e a comida vai dourando (ou o copo vai
-  enchendo) enquanto uma barrinha mostra o ponto. Soltou cedo, está cru; esqueceu, queima — nos
+  (a escolha da configuração). O pedido é sempre um **combo que faz sentido**: no máximo um prato
+  principal, um acompanhamento, uma bebida e uma sobremesa — nunca dois sucos nem coisas soltas.
+  A ordem de pegar não importa; o que já está na bandeja fica apagadinho e ganha um tiquinho verde.
+- **Coisa fria** (salada, sorvete, bolo, biscoito, morango): é só tocar e ela vai para a bandeja.
+  **Lanche, prato feito, pizza, nuggets e batata** vão para a **chapa**; **suco e leite** vão para
+  a **torneira**: a criança **segura o dedo** no botão e a comida vai esquentando (ou o copo vai
+  enchendo) enquanto uma barrinha mostra o ponto. Soltou cedo, está frio; esqueceu, queima — nos
   dois casos é só fazer outro, sem perder ponto nenhum.
 - Tocar numa coisa que o freguês não pediu não tira nada: é só um "ops" e o botão balança.
-- Quando a bandeja fecha o pedido, o **sino acende**: tocar nele entrega, o freguês come e já
-  chega outro.
+- **A entrega é sozinha**: assim que a bandeja fecha o pedido aparece um **✓ verde**, o freguês
+  leva a bandeja e já chega outro. Não tem sino nem botão de entregar.
+- **A fila de fregueses é a mesma para todo mundo**: o freguês nº 1 pede a mesma coisa em todos os
+  aparelhos, o nº 2 também, e assim por diante. Ninguém sai na frente por ter pegado um pedido
+  mais fácil.
 - O freguês tem paciência (uma barrinha embaixo dele). Quando acaba, ele vai embora **sem bronca
-  nenhuma** e chega outro na hora.
-- A rodada dura 90 a 110 s, conforme o nível. O computador cozinha num ritmo de criança (uns 6 ou
-  7 fregueses por rodada), às vezes tira a comida crua e de vez em quando deixa queimar — dá para
-  ganhar dele.
+  nenhuma** e chega outro na hora — e é o próximo da mesma fila.
+- A rodada dura 90 a 110 s, conforme o nível. O computador cozinha num ritmo de criança (uns 6
+  fregueses por rodada, medido no jogo rodando), às vezes tira a comida crua e de vez em quando
+  deixa queimar — dá para ganhar dele.
 - Em rede, todo mundo vê em cima como vão as cozinhas dos amigos, na hora.
 
 ## Jogar em rede (mesmo Wi-Fi)

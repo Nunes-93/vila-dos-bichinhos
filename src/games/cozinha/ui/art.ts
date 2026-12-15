@@ -1,6 +1,7 @@
-// Desenhos da Cozinha da Vila (SVG 100×100 em código). O que vai para a chapa muda de cor
-// enquanto frita (cru -> dourado -> queimado) e o copo vai enchendo, para a criança ver o
-// ponto certo sem precisar de número nenhum.
+// Desenhos da Cozinha da Vila (SVG 100×100 em código). Cada coisa do balcão é uma coisa SÓ, já
+// pronta: o lanche, o prato feito, a salada, a batata, a bebida, a sobremesa. O que vai para a
+// chapa muda de cor enquanto esquenta (frio -> no ponto -> queimado) e o copo vai enchendo, para
+// a criança ver o ponto certo sem precisar de número nenhum.
 
 import { cookie, strawberry } from '../../../art/treats';
 import type { Item } from '../engine/types';
@@ -17,35 +18,98 @@ function mix(a: string, b: string, t: number): string {
   return `#${[v(r1, r2), v(g1, g2), v(b1, b2)].map((n) => n.toString(16).padStart(2, '0')).join('')}`;
 }
 
-/** Cor da comida na chapa: crua, no ponto, e daí para o carvãozinho. */
+/** Cor da comida na chapa: fria, no ponto, e daí para o carvãozinho. */
 export function cookColor(t: number): string {
-  return t <= 1 ? mix('#E8C9A6', '#8A5A33', t) : mix('#8A5A33', '#3A2A22', Math.min(1, t - 1));
+  return t <= 1 ? mix('#D9A77A', '#8A5A33', t) : mix('#8A5A33', '#3A2A22', Math.min(1, t - 1));
 }
 
-export const pao = `<ellipse cx="50" cy="56" rx="40" ry="26" fill="#E8B96B" stroke="${O}" stroke-width="5"/><path d="M26 48 q8 -8 16 0 M50 44 q8 -8 16 0" fill="none" stroke="#B9874E" stroke-width="4" stroke-linecap="round"/><path d="M14 62 q36 14 72 0" fill="none" stroke="#B9874E" stroke-width="4"/>`;
+/** Cor do pão/massa: pálido, douradinho, queimado. */
+const paoColor = (t: number): string => (t <= 1 ? mix('#F3DFBE', '#E8B96B', t) : mix('#E8B96B', '#6B4A28', Math.min(1, t - 1)));
 
-export const queijo = `<path d="M14 70 L50 26 L88 50 L88 74 Q50 84 14 70Z" fill="#FFD23F" stroke="${O}" stroke-width="5" stroke-linejoin="round"/><circle cx="46" cy="58" r="7" fill="#F0B400"/><circle cx="68" cy="64" r="5" fill="#F0B400"/><circle cx="30" cy="64" r="4" fill="#F0B400"/>`;
+// ---------------------------------------------------------------------------
+// As coisas do balcão
 
-export const alface = `<path d="M50 84 Q14 76 12 50 Q22 56 26 48 Q20 32 36 26 Q40 36 48 32 Q52 18 68 24 Q64 36 74 36 Q90 40 84 58 Q76 54 78 62 Q74 80 50 84Z" fill="#6BCB77" stroke="${O}" stroke-width="5" stroke-linejoin="round"/><path d="M50 82 V44 M50 60 L34 48 M50 58 L68 46" fill="none" stroke="#3E9B52" stroke-width="4" stroke-linecap="round"/>`;
-
-export const tomate = `<circle cx="50" cy="52" r="36" fill="#F25C54" stroke="${O}" stroke-width="5"/><circle cx="50" cy="52" r="24" fill="#FF8A80"/>${[0, 72, 144, 216, 288]
-  .map((a) => `<ellipse cx="50" cy="34" rx="5" ry="10" fill="#FFD9D4" transform="rotate(${a} 50 52)"/>`)
-  .join('')}<circle cx="50" cy="52" r="6" fill="#FFD9D4"/>`;
-
-export const morango = strawberry;
-export const biscoito = cookie;
-
-/** Hambúrguer: a cor conta o ponto (0 = cru, 1 = no ponto, 2 = queimado). */
+/** Lanche pronto: é só esquentar na chapa. */
 export const hamburguer = (t = 1): string =>
-  `<ellipse cx="50" cy="58" rx="38" ry="24" fill="${cookColor(t)}" stroke="${O}" stroke-width="5"/><ellipse cx="50" cy="50" rx="38" ry="22" fill="${cookColor(t)}" stroke="${O}" stroke-width="5"/><path d="M26 44 q6 -6 12 0 M52 42 q6 -6 12 0" fill="none" stroke="${mix(cookColor(t), '#000000', 0.25)}" stroke-width="4" stroke-linecap="round"/>`;
+  // pão de baixo
+  `<path d="M12 66 h76 v5 q0 15 -38 15 q-38 0 -38 -15 Z" fill="${paoColor(t)}" stroke="${O}" stroke-width="4" stroke-linejoin="round"/>` +
+  // carne
+  `<ellipse cx="50" cy="60" rx="40" ry="11" fill="${cookColor(t)}" stroke="${O}" stroke-width="4"/>` +
+  // queijo escorrendo
+  `<path d="M10 42 h80 v6 ${'a8 5 0 0 1 -16 0 '.repeat(5)}v-6 Z" fill="#FFD23F" stroke="${O}" stroke-width="3.6" stroke-linejoin="round"/>` +
+  // alface
+  `<path d="M9 36 h82 v4 ${'a6 5 0 0 1 -12 0 '.repeat(7)}v-4 Z" fill="#6BCB77" stroke="${O}" stroke-width="3.2" stroke-linejoin="round"/>` +
+  // pão de cima com sementinhas
+  `<path d="M12 38 v-6 q0 -22 38 -22 q38 0 38 22 v6 Z" fill="${paoColor(t)}" stroke="${O}" stroke-width="4" stroke-linejoin="round"/>` +
+  [
+    [36, 22],
+    [50, 18],
+    [64, 22],
+  ]
+    .map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="3.4" ry="2.2" fill="#FFF3DC" stroke="#C99550" stroke-width="1.4"/>`)
+    .join('');
+
+/** Prato feito: arroz, feijão e bife. Esquenta na chapa. */
+export const almoco = (t = 1): string =>
+  // o prato
+  `<ellipse cx="50" cy="58" rx="45" ry="30" fill="#fff" stroke="${O}" stroke-width="5"/>` +
+  `<ellipse cx="50" cy="58" rx="35" ry="21" fill="#F7F1E4"/>` +
+  // arroz: um montinho branco com os grãozinhos
+  `<path d="M20 50 q3 -12 15 -12 q12 0 15 12 q-7 5 -15 5 q-8 0 -15 -5 Z" fill="#FFFDF5" stroke="#C9BBA0" stroke-width="2.6" stroke-linejoin="round"/>` +
+  `<path d="M27 46 l3.5 -2 M34 42 l3.5 -2 M40 46 l3.5 -2" fill="none" stroke="#C9BBA0" stroke-width="2" stroke-linecap="round"/>` +
+  // feijão: o caldinho com os feijões
+  `<ellipse cx="68" cy="47" rx="16" ry="9" fill="#7A4722" stroke="${O}" stroke-width="2.8"/>` +
+  [
+    [62, 45],
+    [73, 46],
+    [67, 50],
+  ]
+    .map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="3.4" ry="2.3" fill="#3E2411"/>`)
+    .join('') +
+  // bife: é ele que muda de cor na chapa
+  `<path d="M31 63 q7 -7 19 -6 q14 1 19 7 q2 8 -7 11 q-13 4 -25 1 q-9 -4 -6 -13 Z" fill="${cookColor(t)}" stroke="${O}" stroke-width="3.4" stroke-linejoin="round"/>` +
+  `<path d="M38 66 h22 M36 71 h25" fill="none" stroke="${mix(cookColor(t), '#000000', 0.3)}" stroke-width="2.6" stroke-linecap="round"/>`;
+
+/** Prato de salada pronto: é só pegar. */
+export const salada = `<path d="M10 48 h80 q-5 34 -40 34 q-35 0 -40 -34 Z" fill="#fff" stroke="${O}" stroke-width="5" stroke-linejoin="round"/>` +
+  `<ellipse cx="50" cy="48" rx="40" ry="8" fill="#F2F7EE" stroke="${O}" stroke-width="4"/>` +
+  [
+    [28, 42, 11],
+    [48, 36, 13],
+    [68, 42, 11],
+  ]
+    .map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#6BCB77" stroke="${O}" stroke-width="3.4"/>`)
+    .join('') +
+  `<circle cx="38" cy="46" r="6" fill="#F25C54" stroke="${O}" stroke-width="2.6"/><circle cx="62" cy="47" r="5" fill="#F25C54" stroke="${O}" stroke-width="2.6"/>`;
+
+/** Fatia de pizza: esquenta na chapa. */
+export const pizza = (t = 1): string =>
+  `<path d="M50 10 L88 76 Q50 90 12 76 Z" fill="${mix('#FFD98A', '#F0B400', 0.2)}" stroke="${O}" stroke-width="4.5" stroke-linejoin="round"/>` +
+  `<path d="M12 76 Q50 90 88 76 L92 86 Q50 100 8 86 Z" fill="${paoColor(t)}" stroke="${O}" stroke-width="4.5" stroke-linejoin="round"/>` +
+  [
+    [50, 36],
+    [36, 60],
+    [64, 62],
+  ]
+    .map(([x, y]) => `<circle cx="${x}" cy="${y}" r="7" fill="#F25C54" stroke="${mix('#F25C54', O, 0.4)}" stroke-width="2.4"/>`)
+    .join('');
+
+/** Nuggets: três pedacinhos na chapa. */
+export const nuggets = (t = 1): string =>
+  [
+    [30, 62],
+    [62, 66],
+    [50, 36],
+  ]
+    .map(
+      ([x, y]) =>
+        `<path d="M${x - 18} ${y} q-2 -13 11 -14 q7 -9 18 -2 q13 0 11 12 q2 11 -13 11 q-11 6 -20 -1 q-9 0 -7 -6 Z" fill="${cookColor(t)}" stroke="${O}" stroke-width="3.6" stroke-linejoin="round"/>`,
+    )
+    .join('');
 
 /** Batata frita: o saquinho fica igual e os palitos é que douram. */
 export const batata = (t = 1): string =>
-  `${[22, 34, 46, 58, 70].map((x, i) => `<rect x="${x}" y="${16 + (i % 2) * 6}" width="11" height="46" rx="4" fill="${cookColor(t)}" stroke="${O}" stroke-width="4"/>`).join('')}<path d="M18 52 H82 L74 92 H26Z" fill="#F25C54" stroke="${O}" stroke-width="5" stroke-linejoin="round"/><path d="M34 62 H66" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".8"/>`;
-
-/** Ovo frito: a clara é sempre branca, a borda é que doura. */
-export const ovo = (t = 1): string =>
-  `<path d="M26 40 q-16 16 -4 30 q10 12 26 8 q18 6 28 -8 q12 -16 -2 -30 q-12 -14 -24 -8 q-14 -6 -24 8Z" fill="#fff" stroke="${cookColor(t)}" stroke-width="6" stroke-linejoin="round"/><circle cx="50" cy="54" r="15" fill="#FFC53D" stroke="${mix('#FFC53D', '#B97F00', 0.5)}" stroke-width="3"/><circle cx="45" cy="49" r="5" fill="#FFE08A"/>`;
+  `${[22, 34, 46, 58, 70].map((x, i) => `<rect x="${x}" y="${16 + (i % 2) * 6}" width="11" height="46" rx="4" fill="${mix('#F6D38A', cookColor(t), 0.55)}" stroke="${O}" stroke-width="4"/>`).join('')}<path d="M18 52 H82 L74 92 H26Z" fill="#F25C54" stroke="${O}" stroke-width="5" stroke-linejoin="round"/><path d="M34 62 H66" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".8"/>`;
 
 /** Copo: `fill` 0 a 1 diz até onde o líquido chegou (1 = cheio no ponto). */
 function glass(color: string, fill: number): string {
@@ -59,29 +123,48 @@ function glass(color: string, fill: number): string {
 export const suco = (fill = 1): string => glass('#FF8A3D', fill);
 export const leite = (fill = 1): string => glass('#FFF3E2', fill);
 
-/** Desenho de um item do balcão (sempre "no ponto"). */
+/** Sorvete de casquinha. */
+export const sorvete = `<path d="M33 50 L50 92 L67 50 Z" fill="#E8B96B" stroke="${O}" stroke-width="4" stroke-linejoin="round"/>` +
+  `<path d="M38 60 L46 54 M44 72 L54 64 M50 82 L60 74" stroke="#C99550" stroke-width="3" stroke-linecap="round"/>` +
+  `<circle cx="40" cy="44" r="16" fill="#FFB7C5" stroke="${O}" stroke-width="4"/>` +
+  `<circle cx="60" cy="42" r="16" fill="#FFF3E2" stroke="${O}" stroke-width="4"/>` +
+  `<circle cx="50" cy="26" r="7" fill="#F25C54" stroke="${O}" stroke-width="3"/>`;
+
+/** Fatia de bolo. */
+export const bolo = `<path d="M22 46 L50 30 L78 46 V72 Q50 84 22 72 Z" fill="#FFE8C2" stroke="${O}" stroke-width="4.5" stroke-linejoin="round"/>` +
+  `<path d="M22 46 L50 30 L78 46 Q50 58 22 46 Z" fill="#C97B4A" stroke="${O}" stroke-width="4" stroke-linejoin="round"/>` +
+  `<path d="M22 58 Q50 70 78 58 V64 Q50 76 22 64 Z" fill="#F7A8C0"/>` +
+  `<circle cx="50" cy="26" r="7" fill="#F25C54" stroke="${O}" stroke-width="3"/>`;
+
+export const morango = strawberry;
+export const biscoito = cookie;
+
+/** Desenho de uma coisa do balcão (sempre "no ponto"), do tamanho do botão. */
 export function itemArt(item: Item): string {
   switch (item) {
-    case 'pao': return pao;
-    case 'queijo': return queijo;
-    case 'alface': return alface;
-    case 'tomate': return tomate;
-    case 'morango': return morango;
-    case 'biscoito': return biscoito;
     case 'hamburguer': return hamburguer(1);
+    case 'almoco': return almoco(1);
+    case 'salada': return salada;
+    case 'pizza': return pizza(1);
+    case 'nuggets': return nuggets(1);
     case 'batata': return batata(1);
-    case 'ovo': return ovo(1);
     case 'suco': return suco(1);
     case 'leite': return leite(1);
+    case 'sorvete': return sorvete;
+    case 'bolo': return bolo;
+    case 'biscoito': return biscoito;
+    case 'morango': return morango;
   }
 }
 
-/** O mesmo item enquanto está na chapa ou enchendo: `t` 0 = começando, 1 = no ponto, 2 = passou. */
+/** A mesma coisa enquanto esquenta ou enche: `t` 0 = começando, 1 = no ponto, 2 = passou. */
 export function cookingArt(item: Item, t: number): string {
   switch (item) {
     case 'hamburguer': return hamburguer(t);
+    case 'almoco': return almoco(t);
+    case 'pizza': return pizza(t);
+    case 'nuggets': return nuggets(t);
     case 'batata': return batata(t);
-    case 'ovo': return ovo(t);
     case 'suco': return suco(t);
     case 'leite': return leite(t);
     default: return itemArt(item);
@@ -90,30 +173,36 @@ export function cookingArt(item: Item, t: number): string {
 
 /** Nome de cada coisa (para leitores de tela e para o rótulo dos botões). */
 export const ITEM_NAME: Record<Item, string> = {
-  pao: 'Pão',
-  queijo: 'Queijo',
-  alface: 'Alface',
-  tomate: 'Tomate',
-  morango: 'Morango',
-  biscoito: 'Biscoito',
-  hamburguer: 'Hambúrguer',
+  hamburguer: 'Lanche',
+  almoco: 'Prato feito',
+  salada: 'Salada',
+  pizza: 'Pizza',
+  nuggets: 'Nuggets',
   batata: 'Batata frita',
-  ovo: 'Ovo',
   suco: 'Suco',
   leite: 'Leite',
+  sorvete: 'Sorvete',
+  bolo: 'Bolo',
+  biscoito: 'Biscoito',
+  morango: 'Morango',
 };
 
-/** Prato servido: é o "ponto" da Cozinha (um freguês atendido). */
-export const prato = `<ellipse cx="50" cy="72" rx="44" ry="18" fill="#fff" stroke="${O}" stroke-width="5"/><ellipse cx="50" cy="70" rx="28" ry="9" fill="#EAF6FF"/><g transform="translate(20 18) scale(.6)">${hamburguer(1)}</g>`;
-
-/** A chapa quente (fundo do lugar de fritar). */
+/** A chapa quente (fundo do lugar de esquentar). */
 export const chapa = `<rect x="6" y="30" width="88" height="44" rx="10" fill="#8C97A8" stroke="${O}" stroke-width="5"/><rect x="12" y="36" width="76" height="32" rx="6" fill="#5F6B7C"/><path d="M20 80 H80" stroke="${O}" stroke-width="6" stroke-linecap="round"/>`;
 
 /** A torneira do suco/leite. */
 export const torneira = `<rect x="20" y="10" width="60" height="18" rx="8" fill="#8C97A8" stroke="${O}" stroke-width="5"/><rect x="44" y="26" width="12" height="16" fill="#8C97A8" stroke="${O}" stroke-width="4"/><rect x="14" y="78" width="72" height="12" rx="6" fill="#8C97A8" stroke="${O}" stroke-width="5"/>`;
 
-/** Bandeja onde o pedido vai sendo montado. */
+/** Bandeja onde o pedido pronto espera o freguês. */
 export const bandeja = `<rect x="6" y="40" width="88" height="40" rx="12" fill="#E2B27A" stroke="${O}" stroke-width="5"/><rect x="14" y="46" width="72" height="22" rx="8" fill="#F6E3C8"/>`;
 
 /** Fumacinha de quem queimou. */
 export const fumaca = `<path d="M40 80 q-10 -14 2 -24 q10 -8 2 -20 M60 80 q10 -16 -2 -26 q-8 -8 0 -18" fill="none" stroke="#9AA9C7" stroke-width="7" stroke-linecap="round" opacity=".8"/>`;
+
+/** Pedido entregue: é o "ponto" da Cozinha (vale um no placar). */
+export const prato =
+  `<ellipse cx="50" cy="80" rx="44" ry="15" fill="#fff" stroke="${O}" stroke-width="5"/><ellipse cx="50" cy="78" rx="28" ry="7" fill="#EAF6FF"/>` +
+  `<g transform="translate(18 -2) scale(.64)">${hamburguer(1)}</g>`;
+
+/** O ✓ verde que aparece quando o pedido fecha. */
+export const certo = `<circle cx="50" cy="50" r="42" fill="#4CC163" stroke="${O}" stroke-width="5"/><path d="M28 52 L44 68 L74 32" fill="none" stroke="#fff" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>`;

@@ -10,7 +10,7 @@ import type { GameId } from '../games/ids';
 import type { MiniMove } from '../games/registry';
 import { canPlay } from '../games/baralho/engine/engine';
 import type { BState, BView } from '../games/baralho/engine/types';
-import { ROUND_MS } from '../games/cozinha/engine/engine';
+import { DELIVER_MS, ROUND_MS } from '../games/cozinha/engine/engine';
 import { itemKind, missing, type CState, type CView } from '../games/cozinha/engine/types';
 
 const rules = { board: BOARD, cards: CARDS };
@@ -702,39 +702,38 @@ describe('Cozinha da Vila em rede', () => {
   const mine = (c: RoomClient) => (c.mini as CView).players.find((p) => p.id === (c.mini as CView).me)!;
   /** Monta o pedido inteiro: pega o que é pronto e segura o dedo no que vai para a chapa. */
   const prepare = async (c: RoomClient) => {
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 10; i++) {
       const left = missing(mine(c));
       if (!left.length) return;
       const item = left[0];
       if (itemKind(item) === 'ready') c.move({ type: 'take', item });
       else {
         c.move({ type: 'cook', item });
-        await vi.advanceTimersByTimeAsync(1500);
+        await vi.advanceTimersByTimeAsync(1800);
         c.move({ type: 'stop' });
       }
       await vi.advanceTimersByTimeAsync(20);
     }
   };
 
-  it('os dois cozinham ao mesmo tempo: cada bandeja é a sua, e todo mundo vê as duas', async () => {
+  it('os dois cozinham ao mesmo tempo, com o MESMO pedido, e cada bancada é a sua', async () => {
     vi.useFakeTimers();
     try {
       const { hub, host, a } = kitchen();
       await vi.advanceTimersByTimeAsync(20);
       expect(hub.host.start()).toBe(true);
       await vi.advanceTimersByTimeAsync(20);
-      // Cada um tem o SEU freguês, com um pedido de 2 coisas.
-      for (const c of [host, a]) expect(mine(c).client!.order).toHaveLength(2);
-      const hostOrder = mine(host).client!.order;
-      const aOrder = mine(a).client!.order;
-      const pronto = (o: typeof hostOrder) => o.find((x) => itemKind(x) === 'ready');
-      // Os dois tocam junto, sem vez: cada coisa cai na bandeja de quem pegou.
-      if (pronto(hostOrder)) host.move({ type: 'take', item: pronto(hostOrder)! });
-      if (pronto(aOrder)) a.move({ type: 'take', item: pronto(aOrder)! });
+      // A fila é uma só: o primeiro freguês pede a mesma coisa nas duas cozinhas.
+      const pedido = mine(host).client!.order;
+      expect(pedido).toHaveLength(2);
+      expect(mine(a).client!.order).toEqual(pedido);
+      // Os dois tocam junto, sem vez: o que um prepara não mexe na cozinha do outro.
+      const item = pedido[0];
+      host.move(itemKind(item) === 'ready' ? { type: 'take', item } : { type: 'cook', item });
       await vi.advanceTimersByTimeAsync(20);
       const s = hub.host.miniState as CState;
-      expect(s.players[0].tray).toEqual(pronto(hostOrder) ? [pronto(hostOrder)] : []);
-      expect(s.players[1].tray).toEqual(pronto(aOrder) ? [pronto(aOrder)] : []);
+      expect(s.players[1].tray).toEqual([]);
+      expect(s.players[1].cook).toBeNull();
       // E os dois aparelhos veem as duas cozinhas igualzinho.
       for (const c of [host, a]) expect((c.mini as CView).players.map((p) => p.tray)).toEqual([s.players[0].tray, s.players[1].tray]);
     } finally {
@@ -742,7 +741,7 @@ describe('Cozinha da Vila em rede', () => {
     }
   });
 
-  it('tocar o sino sem o pedido pronto é recusado; com o pedido pronto, o placar sobe para todos', async () => {
+  it('a bandeja completa entrega sozinha: o placar sobe para todo mundo', async () => {
     vi.useFakeTimers();
     try {
       const { hub, host, a } = kitchen();
@@ -751,19 +750,17 @@ describe('Cozinha da Vila em rede', () => {
       await vi.advanceTimersByTimeAsync(20);
       const refused: string[] = [];
       host.on('refused', (r) => refused.push(r));
-      host.move({ type: 'serve' });
-      await vi.advanceTimersByTimeAsync(20);
-      expect(refused).toContain('rule');
-      expect(mine(host).served).toBe(0);
       await prepare(host);
+      // Fechou o pedido: ninguém toca em mais nada, o freguês leva sozinho.
       expect(missing(mine(host))).toHaveLength(0);
-      host.move({ type: 'serve' });
-      await vi.advanceTimersByTimeAsync(20);
-      // Atendeu um e já chegou outro freguês, com a bandeja limpa.
+      expect(mine(host).deliverIn).not.toBeNull();
+      expect(mine(host).served).toBe(0);
+      await vi.advanceTimersByTimeAsync(DELIVER_MS + 50);
       expect(mine(host).served).toBe(1);
       expect(mine(host).tray).toEqual([]);
       expect(mine(host).client!.order).toHaveLength(2);
       expect((a.mini as CView).players[0].served).toBe(1);
+      expect(refused).toEqual([]);
     } finally {
       vi.useRealTimers();
     }
@@ -777,7 +774,6 @@ describe('Cozinha da Vila em rede', () => {
       hub.host.start();
       await vi.advanceTimersByTimeAsync(20);
       await prepare(host);
-      host.move({ type: 'serve' });
       await vi.advanceTimersByTimeAsync(ROUND_MS.passos);
       const s = hub.host.miniState as CState;
       expect(s.phase).toEqual({ kind: 'over', winners: [s.players[0].id] });
