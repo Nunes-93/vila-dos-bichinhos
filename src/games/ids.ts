@@ -1,6 +1,6 @@
 // Ids dos jogos e dificuldades (sem desenhos: os motores e a rede usam só isto).
 
-export type GameId = 'vila' | 'baralho' | 'memoria' | 'cozinha';
+export type GameId = 'vila' | 'baralho' | 'memoria' | 'cozinha' | 'domino';
 
 /** Vale para todos da sala: muda o tamanho do baralho, do tabuleiro, do pedido e da ajuda. */
 export type Difficulty = 'passos' | 'contador' | 'olho';

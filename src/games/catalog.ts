@@ -7,6 +7,8 @@ import { PLAYER_COLORS } from '../art/palette';
 import { look } from '../ui/look';
 import { ORDER_SIZE } from './cozinha/engine/types';
 import { chapa, hamburguer, itemArt, suco } from './cozinha/ui/art';
+import { dominoArt, tileArt } from './domino/ui/art';
+import { MAX_N } from './domino/engine/engine';
 import { PAIRS } from './memoria/engine/types';
 import { pipsSvg } from './pips';
 
@@ -119,7 +121,14 @@ export const GAMES: GameInfo[] = [
   { id: 'baralho', name: 'Bicho Baralho', color: '#4D96FF', art: cardsArt, ready: true },
   { id: 'memoria', name: 'Memória da Vila', color: '#9B5DE5', art: memoryArt, ready: true },
   { id: 'cozinha', name: 'Cozinha da Vila', color: '#FF9F1C', art: kitchenArt, ready: true },
+  { id: 'domino', name: 'Dominó da Vila', color: '#2EC4B6', art: dominoArt, ready: true },
 ];
+
+/** No Dominó o "nível" é o tamanho do jogo: a peça mais alta de cada nível. */
+export function dominoLevelArt(d: Difficulty): string {
+  const max = MAX_N[d] ?? MAX_N.passos;
+  return `<g transform="translate(2 26) scale(.48)">${tileArt(max, max, true)}</g>`;
+}
 
 /** Desenho do nível: bolinhas tipo dado com o número, e o olho quando não há ajuda. */
 export function levelArt(d: Difficulty): string {
@@ -147,13 +156,19 @@ const LEVEL_DESC: Record<Difficulty, string> = {
 };
 const CARDS_DESC: Record<Difficulty, string> = { passos: 'Tabuleiro pequeno, para começar.', contador: 'Um pouco maior.', olho: 'Tabuleiro cheio, bem difícil.' };
 const ORDER_DESC: Record<Difficulty, string> = { passos: 'Pedido curtinho e freguês paciente.', contador: 'Mais coisas no balcão.', olho: 'Pedido grande e freguês apressado.' };
+// No Dominó o nível muda até onde vão as peças e se o jogo acende as que servem.
+const DOMINO_DESC: Record<Difficulty, string> = {
+  passos: 'Peças de 0 a 4, e o jogo acende as que dá para jogar.',
+  contador: 'Peças de 0 a 6, e o jogo acende as que dá para jogar.',
+  olho: 'Peças de 0 a 6, e você acha sozinho as que dá para jogar.',
+};
 
 export function levelTitle(game: GameId | undefined): string {
   return game === 'memoria' ? 'Quantas cartas?' : game === 'cozinha' ? 'Pedidos de quantas coisas?' : 'Qual nível?';
 }
 
 export function levelIcon(game: GameId | undefined, d: Difficulty): string {
-  return game === 'memoria' ? memoryBoardArt(d) : game === 'cozinha' ? orderArt(d) : levelArt(d);
+  return game === 'memoria' ? memoryBoardArt(d) : game === 'cozinha' ? orderArt(d) : game === 'domino' ? dominoLevelArt(d) : levelArt(d);
 }
 
 export function levelName(game: GameId | undefined, d: Difficulty): string {
@@ -161,5 +176,5 @@ export function levelName(game: GameId | undefined, d: Difficulty): string {
 }
 
 export function levelDesc(game: GameId | undefined, d: Difficulty): string {
-  return (game === 'memoria' ? CARDS_DESC : game === 'cozinha' ? ORDER_DESC : LEVEL_DESC)[d];
+  return (game === 'memoria' ? CARDS_DESC : game === 'cozinha' ? ORDER_DESC : game === 'domino' ? DOMINO_DESC : LEVEL_DESC)[d];
 }

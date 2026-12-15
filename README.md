@@ -7,7 +7,10 @@ internet, anúncios ou compras. Sem narração: números grandes, ícones, cores
 
 ## Coleção de jogos
 
-A tela inicial mostra um cartão grande por jogo. Tocar no cartão começa a configurar a partida contra
+A tela inicial mostra um cartão grande por jogo, num **carrossel sem fim**: passando do último cartão
+volta no primeiro, e passando do primeiro para a esquerda chega no último — dá para arrastar com o
+dedo, tocar nas setas dos lados ou tocar numa bolinha de baixo. Quando todos os cartões cabem na
+tela, não aparece seta nem bolinha nenhuma. Tocar no cartão começa a configurar a partida contra
 o computador; em rede, quem cria a sala escolhe o jogo (primeira pergunta do passo a passo) e o resumo
 da sala de espera mostra qual é. Cada partida terminada fica registrada com o jogo, o placar e o vencedor.
 
@@ -17,11 +20,14 @@ da sala de espera mostra qual é. Cada partida terminada fica registrada com o j
 | **Bicho Baralho** (combina cor, número ou ação) | cores, quantidades 0 a 9, estratégia | pronto (regras abaixo) |
 | **Memória da Vila** (pares iguais) | memória, atenção | pronto (regras abaixo) |
 | **Cozinha da Vila** (atender o freguês) | atenção, sequência, tempo | pronto (regras abaixo) |
+| **Dominó da Vila** (casar as pontas) | quantidades 0 a 6, comparar, estratégia | pronto (regras abaixo) |
 
 Os jogos de contar têm três dificuldades, iguais para toda a sala: **Primeiros passos** (1 a 5),
 **Contador** (1 a 9) e **Olho vivo** (1 a 9, e o jogo não acende mais o que dá para jogar).
 O número escrito nunca some das cartas: é por ele que se joga uma carta de outra cor.
 Os desenhos de quantidade usam sempre a mesma arrumação "tipo dado" (`src/games/pips.ts`).
+No **Dominó da Vila** a mesma escolha vira até onde vão as peças — **até 4** (15 peças) ou
+**até 6** (28 peças, com e sem ajuda).
 Na **Memória da Vila** não há número nenhum: a mesma escolha vira o tamanho do tabuleiro —
 **12, 18 ou 24 cartas**. Na **Cozinha da Vila** a mesma escolha vira o tamanho do pedido —
 **2, 3 ou 4 coisas** (e um balcão com 4, 6 ou 10 coisas, com o freguês mais ou menos apressado).
@@ -229,10 +235,39 @@ quem atendeu mais fregueses (empate: todos esses).
   deixa queimar — dá para ganhar dele.
 - Em rede, todo mundo vê em cima como vão as cozinhas dos amigos, na hora.
 
+## Dominó da Vila
+
+É o dominó de sempre: casar o número da ponta. As bolinhas ficam arrumadas como num dado, cada
+número tem a sua cor e o algarismo vai pequenininho no cantinho de cada metade — a criança casa
+olhando, sem precisar contar.
+
+- O jogo tem todas as peças de 0 até o maior número: **até 4** são 15 peças, **até 6** são 28.
+  Cada um recebe a sua mão (3 a 7 peças, conforme o nível e quantos estão jogando) e sobra sempre
+  um montinho de peças viradas para baixo, para comprar.
+- Na vez, toca numa peça da mão que **case com uma das duas pontas** da mesa. Se ela couber nas
+  duas, aparece um **lugar pontilhado amarelo em cada ponta**: é só tocar no lado que quiser.
+- Peça que não casa balança e as duas peças das pontas piscam, para comparar. Nada de bronca.
+- Sem peça que sirva, toca no **montinho** e compra 1, quantas vezes precisar. Monte vazio e nada
+  que sirva: aparece a **seta de passar a vez**.
+- O carretão (os dois lados iguais) entra **atravessado** na mesa, como no dominó de verdade. A
+  fileira quebra de linha sozinha e as peças vão diminuindo conforme a mesa enche.
+- Vence a rodada quem **bater** (acabar as peças). Se todo mundo passar em seguida, a mesa travou:
+  vence quem tiver **menos bolinhas** na mão (empate: todos esses). Cada rodada vencida é uma
+  coroa; partida de 1, 3 ou 5 rodadas.
+- Em "Primeiros passos" e "Contador" o jogo **acende as peças que dá para jogar** (o mesmo anel
+  amarelo do Bicho Baralho); em "Olho vivo" a criança acha sozinha.
+- **De quem é a vez** aparece em todos os aparelhos, igual ao Bicho Baralho: o painel do bichinho
+  da vez cresce, ganha o anel amarelo e uma seta grande; no aparelho de quem joga, a tela inteira
+  ganha uma moldura amarela.
+- O computador solta primeiro as peças mais pesadas e, quando a peça cabe nas duas pontas, deixa
+  aberto o número que ele mais tem na mão.
+- Quem sai no meio da partida **devolve as peças dele para o monte**: quem ficou volta a ter o que
+  comprar, e a rodada segue.
+
 ## Jogar em rede (mesmo Wi-Fi)
 
 Um aparelho com o app cria a sala (qual jogo, as regras, nome e senha opcional, passo a passo) e os
-outros entram pela lista de salas, que aparece sozinha. Os quatro jogos da coleção jogam em rede.
+outros entram pela lista de salas, que aparece sozinha. Os cinco jogos da coleção jogam em rede.
 A versão da rede é a 3: um aparelho com o app antigo não
 entra numa sala nova (aparece o aviso de versão). Só pelo app (o navegador do PC não joga em rede). Cada um escolhe nome,
 bichinho e cor (sem repetir cor) e o primeiro da lista escolhe as regras — **tocando nos botões de
@@ -346,6 +381,11 @@ No fim, o vencedor comemora sem parar em cima da torre de moedas.
 | Memória: computador (quanto ele lembra, ~10% de erro) | `src/games/memoria/engine/bot.ts` |
 | Memória: figuras das cartas (quais e como são desenhadas) | `src/games/memoria/ui/cards.ts` |
 | Memória: tela da partida | `src/games/memoria/ui/screen.ts` |
+| Dominó: regras (peças, mão, compra, mesa travada, rodadas) | `src/games/domino/engine/engine.ts` |
+| Dominó: computador (que peça soltar e em que ponta) | `src/games/domino/engine/bot.ts` |
+| Dominó: desenho das peças e cor de cada número | `src/games/domino/ui/art.ts` |
+| Dominó: tela da partida | `src/games/domino/ui/screen.ts` |
+| Carrossel de cartões da tela inicial (giro sem fim, setas, bolinhas) | `src/ui/screens/carousel.ts` |
 | Quem começa a partida (sorteio sem repetir) | `src/engine/starter.ts` |
 | Sala de espera (lugares, botões de regra, confirmar e contagem 3, 2, 1) | `src/ui/screens/lobby.ts` |
 | Perguntas de regra da sala de espera | `src/ui/screens/rule-edit.ts`, `src/ui/screens/options.ts` |

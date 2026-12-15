@@ -4,6 +4,7 @@ import { crown } from '../art/icons';
 import { BaralhoScreen } from './baralho/ui/screen';
 import { CozinhaScreen } from './cozinha/ui/screen';
 import { prato } from './cozinha/ui/art';
+import { DominoScreen } from './domino/ui/screen';
 import { MemoriaScreen } from './memoria/ui/screen';
 import { pairIcon } from './memoria/ui/cards';
 import type { GameId } from './ids';
@@ -19,6 +20,7 @@ export function miniScreen(game: GameId, hooks: MiniHooks): MiniScreen | null {
   if (game === 'baralho') return new BaralhoScreen(hooks);
   if (game === 'memoria') return new MemoriaScreen(hooks);
   if (game === 'cozinha') return new CozinhaScreen(hooks);
+  if (game === 'domino') return new DominoScreen(hooks);
   return null;
 }
 

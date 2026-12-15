@@ -83,7 +83,7 @@ export function setupScreen(settings: Settings, onStart: (r: SetupResult) => voi
   // Nível e rodadas: começam no último escolhido.
   let difficulty: Difficulty = settings.difficulty ?? 'passos';
   let rounds = settings.rounds ?? 3;
-  const extra = (): StepId[] => (game === 'vila' ? rules() : ['difficulty', ...(game === 'baralho' ? (['rounds'] as StepId[]) : [])]);
+  const extra = (): StepId[] => (game === 'vila' ? rules() : ['difficulty', ...(game === 'baralho' || game === 'domino' ? (['rounds'] as StepId[]) : [])]);
   const steps = (): StepId[] => (room ? ['game', ...extra(), 'room'] : ['players', ...extra()]);
   let roomName = room?.defaultName ?? '';
   let roomPass = '';
