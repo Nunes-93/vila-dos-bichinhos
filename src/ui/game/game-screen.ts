@@ -10,12 +10,11 @@ import { CARDS } from '../../data/cards';
 import { look } from '../look';
 import { squareArtFor } from '../../art';
 import { cardArt } from '../../art/cards';
-import { check, coin, cross, dieFace, flag, gear, home, note, robot, star } from '../../art/icons';
+import { coin, dieFace, flag, gear, home, play, robot, star } from '../../art/icons';
 import { sfx } from '../../audio/sound';
 import { speak } from '../../audio/speech';
 import type { Settings } from '../../storage/storage';
 import { button, center, h, svg, wait } from '../dom';
-import { holdToOpen } from '../screens/adult-gate';
 import { say } from '../phrases';
 import { BoardView } from './board-view';
 import { diceResult, remoteDice, virtualDice } from './dice-ui';
@@ -75,9 +74,9 @@ export class GameScreen {
     this.panels.sync(state);
 
     this.action = h('div', { class: 'action' });
-    // Menu do adulto: segurar a engrenagem por 3 segundos.
-    const menuBtn = h('button', { class: 'btn corner-btn menu-btn', type: 'button', 'aria-label': 'Menu do adulto (segure)', html: svg(gear) });
-    holdToOpen(menuBtn, () => this.openMenu());
+    // Engrenagem do canto: um toque abre o menu (sair ou continuar).
+    const menuBtn = h('button', { class: 'btn corner-btn menu-btn', type: 'button', 'aria-label': 'Menu', html: svg(gear) });
+    menuBtn.addEventListener('click', () => this.openMenu());
     this.timerEl = h('div', { class: 'timer hidden' });
     this.board.center.append(this.panels.el, this.action, menuBtn, this.timerEl);
 
@@ -616,59 +615,25 @@ export class GameScreen {
   }
 
   // -------------------------------------------------------------------------
-  // Menu do adulto (abre segurando a engrenagem)
+  // Menu da engrenagem: um toque abre, e só tem duas escolhas.
 
   private openMenu(): void {
     sfx.tap();
     const layer = this.el.querySelector('.overlay-layer') as HTMLElement;
-    const soundBtn = button(h('div', { class: 'opt-inner', html: svg(note) }, h('span', {}, 'Sons')), () => {
-      this.hooks.updateSettings({ sound: !this.hooks.settings().sound });
-      refresh();
-    }, 'opt-btn', 'Sons');
-    const refresh = () => soundBtn.classList.toggle('on', this.hooks.settings().sound);
-    refresh();
-    const closeBtn = button(svg(check), () => ov.remove(), 'icon-btn ok-btn', 'Continuar jogando');
-    const iAmOut = !!this.net && !this.state.players.some((p) => p.id === this.net!.myId && !p.out);
+    const souDono = !!this.net && !!this.hooks.isHost?.();
     const exitBtn = button(svg(home), () => {
-      if (!this.net) {
-        ov.remove();
-        return this.hooks.exit();
-      }
-      // Rede: a vaga fica guardada (o computador joga) e dá para voltar; pede confirmação.
-      const question = iAmOut
-        ? this.hooks.isHost?.()
-          ? 'Fechar a sala? A partida acaba para todos.'
-          : 'Sair da sala?'
-        : 'Sair da partida? O computador joga por você e você pode voltar quando quiser.';
-      const confirm = h(
-        'div',
-        { class: 'overlay' },
-        h(
-          'div',
-          { class: 'modal confirm-modal' },
-          h('div', { class: 'gate-text big' }, question),
-          h(
-            'div',
-            { class: 'choice-row' },
-            button(svg(cross), () => confirm.remove(), 'icon-btn no-btn', 'Não'),
-            button(svg(check), () => {
-              confirm.remove();
-              ov.remove();
-              if (iAmOut && this.hooks.isHost?.()) this.hooks.closeRoom?.();
-              else this.hooks.netLeave?.();
-            }, 'icon-btn ok-btn', 'Sim'),
-          ),
-        ),
-      );
-      layer.append(confirm);
-    }, 'icon-btn home-btn', this.net ? 'Sair da partida' : 'Sair para o início');
+      ov.remove();
+      if (!this.net) return this.hooks.exit();
+      if (souDono) this.hooks.closeRoom?.();
+      else this.hooks.netLeave?.();
+    }, 'icon-btn home-btn', 'Sair do jogo');
+    const stayBtn = button(svg(play), () => ov.remove(), 'icon-btn ok-btn', 'Continuar jogando');
     const modal = h(
       'div',
       { class: 'modal menu-modal' },
-      h('h2', {}, 'Menu do adulto'),
-      h('div', { class: 'opt-row' }, soundBtn),
-      h('div', { class: 'choice-row' }, exitBtn, closeBtn),
-      h('div', { class: 'caption' }, this.net ? (iAmOut && this.hooks.isHost?.() ? 'Este aparelho está cuidando da sala. A casinha fecha a sala.' : 'A casinha sai da partida.') : 'A casinha volta para o início e a partida acaba.'),
+      h('h2', {}, 'Menu'),
+      h('div', { class: 'choice-row' }, exitBtn, stayBtn),
+      h('div', { class: 'caption' }, !this.net ? 'A casinha volta para a tela inicial e a partida acaba.' : souDono ? 'A casinha fecha a sala e volta para a tela inicial.' : 'A casinha sai da sala e volta para a tela inicial.'),
     );
     const ov = h('div', { class: 'overlay menu-overlay' }, modal);
     layer.append(ov);

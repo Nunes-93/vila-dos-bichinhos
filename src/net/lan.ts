@@ -286,6 +286,17 @@ const devLan: Lan = {
   async connect(host) {
     const clientId = `c-${rnd()}`;
     const channel = new BroadcastChannel('vila-lan-dev');
+    // Depois de fechar, nada mais vai pelo canal (o "pagehide" chegava atrasado e dava erro).
+    let fechado = false;
+    const post = (m: DevMsg): void => {
+      if (!fechado) channel.postMessage(m);
+    };
+    const fecha = (): void => {
+      if (fechado) return;
+      post({ k: 'close', to: host, clientId } satisfies DevMsg);
+      fechado = true;
+      channel.close();
+    };
     let onMsg: (m: HostMsg) => void = () => {};
     let onClose: () => void = () => {};
     channel.onmessage = (e: MessageEvent<DevMsg>) => {
@@ -293,23 +304,19 @@ const devLan: Lan = {
       if (m.k === 'h2c' && m.clientId === clientId) onMsg(m.data);
       else if (m.k === 'gone' && m.id === host) onClose();
     };
-    channel.postMessage({ k: 'open', to: host, clientId } satisfies DevMsg);
+    post({ k: 'open', to: host, clientId } satisfies DevMsg);
     // Fechar a aba = fechar o app (no aparelho, o servidor percebe a ligação caída).
-    window.addEventListener('pagehide', () => channel.postMessage({ k: 'close', to: host, clientId } satisfies DevMsg), { once: true });
+    window.addEventListener('pagehide', () => fecha(), { once: true });
     // Só no modo de teste: simula o Wi-Fi caindo nesta aba.
     (window as unknown as { __vilaDrop?: () => void }).__vilaDrop = () => {
-      channel.postMessage({ k: 'close', to: host, clientId } satisfies DevMsg);
-      channel.close();
+      fecha();
       onClose();
     };
     return {
-      send: (data) => channel.postMessage({ k: 'c2h', to: host, clientId, data } satisfies DevMsg),
+      send: (data) => post({ k: 'c2h', to: host, clientId, data } satisfies DevMsg),
       onMessage: (cb) => (onMsg = cb),
       onClose: (cb) => (onClose = cb),
-      close: () => {
-        channel.postMessage({ k: 'close', to: host, clientId } satisfies DevMsg);
-        channel.close();
-      },
+      close: fecha,
     };
   },
 };

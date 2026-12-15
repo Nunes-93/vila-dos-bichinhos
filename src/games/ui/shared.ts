@@ -1,8 +1,7 @@
 // Peças de tela dos jogos novos: pódio de fim de partida e menu do adulto (engrenagem).
 
-import { check, cross, crown, gear, home, note, play } from '../../art/icons';
+import { crown, gear, home, play } from '../../art/icons';
 import { sfx } from '../../audio/sound';
-import { holdToOpen } from '../../ui/screens/adult-gate';
 import { button, h, svg, wait } from '../../ui/dom';
 import { celebrate, confetti } from '../../ui/game/fx';
 import { look } from '../../ui/look';
@@ -12,11 +11,10 @@ import type { MiniView } from '../registry';
 /** O que o app passa para a tela de um jogo novo. */
 export interface MiniHooks {
   client: RoomClient;
-  sound: () => boolean;
-  toggleSound: () => void;
-  /** Pergunta antes de sair (sozinho: a partida acaba; em rede: perde a vaga). */
-  exitQuestion: string;
+  /** Saiu pela engrenagem (sozinho: a partida acaba; em rede: perde a vaga). */
   onExit: () => void;
+  /** A linha embaixo dos botões, dizendo o que a casinha faz neste aparelho. */
+  exitNote: () => string;
   /** A partida acabou (depois da festa da última rodada). */
   onOver: (view: MiniView) => void;
 }
@@ -80,50 +78,31 @@ export function podiumScreen(players: PodiumPlayer[], winners: string[], scoreIc
   return root;
 }
 
-/** Engrenagem do adulto: segurar 3 s abre Sons e Sair (sair pergunta antes). */
-export function adultMenu(host: HTMLElement, opts: { sound: () => boolean; toggleSound: () => void; exitQuestion: string; onExit: () => void }): HTMLElement {
-  const btn = h('button', { class: 'btn corner-btn menu-btn', type: 'button', 'aria-label': 'Menu do adulto (segure)', html: svg(gear) });
-  holdToOpen(btn, () => {
+/**
+ * Engrenagem do canto: um toque abre uma janelinha com duas escolhas e nada mais —
+ * voltar para o jogo ou sair para a tela inicial.
+ */
+export function adultMenu(host: HTMLElement, opts: { onExit: () => void; exitNote: () => string }): HTMLElement {
+  const btn = h('button', { class: 'btn corner-btn menu-btn', type: 'button', 'aria-label': 'Menu', html: svg(gear) });
+  btn.addEventListener('click', () => {
     sfx.tap();
-    const soundBtn = button(h('div', { class: 'opt-inner', html: svg(note) }, h('span', {}, 'Sons')), () => {
-      opts.toggleSound();
-      soundBtn.classList.toggle('on', opts.sound());
-    }, `opt-btn${opts.sound() ? ' on' : ''}`, 'Sons');
     const ov = h(
       'div',
       { class: 'overlay menu-overlay' },
       h(
         'div',
         { class: 'modal menu-modal' },
-        h('h2', {}, 'Menu do adulto'),
-        h('div', { class: 'opt-row' }, soundBtn),
+        h('h2', {}, 'Menu'),
         h(
           'div',
           { class: 'choice-row' },
           button(svg(home), () => {
-            const ask = h(
-              'div',
-              { class: 'overlay' },
-              h(
-                'div',
-                { class: 'modal confirm-modal' },
-                h('div', { class: 'gate-text big' }, opts.exitQuestion),
-                h(
-                  'div',
-                  { class: 'choice-row' },
-                  button(svg(cross), () => ask.remove(), 'icon-btn no-btn', 'Não'),
-                  button(svg(check), () => {
-                    ask.remove();
-                    ov.remove();
-                    opts.onExit();
-                  }, 'icon-btn ok-btn', 'Sim'),
-                ),
-              ),
-            );
-            host.append(ask);
-          }, 'icon-btn home-btn', 'Sair da partida'),
-          button(svg(check), () => ov.remove(), 'icon-btn ok-btn', 'Continuar jogando'),
+            ov.remove();
+            opts.onExit();
+          }, 'icon-btn home-btn', 'Sair do jogo'),
+          button(svg(play), () => ov.remove(), 'icon-btn ok-btn', 'Continuar jogando'),
         ),
+        h('div', { class: 'caption' }, opts.exitNote()),
       ),
     );
     host.append(ov);

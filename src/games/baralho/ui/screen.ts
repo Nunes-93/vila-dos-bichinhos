@@ -8,7 +8,6 @@ import type { RoomClient } from '../../../net/client';
 import { button, h, svg, wait } from '../../../ui/dom';
 import { bump, celebrate, confetti } from '../../../ui/game/fx';
 import { look } from '../../../ui/look';
-import { difficultyInfo } from '../../ids';
 import { adultMenu, type MiniHooks } from '../../ui/shared';
 import { canPlay } from '../engine/engine';
 import { BCOLORS, type BColor, type BEvent, type BPlayer, type BView, type Card } from '../engine/types';
@@ -41,7 +40,7 @@ export class BaralhoScreen {
   constructor(private hooks: MiniHooks) {
     ensureSprite();
     this.v = hooks.client.mini as BView;
-    const menu = adultMenu(this.layer, { sound: hooks.sound, toggleSound: hooks.toggleSound, exitQuestion: hooks.exitQuestion, onExit: hooks.onExit });
+    const menu = adultMenu(this.layer, { onExit: hooks.onExit, exitNote: hooks.exitNote });
     this.el = h('div', { class: 'screen game-screen mini-screen bb-screen' }, this.others, this.table, this.meBar, this.hand, this.side, this.layer, menu);
     this.off.push(
       hooks.client.on('view', ({ view, events }) => this.update(view as BView, events as BEvent[])),
@@ -67,10 +66,6 @@ export class BaralhoScreen {
 
   private get myTurn(): boolean {
     return !!this.me && this.v.players[this.v.current]?.id === this.me.id;
-  }
-
-  private get showNumbers(): boolean {
-    return difficultyInfo(this.v.difficulty).numbers;
   }
 
   private playable(c: Card): boolean {
@@ -110,7 +105,7 @@ export class BaralhoScreen {
       case 'played': {
         sfx.card();
         const dst = this.table.querySelector('.bb-top');
-        if (src && dst) void this.fly(cardFace(e.card, this.showNumbers), src, dst.getBoundingClientRect());
+        if (src && dst) void this.fly(cardFace(e.card), src, dst.getBoundingClientRect());
         break;
       }
       case 'drew': {
@@ -118,7 +113,7 @@ export class BaralhoScreen {
         const mine = e.player === this.v.me;
         (e.cards ?? Array.from({ length: e.count }, () => null)).forEach((card, i) => {
           const dst = mine && card ? this.hand.querySelector(`[data-id="${card.id}"]`) : this.panelOf(e.player);
-          if (src && dst) void wait(i * 160).then(() => this.fly(card && mine ? cardFace(card, this.showNumbers) : cardBack(), src, dst.getBoundingClientRect()));
+          if (src && dst) void wait(i * 160).then(() => this.fly(card && mine ? cardFace(card) : cardBack(), src, dst.getBoundingClientRect()));
         });
         break;
       }
@@ -246,7 +241,7 @@ export class BaralhoScreen {
       { class: 'bb-rounds' },
       ...Array.from({ length: v.rounds }, (_, i) => h('div', { class: `bb-round-dot${i < v.round - 1 ? ' done' : i === v.round - 1 ? ' now' : ''}`, html: svg(crown) })),
     );
-    const topEl = h('div', { class: 'bb-top bb-card', html: top ? cardSvg(cardFace(top, this.showNumbers)) : '' });
+    const topEl = h('div', { class: 'bb-top bb-card', html: top ? cardSvg(cardFace(top)) : '' });
     this.table.replaceChildren(pile, topEl, h('div', { class: 'bb-table-side' }, swatch, direction), v.rounds > 1 ? rounds : h('div', {}));
   }
 
@@ -270,13 +265,14 @@ export class BaralhoScreen {
     const ph = v.phase;
     const n = me.hand.length;
     const step = Math.min(14, 120 / Math.max(1, n));
-    const hint = v.difficulty === 'passos';
+    // A ajuda acende as cartas que servem; em "Olho vivo" a criança acha sozinha.
+    const hint = v.difficulty !== 'olho';
     this.hand.replaceChildren(
       ...me.hand.map((c, i) => {
         const mid = (n - 1) / 2;
         const live = this.myTurn && (ph.kind === 'play' || (ph.kind === 'drawn' && ph.card === c.id));
         const ok = live && this.playable(c);
-        const el = button(cardSvg(cardFace(c, this.showNumbers)), () => this.tapCard(c, el), `bb-card bb-hand-card${ok && hint ? ' bb-hint' : ''}${ph.kind === 'drawn' && ph.card === c.id ? ' drawn' : ''}`, cardLabel(c, this.showNumbers), 200);
+        const el = button(cardSvg(cardFace(c)), () => this.tapCard(c, el), `bb-card bb-hand-card${ok && hint ? ' bb-hint' : ''}${ph.kind === 'drawn' && ph.card === c.id ? ' drawn' : ''}`, cardLabel(c), 200);
         el.dataset.id = String(c.id);
         el.style.setProperty('--x', `${(i - mid) * step}rem`);
         el.style.setProperty('--r', `${(i - mid) * Math.min(4, 24 / Math.max(1, n))}deg`);

@@ -44,7 +44,7 @@ export class CozinhaScreen {
   constructor(private hooks: MiniHooks) {
     this.v = hooks.client.mini as CView;
     this.viewAt = performance.now();
-    const menu = adultMenu(this.layer, { sound: hooks.sound, toggleSound: hooks.toggleSound, exitQuestion: hooks.exitQuestion, onExit: hooks.onExit });
+    const menu = adultMenu(this.layer, { onExit: hooks.onExit, exitNote: hooks.exitNote });
     this.el = h(
       'div',
       { class: 'screen game-screen mini-screen ck-screen' },

@@ -34,7 +34,7 @@ export class MemoriaScreen {
 
   constructor(private hooks: MiniHooks) {
     this.v = hooks.client.mini as MView;
-    const menu = adultMenu(this.layer, { sound: hooks.sound, toggleSound: hooks.toggleSound, exitQuestion: hooks.exitQuestion, onExit: hooks.onExit });
+    const menu = adultMenu(this.layer, { onExit: hooks.onExit, exitNote: hooks.exitNote });
     this.area.append(this.board);
     // O tabuleiro cabe inteiro, em qualquer tela: mede o espaço e dá às cartas o maior quadrado.
     if (typeof ResizeObserver !== 'undefined') {

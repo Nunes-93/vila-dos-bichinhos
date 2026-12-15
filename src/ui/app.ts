@@ -317,6 +317,15 @@ export class App {
    * dá para voltar depois; na sala de espera, a vaga é liberada.
    * Se este aparelho cuida da sala, ele continua cuidando dela e passa a assistir.
    */
+  /**
+   * Engrenagem: "Sair do jogo" é sempre voltar para a tela inicial, num toque só. Quem cuida da
+   * sala fecha a sala ao sair (a sala vive neste aparelho, então não dá para sair e deixá-la de pé).
+   */
+  private exitToHome(): void {
+    if (this.net?.hub) return this.closeRoom();
+    this.leaveNet();
+  }
+
   private leaveNet(goHome = true): void {
     const s = this.net;
     const over = s?.client.state?.phase.kind === 'over' || s?.client.mini?.phase.kind === 'over';
@@ -512,10 +521,8 @@ export class App {
       if (!first || this.soloHub !== hub) return;
       this.showMini(r.pick.game, {
         client,
-        sound: () => this.settings.sound,
-        toggleSound: () => this.updateSettings({ sound: !this.settings.sound }),
-        exitQuestion: 'Sair da partida?',
         onExit: () => void this.showHome(),
+        exitNote: () => 'A casinha volta para a tela inicial e a partida acaba.',
         onOver: (view) => void this.finishMini(r.pick.game, view, () => void this.playMiniSolo(r), () => void this.showHome()),
       });
     });
@@ -533,12 +540,8 @@ export class App {
     const game = session.client.config?.game ?? 'vila';
     this.showMini(game, {
       client: session.client,
-      sound: () => this.settings.sound,
-      toggleSound: () => this.updateSettings({ sound: !this.settings.sound }),
-      exitQuestion: session.hub
-        ? 'Sair da partida? Este aparelho continua cuidando da sala, e você pode voltar quando quiser.'
-        : 'Sair da partida? O computador joga por você e você pode voltar quando quiser.',
-      onExit: () => this.leaveNet(),
+      onExit: () => this.exitToHome(),
+      exitNote: () => (session.hub ? 'A casinha fecha a sala e volta para a tela inicial.' : 'A casinha sai da sala e volta para a tela inicial.'),
       onOver: (view) => {
         const again = session.client.isLeader || !!session.hub ? () => session.client.rematch() : null;
         // Marcar DEPOIS de montar o pódio: finishMini é assíncrono e o mount() zera o endShown.

@@ -19,7 +19,8 @@ da sala de espera mostra qual é. Cada partida terminada fica registrada com o j
 | **Cozinha da Vila** (atender o freguês) | atenção, sequência, tempo | pronto (regras abaixo) |
 
 Os jogos de contar têm três dificuldades, iguais para toda a sala: **Primeiros passos** (1 a 5),
-**Contador** (1 a 9) e **Olho vivo** (1 a 9 sem o número escrito, só contando os desenhos).
+**Contador** (1 a 9) e **Olho vivo** (1 a 9, e o jogo não acende mais o que dá para jogar).
+O número escrito nunca some das cartas: é por ele que se joga uma carta de outra cor.
 Os desenhos de quantidade usam sempre a mesma arrumação "tipo dado" (`src/games/pips.ts`).
 Na **Memória da Vila** não há número nenhum: a mesma escolha vira o tamanho do tabuleiro —
 **12, 18 ou 24 cartas**. Na **Cozinha da Vila** a mesma escolha vira o tamanho do pedido —
@@ -34,9 +35,9 @@ atenção (no Bicho Baralho, esquece a campainha), para não ser imbatível. Em 
 É o jogo de cartas clássico de "combinar cor ou número", com bichinhos no lugar das cores. Baralho
 de 108 cartas: 4 cores (céu, menta, pêssego, morango), cada uma com o seu bichinho (elefantinho,
 sapinho, raposinha, passarinho). Em cada cor tem um 0 (ninho vazio), dois de cada número de 1 a 9
-(os bichinhos arrumados como num dado; o número fica no canto e some em "Olho vivo") e duas de cada
+(os bichinhos arrumados como num dado, com o número no canto) e duas de cada
 carta de ação. Também há 4 coringas e 4 coringas +4. Em "Primeiros passos" os números vão só até 5
-(76 cartas) e as cartas que servem ficam destacadas.
+(76 cartas). As cartas que servem ficam destacadas, menos em "Olho vivo".
 
 - 7 cartas para cada um e uma carta de número na mesa. Na vez, joga uma carta da **mesma cor**, do
   **mesmo número** ou do **mesmo desenho de ação**. Também pode tocar no monte e comprar 1. Se a

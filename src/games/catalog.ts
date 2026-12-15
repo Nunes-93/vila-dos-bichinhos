@@ -121,7 +121,7 @@ export const GAMES: GameInfo[] = [
   { id: 'cozinha', name: 'Cozinha da Vila', color: '#FF9F1C', art: kitchenArt, ready: true },
 ];
 
-/** Desenho do nível: bolinhas tipo dado (com o número), ou o olho (sem número). */
+/** Desenho do nível: bolinhas tipo dado com o número, e o olho quando não há ajuda. */
 export function levelArt(d: Difficulty): string {
   const dot = '<circle cx="50" cy="50" r="40" fill="#4CC163" stroke="#4A3428" stroke-width="8"/>';
   const num = (n: number, x: number, y: number) => `<text x="${x}" y="${y}" font-family="'Baloo 2', sans-serif" font-weight="800" font-size="30" fill="#4A3428" text-anchor="middle">${n}</text>`;
@@ -138,7 +138,13 @@ export function gameInfo(id: GameId | undefined): GameInfo {
 // O "nível" tem cara diferente em cada jogo: aqui ficam o título, o desenho, o nome e a
 // explicação, para a sala, o assistente e a tela de mudar a regra dizerem sempre a mesma coisa.
 
-const LEVEL_DESC: Record<Difficulty, string> = { passos: 'De 1 a 5, com o número.', contador: 'De 1 a 9, com o número.', olho: 'De 1 a 9, sem o número: só contando.' };
+// No Bicho Baralho o nível muda o tamanho do baralho e a ajuda. O número escrito nunca some:
+// é por ele que se joga uma carta de outra cor.
+const LEVEL_DESC: Record<Difficulty, string> = {
+  passos: 'Cartas de 0 a 5, e o jogo acende o que dá para jogar.',
+  contador: 'Cartas de 0 a 9, e o jogo acende o que dá para jogar.',
+  olho: 'Cartas de 0 a 9, e você acha sozinho o que dá para jogar.',
+};
 const CARDS_DESC: Record<Difficulty, string> = { passos: 'Tabuleiro pequeno, para começar.', contador: 'Um pouco maior.', olho: 'Tabuleiro cheio, bem difícil.' };
 const ORDER_DESC: Record<Difficulty, string> = { passos: 'Pedido curtinho e freguês paciente.', contador: 'Mais coisas no balcão.', olho: 'Pedido grande e freguês apressado.' };
 

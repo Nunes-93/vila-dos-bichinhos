@@ -47,8 +47,11 @@ function wildWheel(cx: number, cy: number, r: number): string {
   return quads + BCOLORS.map((c, i) => animal(c, pos[i][0], pos[i][1], r * 0.78)).join('');
 }
 
-/** Frente da carta (viewBox 100×140). `showNumber` = false em "Olho vivo" (só os bichinhos). */
-export function cardFace(card: Card, showNumber: boolean): string {
+/**
+ * Frente da carta (viewBox 100×140). O número fica SEMPRE escrito no canto: é por ele que se
+ * joga uma carta de outra cor, então esconder o número deixava o jogo sem saída.
+ */
+export function cardFace(card: Card): string {
   const col = card.color ? colorOf(card.color) : WILD;
   const frame = `<rect x="3" y="3" width="94" height="134" rx="12" fill="#fff" stroke="${O}" stroke-width="4"/><rect x="10" y="10" width="80" height="120" rx="8" fill="${col.light}" stroke="${col.main}" stroke-width="4"/>`;
   const c = card.color;
@@ -69,10 +72,10 @@ export function cardFace(card: Card, showNumber: boolean): string {
   }
   // Número: os bichinhos arrumados como num dado (o 0 é um ninho vazio).
   if (card.n === 0) {
-    return `${frame}<ellipse cx="50" cy="82" rx="28" ry="12" fill="none" stroke="${col.dark}" stroke-width="5" stroke-dasharray="7 6"/>${showNumber ? text(0, 22, 33, 25, col.dark) : ''}`;
+    return `${frame}<ellipse cx="50" cy="82" rx="28" ry="12" fill="none" stroke="${col.dark}" stroke-width="5" stroke-dasharray="7 6"/>${text(0, 22, 33, 25, col.dark)}`;
   }
   const pips = pipsSvg(card.n, use(c!), 12, 40, 76, card.n <= 4 ? 1.3 : card.n <= 6 ? 1.1 : 1);
-  return `${frame}${pips}${showNumber ? text(card.n, 22, 33, 25, col.dark) : ''}`;
+  return `${frame}${pips}${text(card.n, 22, 33, 25, col.dark)}`;
 }
 
 /** Costas da carta (monte e mãos dos outros). */
@@ -86,12 +89,12 @@ export function cardSvg(inner: string): string {
 }
 
 /** Nome da carta para leitores de tela (adultos). */
-export function cardLabel(c: Card, numbers: boolean): string {
+export function cardLabel(c: Card): string {
   if (c.act === 'coringa') return 'Coringa';
   if (c.act === 'mais4') return 'Coringa mais 4';
   const color = colorOf(c.color!).name;
   if (c.act === 'pular') return `Pular ${color}`;
   if (c.act === 'inverter') return `Inverter ${color}`;
   if (c.act === 'mais2') return `Mais 2 ${color}`;
-  return numbers ? `${c.n} ${color}` : `${COLOR_ANIMAL[c.color!]} ${color}`;
+  return `${c.n} ${color}`;
 }

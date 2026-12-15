@@ -2,7 +2,7 @@
 
 export type GameId = 'vila' | 'baralho' | 'memoria' | 'cozinha';
 
-/** Vale para todos da sala. "Olho vivo" esconde o número escrito: só contando os desenhos. */
+/** Vale para todos da sala: muda o tamanho do baralho, do tabuleiro, do pedido e da ajuda. */
 export type Difficulty = 'passos' | 'contador' | 'olho';
 
 export interface DifficultyInfo {
@@ -10,14 +10,12 @@ export interface DifficultyInfo {
   name: string;
   /** Maior quantidade que aparece (1 até este número). */
   max: number;
-  /** Mostra o número escrito ao lado dos desenhos. */
-  numbers: boolean;
 }
 
 export const DIFFICULTIES: DifficultyInfo[] = [
-  { id: 'passos', name: 'Primeiros passos', max: 5, numbers: true },
-  { id: 'contador', name: 'Contador', max: 9, numbers: true },
-  { id: 'olho', name: 'Olho vivo', max: 9, numbers: false },
+  { id: 'passos', name: 'Primeiros passos', max: 5 },
+  { id: 'contador', name: 'Contador', max: 9 },
+  { id: 'olho', name: 'Olho vivo', max: 9 },
 ];
 
 export function difficultyInfo(id: Difficulty | undefined): DifficultyInfo {
