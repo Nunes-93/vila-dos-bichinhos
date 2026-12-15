@@ -1,5 +1,15 @@
 apply plugin: 'com.android.application'
 
+// A chave que assina o APK fica FORA do repositório; o caminho e a senha vêm de
+// android/keystore.properties, que também não vai para o git. Sem esse arquivo o
+// projeto ainda compila (o APK sai sem assinatura de release, só para teste).
+def chaveProps = new Properties()
+def chaveArquivo = rootProject.file('keystore.properties')
+if (chaveArquivo.exists()) {
+    chaveArquivo.withInputStream { chaveProps.load(it) }
+}
+def temChave = chaveProps.containsKey('storeFile') && file(chaveProps['storeFile']).exists()
+
 android {
     namespace = "br.com.viladasmoedinhas.app"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -7,8 +17,8 @@ android {
         applicationId "br.com.viladasmoedinhas.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode 10000
+        versionName "1.0.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,10 +26,23 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    if (temChave) {
+        signingConfigs {
+            release {
+                storeFile file(chaveProps['storeFile'])
+                storePassword chaveProps['storePassword']
+                keyAlias chaveProps['keyAlias']
+                keyPassword chaveProps['keyPassword']
+            }
+        }
+    }
     buildTypes {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            if (temChave) {
+                signingConfig signingConfigs.release
+            }
         }
     }
 }

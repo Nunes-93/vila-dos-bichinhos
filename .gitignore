@@ -5,3 +5,8 @@ dist
 # Android
 apk/
 android/local.properties
+
+# Chave que assina o APK (fica fora do repositório; isto aqui é só o cinto de segurança)
+android/keystore.properties
+*.jks
+*.keystore
