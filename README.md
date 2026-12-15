@@ -16,12 +16,14 @@ da sala de espera mostra qual é. Cada partida terminada fica registrada com o j
 | **Vila das Moedinhas** (tabuleiro "compra e passa pela casa") | contar casas, moedinhas | pronto (regras abaixo) |
 | **Bicho Baralho** (combina cor, número ou ação) | cores, quantidades 0 a 9, estratégia | pronto (regras abaixo) |
 | **Memória da Vila** (pares iguais) | memória, atenção | pronto (regras abaixo) |
+| **Cozinha da Vila** (atender o freguês) | atenção, sequência, tempo | pronto (regras abaixo) |
 
 Os jogos de contar têm três dificuldades, iguais para toda a sala: **Primeiros passos** (1 a 5),
 **Contador** (1 a 9) e **Olho vivo** (1 a 9 sem o número escrito, só contando os desenhos).
 Os desenhos de quantidade usam sempre a mesma arrumação "tipo dado" (`src/games/pips.ts`).
 Na **Memória da Vila** não há número nenhum: a mesma escolha vira o tamanho do tabuleiro —
-**12, 18 ou 24 cartas**.
+**12, 18 ou 24 cartas**. Na **Cozinha da Vila** a mesma escolha vira o tamanho do pedido —
+**2, 3 ou 4 coisas** (e um balcão com 4, 6 ou 10 coisas, com o freguês mais ou menos apressado).
 
 Nos jogos novos, "sozinho" é uma sala só neste aparelho: a criança e 1 a 3 bichinhos do computador
 (selo de robô). O computador joga com 1 a 2 s de atraso e erra de propósito cerca de 10% das provas de
@@ -143,6 +145,30 @@ nenhum — o que a criança treina é lembrar onde viu a figura.
 - O computador lembra só parte do que apareceu (quanto menor o tabuleiro, menos ele lembra) e
   ainda erra de propósito ~10% das vezes em que sabe o par — dá para ganhar dele.
 - Acaba quando o tabuleiro esvazia; vence quem tem mais pares (empate: todos esses).
+
+## Cozinha da Vila
+
+Uma lanchonete de bichinhos. **Cada criança tem a sua cozinha e o seu freguês**: ninguém espera a
+vez de ninguém, e uma criança de 4 anos não fica parada esperando uma de 7. No fim do tempo, vence
+quem atendeu mais fregueses (empate: todos esses).
+
+- O freguês senta no balcão e mostra num balão o que quer — **só figuras**, de 2 a 4 coisas
+  (a escolha da configuração). A ordem de montar não importa; o que já está na bandeja fica
+  apagadinho e ganha um tiquinho verde.
+- **Coisa pronta** (pão, queijo, alface, tomate, morango, biscoito): é só tocar e ela vai para a
+  bandeja. **Hambúrguer, batata e ovo** vão para a **chapa**; **suco e leite** vão para a
+  **torneira**: a criança **segura o dedo** no botão e a comida vai dourando (ou o copo vai
+  enchendo) enquanto uma barrinha mostra o ponto. Soltou cedo, está cru; esqueceu, queima — nos
+  dois casos é só fazer outro, sem perder ponto nenhum.
+- Tocar numa coisa que o freguês não pediu não tira nada: é só um "ops" e o botão balança.
+- Quando a bandeja fecha o pedido, o **sino acende**: tocar nele entrega, o freguês come e já
+  chega outro.
+- O freguês tem paciência (uma barrinha embaixo dele). Quando acaba, ele vai embora **sem bronca
+  nenhuma** e chega outro na hora.
+- A rodada dura 90 a 110 s, conforme o nível. O computador cozinha num ritmo de criança (uns 6 ou
+  7 fregueses por rodada), às vezes tira a comida crua e de vez em quando deixa queimar — dá para
+  ganhar dele.
+- Em rede, todo mundo vê em cima como vão as cozinhas dos amigos, na hora.
 
 ## Jogar em rede (mesmo Wi-Fi)
 

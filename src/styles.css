@@ -1265,3 +1265,107 @@ body[data-screen="game"]:has(.mv-screen) { background: #A98FDC; }
 .mv-layer { position: absolute; inset: 0; pointer-events: none; z-index: 20; }
 .mv-layer > * { pointer-events: auto; }
 body.resting :is(.mv-player.current .mv-avatar, .mv-player.thinking .mv-avatar) { animation-play-state: paused; }
+
+/* ===================================================================== Cozinha da Vila */
+.ck-screen { background: radial-gradient(ellipse at 50% 26%, #FFE9C7, #F0A94E); overflow: hidden;
+  display: flex; flex-direction: column; align-items: center; padding: 14rem 0 0; gap: 1.6rem; }
+body[data-screen="game"]:has(.ck-screen) { background: #F0A94E; }
+
+/* em cima: uma cozinha por bichinho (quantos fregueses atendeu) e o relógio da rodada */
+.ck-top { position: absolute; top: 1.6rem; left: 50%; translate: -50% 0; display: flex; align-items: center; gap: 2rem; }
+.ck-player { position: relative; display: flex; align-items: center; gap: 1rem; padding: .7rem 2rem .7rem .8rem; border-radius: 3rem; background: #fff;
+  border: .7rem solid var(--pc); box-shadow: 0 .8rem 0 rgba(74,52,40,.2); }
+.ck-player.me { box-shadow: 0 0 0 .7rem #ffd23f, 0 .8rem 0 .7rem rgba(74,52,40,.2); }
+.ck-player.out { opacity: .4; filter: grayscale(.8); }
+.ck-avatar { width: 8.6rem; height: 9rem; flex: none; }
+.ck-player-info { display: flex; flex-direction: column; gap: .2rem; }
+.ck-name { font-size: 2.4rem; font-weight: 800; line-height: 1; }
+.ck-served { display: flex; align-items: center; gap: .6rem; font-size: 4rem; font-weight: 800; line-height: 1; }
+.ck-star { width: 4.6rem; height: 4.6rem; flex: none; }
+.ck-robot { position: absolute; right: -1.8rem; top: -1.8rem; width: 5rem; height: 5rem; background: #fff; border-radius: 50%; }
+.ck-time { display: flex; align-items: center; gap: 1rem; padding: .8rem 2rem; border-radius: 3rem; background: #fff6da; border: .6rem solid var(--ink); }
+.ck-time-icon { width: 5rem; height: 5rem; flex: none; }
+.ck-time-bar { width: 18rem; height: 2.6rem; border-radius: 1.3rem; background: #E6D5B8; overflow: hidden; }
+.ck-time-fill { height: 100%; background: var(--green); border-radius: 1.3rem; transition: width .5s linear; }
+.ck-time.hurry { animation: pulse 1s ease-in-out infinite; }
+.ck-time.hurry .ck-time-fill { background: #F25C54; }
+
+/* o meio: o freguês com o balão do pedido, a chapa, a bandeja e o sino */
+.ck-stage { flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; gap: 5rem; padding: 0 4rem; }
+.ck-client { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1.6rem; flex: none; }
+.ck-bubble { position: relative; display: flex; justify-content: center; gap: 1.4rem; padding: 1.6rem 2rem; border-radius: 3rem;
+  background: #fff; border: .7rem solid var(--ink); box-shadow: 0 .8rem 0 rgba(74,52,40,.2); }
+.ck-bubble::after { content: ''; position: absolute; left: 50%; bottom: -2.6rem; translate: -50% 0; width: 0; height: 0;
+  border: 1.5rem solid transparent; border-top: 2.6rem solid #fff; filter: drop-shadow(0 .6rem 0 var(--ink)); }
+.ck-want { position: relative; width: 11rem; height: 11rem; }
+/* o que já está na bandeja fica apagadinho e ganha um tiquinho verde */
+.ck-want.done svg { opacity: .28; }
+.ck-want.done { scale: .88; }
+.ck-want.done::before { content: ''; position: absolute; right: -.8rem; bottom: -.4rem; width: 4.6rem; height: 4.6rem; border-radius: 50%;
+  background: var(--green); border: .5rem solid var(--ink); }
+.ck-want.done::after { content: ''; position: absolute; right: .7rem; bottom: 1.9rem; width: 2.2rem; height: 1.1rem;
+  border-left: .6rem solid #fff; border-bottom: .6rem solid #fff; rotate: -45deg; }
+.ck-client-avatar { width: 28rem; height: 29rem; }
+.ck-client.waiting .ck-client-avatar { animation: tilt .9s ease-in-out infinite alternate; }
+.ck-client.impatient .ck-client-avatar { animation: wiggle .6s ease-in-out infinite; }
+.ck-patience { width: 26rem; height: 2.8rem; border-radius: 1.3rem; background: #E6D5B8; border: .5rem solid var(--ink); overflow: hidden; }
+.ck-patience-fill { height: 100%; background: var(--green); transition: width .5s linear; }
+.ck-client.waiting .ck-patience-fill { background: #FFD23F; }
+.ck-client.impatient .ck-patience-fill { background: #F25C54; }
+.ck-closed { padding: 2rem 3rem; border-radius: 3rem; background: #fff; border: .7rem solid var(--ink); font-size: 4rem; font-weight: 800; }
+
+.ck-work { display: flex; flex-direction: column; align-items: center; gap: 1.6rem; }
+.ck-bench { display: flex; align-items: flex-end; gap: 3rem; }
+
+/* a chapa (ou a torneira): a comida doura enquanto o dedo segura e a barrinha mostra o ponto */
+.ck-pan { position: relative; width: 36rem; height: 32rem; flex: none; }
+.ck-pan-art { position: absolute; left: 50%; translate: -50% 0; bottom: -2.6rem; width: 36rem; height: 36rem; }
+.ck-pan-art svg, .ck-cooking svg, .ck-tray-art svg, .ck-tray-item svg, .ck-want svg, .ck-item-art svg { width: 100%; height: 100%; display: block; }
+.ck-cooking { position: absolute; left: 50%; translate: -50% 0; bottom: 7.5rem; width: 24rem; height: 24rem; filter: drop-shadow(0 .5rem 0 rgba(74,52,40,.25)); }
+.ck-pan.on .ck-cooking { animation: sizzle .3s ease-in-out infinite alternate; }
+.ck-pan.drink .ck-cooking { width: 21rem; height: 21rem; bottom: 3.2rem; animation: none; }
+@keyframes sizzle { to { transform: translateY(-.6rem); } }
+.ck-bar { position: absolute; left: 2rem; right: 2rem; bottom: 0; height: 3.6rem; border-radius: 1.8rem; background: #E6D5B8; border: .5rem solid var(--ink); overflow: hidden; }
+.ck-bar-good { position: absolute; top: 0; bottom: 0; right: 0; background: rgba(76,193,99,.5); }
+.ck-bar-fill { position: absolute; top: 0; bottom: 0; left: 0; background: #FF9F1C; }
+.ck-pan.good .ck-bar-fill { background: var(--green); }
+.ck-pan.good .ck-cooking { filter: drop-shadow(0 0 1.4rem #4CC163) drop-shadow(0 .5rem 0 rgba(74,52,40,.25)); }
+.ck-flash { position: absolute; left: 50%; bottom: 15rem; translate: -50% 0; width: 16rem; height: 16rem; pointer-events: none; animation: ck-flash 1s ease-out forwards; }
+.ck-flash .ck-smoke { width: 100%; height: 100%; }
+.ck-flash .ck-raw-mark { width: 100%; height: 100%; border-radius: 50%; background: #EAF6FF; border: .7rem solid var(--ink);
+  background-image: radial-gradient(circle at 36% 40%, var(--ink) 1.2rem, transparent 1.3rem), radial-gradient(circle at 64% 40%, var(--ink) 1.2rem, transparent 1.3rem),
+    radial-gradient(circle at 50% 92%, transparent 3.4rem, var(--ink) 3.5rem, var(--ink) 4.2rem, transparent 4.3rem); }
+@keyframes ck-flash { from { opacity: 0; transform: translateY(2rem); } 30% { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-3rem); } }
+
+/* a bandeja: o pedido vai sendo montado aqui */
+.ck-tray { position: relative; width: 30rem; height: 17rem; flex: none; }
+.ck-tray-art { position: absolute; left: 50%; translate: -50% 0; bottom: -6.4rem; width: 32rem; height: 32rem; }
+.ck-tray-items { position: absolute; left: 0; right: 0; bottom: 5.2rem; display: flex; justify-content: center; align-items: flex-end; gap: 1rem; }
+.ck-tray-item { width: 9.6rem; height: 9.6rem; filter: drop-shadow(0 .4rem 0 rgba(74,52,40,.25)); }
+.ck-pop { animation: ck-pop .5s ease; }
+@keyframes ck-pop { 35% { transform: scale(1.08) rotate(-2deg); } 70% { transform: scale(1.03); } }
+
+/* o sino: acende quando o pedido está completo */
+.ck-bell { width: 20rem; height: 20rem; flex: none; border-radius: 50%; background: #fff; border: .8rem solid var(--ink);
+  display: grid; place-items: center; opacity: .5; filter: grayscale(.8); transition: opacity .2s, filter .2s; }
+.ck-bell.ready { opacity: 1; filter: none; background: #FFF6DA; box-shadow: 0 0 0 .8rem #ffd23f, 0 1rem 0 rgba(74,52,40,.2); animation: pulse 1s ease-in-out infinite; }
+.ck-bell.ready:active { translate: 0 .6rem; }
+.ck-bell-art { width: 13rem; height: 13rem; }
+
+/* o balcão: um botão por coisa (o que o freguês pediu fica brilhando) */
+.ck-counter { display: flex; justify-content: center; align-items: center; gap: 1.6rem; width: 100%; padding: 1.8rem 2rem 2.4rem;
+  border-radius: 3.4rem 3.4rem 0 0; background: #E2B27A; border: .7rem solid var(--ink); border-bottom: 0; box-shadow: inset 0 .8rem 0 rgba(255,255,255,.35); }
+.ck-item { position: relative; flex: none; width: calc((100% - (var(--n, 6) - 1) * 1.6rem) / var(--n, 6)); max-width: 17rem; aspect-ratio: 1;
+  border-radius: 2.4rem; background: #FFF6DA; border: .6rem solid var(--ink); display: grid; place-items: center; padding: .8rem;
+  touch-action: none; user-select: none; -webkit-user-select: none; opacity: .6; transition: opacity .2s, box-shadow .2s; }
+.ck-item.live { opacity: 1; }
+.ck-item.want { background: #fff; box-shadow: 0 0 0 .7rem #ffd23f; }
+.ck-item.live:active { translate: 0 .6rem; }
+.ck-item.busy { opacity: .4; }
+.ck-item-art { width: 100%; height: 100%; pointer-events: none; }
+.ck-hold { position: absolute; right: -.9rem; bottom: -.9rem; width: 4.8rem; height: 4.8rem; border-radius: 50%; background: #fff; border: .5rem solid var(--ink);
+  background-image: radial-gradient(circle at 50% 50%, #FF9F1C 1rem, transparent 1.1rem); }
+.ck-item.want .ck-hold { animation: pulse 1s ease-in-out infinite; }
+.ck-layer { position: absolute; inset: 0; pointer-events: none; z-index: 20; }
+.ck-layer > * { pointer-events: auto; }
+body.resting :is(.ck-client-avatar, .ck-time.hurry, .ck-bell.ready, .ck-pan.on .ck-cooking) { animation-play-state: paused; }

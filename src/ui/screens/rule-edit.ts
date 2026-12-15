@@ -3,7 +3,7 @@
 // vale para todos (o anfitrião manda a regra nova para todos os aparelhos).
 
 import { check, clock, coin, crown, dieFace, hourglass, lap, noCoins } from '../../art/icons';
-import { DIFFICULTIES, GAMES, levelArt, memoryBoardArt, memoryCards, type Difficulty } from '../../games/catalog';
+import { DIFFICULTIES, GAMES, levelDesc, levelIcon, levelName, levelTitle } from '../../games/catalog';
 import { MAX_RENT_EXTRA, type LobbyConfig } from '../../net/protocol';
 import type { Die } from '../../engine/types';
 import { sfx } from '../../audio/sound';
@@ -53,8 +53,7 @@ export function openRuleEdit(host: HTMLElement, rule: RuleId, start: LobbyConfig
 
   function render(): void {
     const game = cfg.game ?? 'vila';
-    const memory = game === 'memoria';
-    title.textContent = rule === 'difficulty' && memory ? 'Quantas cartas?' : rule === 'amount' && cfg.endMode === 'time' ? 'Quanto tempo?' : TITLE[rule];
+    title.textContent = rule === 'difficulty' ? levelTitle(game) : rule === 'amount' && cfg.endMode === 'time' ? 'Quanto tempo?' : TITLE[rule];
     const parts: HTMLElement[] = [];
     if (rule === 'game') {
       const cards = GAMES.map((g) => {
@@ -76,13 +75,11 @@ export function openRuleEdit(host: HTMLElement, rule: RuleId, start: LobbyConfig
       parts.push(shelf.el);
     } else if (rule === 'difficulty') {
       const d = cfg.difficulty ?? 'passos';
-      const desc: Record<Difficulty, string> = { passos: 'De 1 a 5, com o número.', contador: 'De 1 a 9, com o número.', olho: 'De 1 a 9, sem o número: só contando.' };
-      const cards: Record<Difficulty, string> = { passos: 'Tabuleiro pequeno, para começar.', contador: 'Um pouco maior.', olho: 'Tabuleiro cheio, bem difícil.' };
       parts.push(h('div', { class: 'choices three' }, ...DIFFICULTIES.map((x) =>
         optionCard({
-          icon: memory ? memoryBoardArt(x.id) : levelArt(x.id),
-          label: memory ? `${memoryCards(x.id)} cartas` : x.name,
-          desc: memory ? cards[x.id] : desc[x.id],
+          icon: levelIcon(game, x.id),
+          label: levelName(game, x.id),
+          desc: levelDesc(game, x.id),
           on: d === x.id,
           pick: () => set({ difficulty: x.id }),
         }),

@@ -5,10 +5,13 @@ import { squareArtFor } from '../art';
 import { coin } from '../art/icons';
 import { PLAYER_COLORS } from '../art/palette';
 import { look } from '../ui/look';
+import { ORDER_SIZE } from './cozinha/engine/types';
+import { chapa, hamburguer, itemArt, suco } from './cozinha/ui/art';
 import { PAIRS } from './memoria/engine/types';
 import { pipsSvg } from './pips';
 
 export { DIFFICULTIES, difficultyInfo, type Difficulty, type DifficultyInfo, type GameId } from './ids';
+import { difficultyInfo } from './ids';
 import type { Difficulty, GameId } from './ids';
 
 export interface GameInfo {
@@ -80,10 +83,42 @@ export function memoryBoardArt(d: Difficulty): string {
   }).join('');
 }
 
+/** Cozinha da Vila: o freguês no balcão, o lanche e o copo prontos e a chapa ao fundo. */
+function kitchenArt(): string {
+  return (
+    `<rect x="4" y="4" width="92" height="92" rx="12" fill="#FFE1A8" stroke="${O}" stroke-width="4"/>` +
+    `<g transform="translate(54 8) scale(.32)">${chapa}</g>` +
+    bicho('coelho', 2, 12, 0.46) +
+    `<g transform="translate(36 28) scale(.4)">${hamburguer(1)}</g>` +
+    `<g transform="translate(66 30) scale(.32)">${suco(1)}</g>` +
+    `<rect x="4" y="62" width="92" height="18" rx="6" fill="#E2B27A" stroke="${O}" stroke-width="4"/>` +
+    `<path d="M14 70 H86" stroke="#C08E57" stroke-width="4" stroke-linecap="round"/>`
+  );
+}
+
+/** Na Cozinha o "nível" é o tamanho do pedido: o balãozinho com 2, 3 ou 4 coisas. */
+export function orderArt(d: Difficulty): string {
+  const picks = (['hamburguer', 'pao', 'suco', 'queijo'] as const).slice(0, ORDER_SIZE[d] ?? 2);
+  const cols = picks.length === 4 ? 2 : picks.length;
+  const rows = Math.ceil(picks.length / cols);
+  const cw = 76 / cols;
+  const ch = 54 / rows;
+  const s = (Math.min(cw, ch) * 0.94) / 100;
+  const art = picks
+    .map((it, i) => {
+      const cx = 12 + (i % cols) * cw + cw / 2;
+      const cy = 16 + Math.floor(i / cols) * ch + ch / 2;
+      return `<g transform="translate(${(cx - 50 * s).toFixed(1)} ${(cy - 50 * s).toFixed(1)}) scale(${s.toFixed(3)})">${itemArt(it)}</g>`;
+    })
+    .join('');
+  return `<path d="M30 72 L24 92 L52 74Z" fill="#fff" stroke="${O}" stroke-width="4" stroke-linejoin="round"/><rect x="6" y="10" width="88" height="64" rx="16" fill="#fff" stroke="${O}" stroke-width="4.5"/>${art}`;
+}
+
 export const GAMES: GameInfo[] = [
   { id: 'vila', name: 'Vila das Moedinhas', color: '#4CC163', art: boardArt, ready: true },
   { id: 'baralho', name: 'Bicho Baralho', color: '#4D96FF', art: cardsArt, ready: true },
   { id: 'memoria', name: 'Memória da Vila', color: '#9B5DE5', art: memoryArt, ready: true },
+  { id: 'cozinha', name: 'Cozinha da Vila', color: '#FF9F1C', art: kitchenArt, ready: true },
 ];
 
 /** Desenho do nível: bolinhas tipo dado (com o número), ou o olho (sem número). */
@@ -97,4 +132,28 @@ export function levelArt(d: Difficulty): string {
 
 export function gameInfo(id: GameId | undefined): GameInfo {
   return GAMES.find((g) => g.id === (id ?? 'vila')) ?? GAMES[0];
+}
+
+// ---------------------------------------------------------------------------
+// O "nível" tem cara diferente em cada jogo: aqui ficam o título, o desenho, o nome e a
+// explicação, para a sala, o assistente e a tela de mudar a regra dizerem sempre a mesma coisa.
+
+const LEVEL_DESC: Record<Difficulty, string> = { passos: 'De 1 a 5, com o número.', contador: 'De 1 a 9, com o número.', olho: 'De 1 a 9, sem o número: só contando.' };
+const CARDS_DESC: Record<Difficulty, string> = { passos: 'Tabuleiro pequeno, para começar.', contador: 'Um pouco maior.', olho: 'Tabuleiro cheio, bem difícil.' };
+const ORDER_DESC: Record<Difficulty, string> = { passos: 'Pedido curtinho e freguês paciente.', contador: 'Mais coisas no balcão.', olho: 'Pedido grande e freguês apressado.' };
+
+export function levelTitle(game: GameId | undefined): string {
+  return game === 'memoria' ? 'Quantas cartas?' : game === 'cozinha' ? 'Pedidos de quantas coisas?' : 'Qual nível?';
+}
+
+export function levelIcon(game: GameId | undefined, d: Difficulty): string {
+  return game === 'memoria' ? memoryBoardArt(d) : game === 'cozinha' ? orderArt(d) : levelArt(d);
+}
+
+export function levelName(game: GameId | undefined, d: Difficulty): string {
+  return game === 'memoria' ? `${memoryCards(d)} cartas` : game === 'cozinha' ? `${ORDER_SIZE[d] ?? 2} coisas` : difficultyInfo(d).name;
+}
+
+export function levelDesc(game: GameId | undefined, d: Difficulty): string {
+  return (game === 'memoria' ? CARDS_DESC : game === 'cozinha' ? ORDER_DESC : LEVEL_DESC)[d];
 }

@@ -104,13 +104,13 @@ O arquivo `.github/workflows/android-apk.yml` faz tudo na nuvem do GitHub:
 
 ## 5. Jogar em rede (mesmo Wi-Fi)
 
-Todos os aparelhos precisam ter **a mesma versão do app** (a rede está na versão 2; um app antigo
+Todos os aparelhos precisam ter **a mesma versão do app** (a rede está na versão 3; um app antigo
 recebe o aviso de versão e não entra).
 
 Todos os aparelhos precisam estar **no mesmo Wi-Fi**. Na tela inicial, toque em **Jogar em rede**.
 
 - **Criar uma sala (no tablet ou celular):** toque em **Criar sala** e responda, uma pergunta por
-  tela: qual jogo (Vila das Moedinhas, Bicho Baralho ou Memória da Vila; nos novos, o nível ou o tamanho do tabuleiro, e no Bicho Baralho as rodadas), como o jogo acaba, quantas voltas ou quanto tempo (se for o caso), se dados iguais jogam de
+  tela: qual jogo (Vila das Moedinhas, Bicho Baralho, Memória da Vila ou Cozinha da Vila; nos novos, o nível, o tamanho do tabuleiro ou do pedido, e no Bicho Baralho as rodadas), como o jogo acaba, quantas voltas ou quanto tempo (se for o caso), se dados iguais jogam de
   novo e o aluguel. Por último, o nome da sala e, se quiser, uma senha só de números. Este aparelho
   vira o "servidor" da sala.
 - **Entrar:**
