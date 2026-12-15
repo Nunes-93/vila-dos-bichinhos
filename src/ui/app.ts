@@ -324,9 +324,11 @@ export class App {
     // e a tela inicial mostra "Voltar para a sala".
     const canReturn = !!s && !!s.target && !over && (!!s.client.state || !!s.client.mini);
     if (!canReturn) void removeKey('lastRoom');
-    // Partida já acabou: quem cuida da sala fecha a sala; os outros só saem.
-    if (s?.hub && over) return this.closeRoom();
-    // Quem cuida da sala saiu da partida: o aparelho continua servindo (e assistindo), a sala não morre.
+    // Quem cuida da sala continua servindo SÓ enquanto há partida rolando: aí faz sentido ele
+    // sair do jogo e deixar a sala de pé para os amigos. Na sala de espera ou no pódio não há
+    // nada para segurar, e ficar na sala fazia o botão "Sair" parecer que não funcionava.
+    const emPartida = !!s?.client.state || !!s?.client.mini;
+    if (s?.hub && (over || !emPartida)) return this.closeRoom();
     if (s?.hub && goHome) {
       s.client.forfeit();
       if (!s.client.state) this.showLobby(s); // sala de espera: mostra "entrar de novo / fechar"
@@ -539,8 +541,11 @@ export class App {
       onExit: () => this.leaveNet(),
       onOver: (view) => {
         const again = session.client.isLeader || !!session.hub ? () => session.client.rematch() : null;
-        void this.finishMini(game, view, again, () => this.leaveNet());
-        this.endShown = session;
+        // Marcar DEPOIS de montar o pódio: finishMini é assíncrono e o mount() zera o endShown.
+        // Sem isto, "Jogar de novo" voltava a sala para a espera e a tela ficava parada no pódio.
+        void this.finishMini(game, view, again, () => this.leaveNet()).then(() => {
+          if (this.net === session) this.endShown = session;
+        });
       },
     });
   }

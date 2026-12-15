@@ -148,17 +148,19 @@ export function lobbyScreen(o: LobbyOptions): { el: HTMLElement; destroy: () => 
 
     const enough = client.seats.filter((x) => x.connected).length >= 2;
     const playing = client.playing;
+    // Quem cuida da sala não "sai" dela: sair daqui fecha a sala para todo mundo, então o
+    // botão diz isso. Quem só entrou tem o "Sair" de sempre.
     footer.replaceChildren(
-      playing
-        ? button(h('div', { class: 'btn-stack' }, h('div', { class: 'nav-icon', html: svg(home) }), h('span', {}, 'Sair')), () => {
+      o.onCloseRoom
+        ? button(h('div', { class: 'btn-stack' }, h('div', { class: 'nav-icon', html: svg(home) }), h('span', {}, 'Fechar a sala')), () => {
             sfx.tap();
-            o.onLeave();
-          }, 'big-btn nav-btn back-btn', 'Sair da sala')
-        : o.onCloseRoom
-          ? button('Fechar a sala', () => {
+            o.onCloseRoom!();
+          }, 'big-btn nav-btn back-btn', 'Fechar a sala')
+        : playing
+          ? button(h('div', { class: 'btn-stack' }, h('div', { class: 'nav-icon', html: svg(home) }), h('span', {}, 'Sair')), () => {
               sfx.tap();
-              o.onCloseRoom!();
-            }, 'small-btn ghost', 'Fechar a sala')
+              o.onLeave();
+            }, 'big-btn nav-btn back-btn', 'Sair da sala')
           : h('div', {}),
       h('div', {}),
       !playing && o.onRejoin

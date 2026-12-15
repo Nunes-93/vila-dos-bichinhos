@@ -10,3 +10,6 @@ android/local.properties
 android/keystore.properties
 *.jks
 *.keystore
+
+# Capturas de tela dos testes (só para olhar aqui; nunca vão para o repositório)
+.shots/
