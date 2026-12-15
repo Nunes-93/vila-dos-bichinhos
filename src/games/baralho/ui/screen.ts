@@ -277,7 +277,8 @@ export class BaralhoScreen {
         el.style.setProperty('--x', `${(i - mid) * step}rem`);
         el.style.setProperty('--r', `${(i - mid) * Math.min(4, 24 / Math.max(1, n))}deg`);
         el.style.setProperty('--y', `${Math.abs(i - mid) * Math.min(1.2, 8 / Math.max(1, n))}rem`);
-        el.style.zIndex = String(i + 1);
+        // Destacada fica por cima das vizinhas, senão o anel some debaixo da carta do lado.
+        el.style.zIndex = String(el.classList.contains('bb-hint') || el.classList.contains('drawn') ? i + 101 : i + 1);
         return el;
       }),
     );

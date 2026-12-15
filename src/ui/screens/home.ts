@@ -5,7 +5,8 @@ import { check, cross, downloadIcon, exitDoor, hourglass, shareIcon, wifi } from
 import { sfx } from '../../audio/sound';
 import { button, h, svg } from '../dom';
 import { carousel } from './carousel';
-import { openLink, shareApk, updateOnce } from '../../net/update';
+import { baixaAquiDentro, instalarAtualizacao } from '../../net/install';
+import { shareApk, updateOnce, type UpdateInfo } from '../../net/update';
 
 export interface HomeOptions {
   /** Tocou no cartão de um jogo: começa a configurar a partida contra o computador. */
@@ -65,7 +66,7 @@ export function homeScreen(opts: HomeOptions): HTMLElement {
         h('div', { class: 'btn-stack' }, h('div', { html: svg(downloadIcon) }), h('span', {}, `Versão nova: ${info.version}`)),
         () => {
           sfx.tap();
-          openLink(info.url);
+          void baixarAgora(screen, info);
         },
         'big-btn new-version-btn',
         `Baixar a versão nova ${info.version}`,
@@ -94,6 +95,45 @@ export function homeScreen(opts: HomeOptions): HTMLElement {
 }
 
 /** Avisinho que aparece e some sozinho. */
+/**
+ * Baixa a versão nova aqui dentro, com a barrinha andando, e entrega ao instalador do Android.
+ * No navegador (ou se algo falhar) abre o link, como sempre foi.
+ */
+async function baixarAgora(screen: HTMLElement, info: UpdateInfo): Promise<void> {
+  const cheio = h('div', { class: 'dl-fill' });
+  const linha = h('div', { class: 'caption' }, 'Baixando…');
+  const ov = h(
+    'div',
+    { class: 'overlay' },
+    h('div', { class: 'modal confirm-modal' }, h('div', { class: 'gate-text big' }, `Versão ${info.version}`), h('div', { class: 'dl-bar' }, cheio), linha),
+  );
+  // No navegador quem baixa é o navegador: aí nem aparece barrinha.
+  const aqui = baixaAquiDentro();
+  if (aqui) screen.append(ov);
+  const r = await instalarAtualizacao(info.url, (pct) => {
+    // pct = -1: o servidor não disse o tamanho, então a barra só fica andando.
+    cheio.style.width = pct < 0 ? '100%' : `${pct}%`;
+    cheio.classList.toggle('sem-conta', pct < 0);
+    if (pct >= 0) linha.textContent = `Baixando… ${pct}%`;
+  });
+  ov.remove();
+  if (r === 'instalando') return toast(screen, 'Pronto! Agora é só tocar em Instalar.');
+  if (r === 'navegador') return toast(screen, 'Baixando pelo navegador…');
+  // Falta a pessoa autorizar: a tela do Android já abriu, então aqui fica só o recado.
+  const aviso = h(
+    'div',
+    { class: 'overlay' },
+    h(
+      'div',
+      { class: 'modal confirm-modal' },
+      h('div', { class: 'gate-text big' }, 'O Android precisa da sua permissão'),
+      h('div', { class: 'caption' }, 'Ligue "permitir instalar apps deste aplicativo" na tela que abriu, volte para o jogo e toque no botão verde de novo.'),
+      h('div', { class: 'choice-row' }, button(svg(check), () => aviso.remove(), 'icon-btn ok-btn', 'Entendi')),
+    ),
+  );
+  screen.append(aviso);
+}
+
 function toast(root: HTMLElement, text: string): void {
   const el = h('div', { class: 'overlay toast' }, h('div', { class: 'modal toast-modal' }, text));
   root.append(el);

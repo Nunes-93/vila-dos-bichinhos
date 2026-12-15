@@ -15,6 +15,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(LanPlugin.class);
         registerPlugin(ScreenPlugin.class);
+        registerPlugin(AtualizarPlugin.class);
         super.onCreate(savedInstanceState);
         // Tela acesa: quem decide é o jogo (ScreenPlugin), só na partida e nas salas.
         preferSixtyHz();

@@ -890,6 +890,12 @@ svg.character .ch-eyes { animation: blink 5s infinite; animation-delay: var(--bd
 /* Margem de segurança da partida: nada é cortado na borda do palco (a margem é grama). */
 body[data-screen="game"] #stage { overflow: visible; }
 
+/* barrinha de baixar a versão nova */
+.dl-bar { width: 60rem; max-width: 70vw; height: 4rem; border-radius: 2rem; background: #e7dcc6; border: .5rem solid var(--ink); overflow: hidden; }
+.dl-fill { width: 0; height: 100%; background: var(--green); transition: width .2s linear; }
+.dl-fill.sem-conta { animation: dl-anda 1.2s ease-in-out infinite; }
+@keyframes dl-anda { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
+
 /* tela inicial: "Jogar em rede" embaixo, no canto (mesmo tamanho dos outros) */
 .home-screen .home-btn-item.net-btn { position: absolute; right: 7rem; bottom: 5rem; width: auto; min-width: 34rem; padding: 0 4.5rem 0 2.6rem; }
 .home-screen .home-btn-item.net-btn .btn-stack { gap: 2rem; }
@@ -1139,11 +1145,14 @@ body[data-screen="game"]:has(.bb-screen) { background: #64a94d; }
 .bb-hand { position: absolute; left: 50%; bottom: 3rem; width: 0; height: 28rem; }
 .bb-hand-card { position: absolute; left: -10rem; bottom: 0; width: 20rem; height: 28rem; padding: 0; border: 0; background: none; cursor: pointer;
   translate: var(--x) calc(-1 * var(--y)); rotate: var(--r); transform-origin: 50% 120%; transition: translate .25s ease, rotate .25s ease; touch-action: manipulation; }
-.bb-hand-card.bb-hint { translate: var(--x) calc(-1 * var(--y) - 3rem); }
-.bb-hand-card.bb-hint svg { filter: drop-shadow(0 0 .35rem #ffd23f) drop-shadow(0 0 .35rem #ffd23f) drop-shadow(0 .6rem 0 rgba(74,52,40,.25)); }
-.bb-hand-card.drawn { translate: var(--x) calc(-1 * var(--y) - 4rem); }
-.bb-hand-card.drawn svg { filter: drop-shadow(0 0 .5rem #ffd23f) drop-shadow(0 0 .5rem #ffd23f) drop-shadow(0 .6rem 0 rgba(74,52,40,.25)); }
-.bb-hand-card:active { translate: var(--x) calc(-1 * var(--y) - 2rem); }
+/* Carta que dá para jogar: sobe da mão e ganha o MESMO anel amarelo do monte quando é a vez
+   de comprar — o brilhinho de antes quase não aparecia na tela do tablet. */
+.bb-hand-card.bb-hint, .bb-hand-card.drawn { translate: var(--x) calc(-1 * var(--y) - 6rem); animation: pulse 1.2s ease-in-out infinite; }
+.bb-hand-card.bb-hint::after, .bb-hand-card.drawn::after {
+  content: ""; position: absolute; inset: -1rem; border-radius: 3.6rem; border: 1rem solid #ffd23f; pointer-events: none;
+  box-shadow: 0 0 0 .4rem rgba(74,52,40,.25), inset 0 0 0 .4rem rgba(74,52,40,.25);
+}
+.bb-hand-card:active { translate: var(--x) calc(-1 * var(--y) - 2rem); animation: none; }
 .bb-hand-card.going { opacity: .3; }
 .lift { animation: lift .6s ease; }
 @keyframes lift { 40% { transform: translateY(-3rem); } }
@@ -1180,7 +1189,7 @@ body[data-screen="game"]:has(.bb-screen) { background: #64a94d; }
 .bb-round { display: flex; flex-direction: column; align-items: center; gap: 2rem; padding: 3rem 6rem; }
 .bb-round-crown { width: 14rem; height: 12rem; animation: crown-in .5s ease; }
 .bb-round-winners { display: flex; gap: 3rem; }
-body.resting :is(.bb-pile.can-draw .bb-pile-stack, .bb-me.current .bb-avatar, .bb-player.thinking .bb-avatar, .bb-pass, .bb-q-eye, .bb-round-dot.now) { animation-play-state: paused; }
+body.resting :is(.bb-pile.can-draw .bb-pile-stack, .bb-hand-card.bb-hint, .bb-hand-card.drawn, .bb-me.current .bb-avatar, .bb-player.thinking .bb-avatar, .bb-pass, .bb-q-eye, .bb-round-dot.now) { animation-play-state: paused; }
 
 /* ===================================================================== pódio (jogos novos) */
 .podium-screen { justify-content: center; gap: 4rem; padding: 4rem 6rem 18rem; }
