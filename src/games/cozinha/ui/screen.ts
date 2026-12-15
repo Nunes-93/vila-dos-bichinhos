@@ -1,6 +1,6 @@
-// Tela da Cozinha da Vila. Cada aparelho cozinha na SUA cozinha (o freguês dele, a bandeja dele),
-// e em cima todo mundo vê como vão os amigos. O freguês mostra no balão o LANCHE que quer, em
-// camadas; a criança monta na bandeja e, quando fecha, aparece o ✓ e o freguês leva sozinho.
+// Tela da Cozinha da Vila. Cada aparelho cozinha na SUA cozinha (o freguês dele), e em cima todo
+// mundo vê como vão os amigos. O freguês mostra no balão o combo que quer; cada coisa que fica
+// pronta ganha um tiquinho verde no balão e, quando o pedido fecha, aparece o ✓ e ele leva sozinho.
 // Coisa pronta é só tocar; o que vai para a chapa ou para a torneira pede o dedo em cima:
 // enquanto a criança segura, a comida doura (ou o copo enche) e a barrinha mostra o ponto.
 // Tudo vem do que o anfitrião manda (a "view").
@@ -13,7 +13,7 @@ import { look } from '../../../ui/look';
 import { adultMenu, type MiniHooks } from '../../ui/shared';
 import { ROUND_MS } from '../engine/engine';
 import { itemKind, missing, type CEvent, type CView, type CViewPlayer, type Item } from '../engine/types';
-import { ITEM_NAME, bandeja, certo, chapa, cookingArt, fumaca, itemArt, prato, torneira } from './art';
+import { ITEM_NAME, certo, chapa, cookingArt, fumaca, itemArt, prato, torneira } from './art';
 
 /** Quanto tempo o avisinho de "cru" / "queimou" fica na chapa. */
 const FLASH_MS = 1000;
@@ -28,7 +28,6 @@ export class CozinhaScreen {
   private readonly timeEl = h('div', { class: 'ck-time' }, h('div', { class: 'ck-time-icon', html: svg(clock) }), h('div', { class: 'ck-time-bar' }, h('div', { class: 'ck-time-fill' })));
   private readonly clientEl = h('div', { class: 'ck-client' });
   private readonly panEl = h('div', { class: 'ck-pan' });
-  private readonly trayEl = h('div', { class: 'ck-tray' });
   private readonly counterEl = h('div', { class: 'ck-counter' });
   private readonly layer = h('div', { class: 'ck-layer' });
   /** Os botões do balcão ficam os mesmos a partida inteira. */
@@ -50,7 +49,7 @@ export class CozinhaScreen {
       'div',
       { class: 'screen game-screen mini-screen ck-screen' },
       this.top,
-      h('div', { class: 'ck-stage' }, this.clientEl, this.panEl, this.trayEl),
+      h('div', { class: 'ck-stage' }, this.clientEl, this.panEl),
       this.counterEl,
       this.layer,
       menu,
@@ -142,7 +141,7 @@ export class CozinhaScreen {
       case 'took':
         if (mine) {
           sfx.tap();
-          void bump(this.trayEl, 'ck-pop', 420);
+          this.tick(e.item, 420);
         }
         break;
       case 'cooking':
@@ -151,7 +150,7 @@ export class CozinhaScreen {
       case 'cooked':
         if (mine) {
           sfx.good();
-          void bump(this.trayEl, 'ck-pop', 500);
+          this.tick(e.item, 500);
         }
         break;
       case 'raw':
@@ -206,6 +205,12 @@ export class CozinhaScreen {
     setTimeout(() => el.remove(), FLASH_MS);
   }
 
+  /** Ficou pronto: o tiquinho verde daquela coisa pula no balão do freguês. */
+  private tick(item: Item, ms: number): void {
+    const el = this.clientEl.querySelector(`.ck-want[data-item="${item}"]`);
+    if (el) void bump(el as HTMLElement, 'ck-pop', ms);
+  }
+
   private panelOf(id: string): Element | null {
     return this.top.querySelector(`[data-player="${id}"]`);
   }
@@ -217,7 +222,6 @@ export class CozinhaScreen {
     if (this.destroyed) return;
     this.renderPlayers();
     this.renderClient();
-    this.renderTray();
     this.renderCounter();
     this.renderPan();
   }
@@ -249,7 +253,7 @@ export class CozinhaScreen {
     this.top.replaceChildren(...panels, this.timeEl);
   }
 
-  /** O freguês e o balão com o lanche que ele quer (o que já está na bandeja fica firme). */
+  /** O freguês e o balão com o combo que ele quer (o que já está pronto ganha o tiquinho). */
   private renderClient(): void {
     const me = this.me;
     const client = me?.client;
@@ -261,9 +265,9 @@ export class CozinhaScreen {
     }
     const lk = look({ characterId: client.characterId, colorId: client.colorId });
     const left = new Set(this.left);
-    // O combo aparece em fila: o que já está na bandeja ganha um tiquinho verde.
+    // O combo aparece em fila no balão: o que já está pronto ganha um tiquinho verde.
     const parts = client.order.map((item) =>
-      h('div', { class: `ck-want${left.has(item) ? '' : ' done'}`, html: svg(itemArt(item)), 'aria-label': ITEM_NAME[item] }),
+      h('div', { class: `ck-want${left.has(item) ? '' : ' done'}`, html: svg(itemArt(item)), 'aria-label': ITEM_NAME[item], 'data-item': item }),
     );
     // Paciência: a barrinha embaixo do freguês vai sumindo (e ele fica sem jeito no fim).
     const rest = Math.max(0, Math.min(1, client.waitLeft / Math.max(1, client.patience)));
@@ -273,19 +277,10 @@ export class CozinhaScreen {
     (bar.firstElementChild as HTMLElement).style.width = `${(happy ? 100 : rest * 100).toFixed(1)}%`;
     const avatar = h('div', { class: 'ck-client-avatar', html: svg(lk.art, 'character') });
     avatar.style.setProperty('--pc', lk.color);
-    this.clientEl.replaceChildren(h('div', { class: 'ck-bubble' }, ...parts), avatar, bar);
-  }
-
-  /** A bandeja: o que já está pronto, esperando o freguês. */
-  private renderTray(): void {
-    const me = this.me;
-    const tray = me?.tray ?? [];
-    const parts = tray.map((item) => h('div', { class: 'ck-tray-item', html: svg(itemArt(item)), 'aria-label': ITEM_NAME[item] }));
-    const done = me?.deliverIn !== null && me?.deliverIn !== undefined;
-    this.trayEl.classList.toggle('done', done);
-    const kids: HTMLElement[] = [h('div', { class: 'ck-tray-art', html: svg(bandeja) }), h('div', { class: 'ck-tray-row' }, ...parts)];
-    if (done) kids.push(h('div', { class: 'ck-done', html: svg(certo) }));
-    this.trayEl.replaceChildren(...kids);
+    const kids: HTMLElement[] = [h('div', { class: 'ck-bubble' }, ...parts), avatar, bar];
+    // Pedido fechado: o ✓ grandão aparece em cima do freguês, que já está indo embora feliz.
+    if (happy) kids.push(h('div', { class: 'ck-done', html: svg(certo) }));
+    this.clientEl.replaceChildren(...kids);
   }
 
   /** O balcão: um botão por coisa, sempre nos mesmos lugares. */

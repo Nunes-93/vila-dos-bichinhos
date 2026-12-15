@@ -1292,8 +1292,8 @@ body[data-screen="game"]:has(.ck-screen) { background: #F0A94E; }
 .ck-time.hurry { animation: pulse 1s ease-in-out infinite; }
 .ck-time.hurry .ck-time-fill { background: #F25C54; }
 
-/* o meio: o freguês com o balão do pedido, a chapa e a bandeja */
-.ck-stage { flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; gap: 2rem; padding: 0 2rem; }
+/* o meio: o freguês com o balão do pedido e a chapa (não tem bandeja: o ✓ fecha o pedido) */
+.ck-stage { flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; gap: 6rem; padding: 0 3rem; }
 .ck-client { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1.6rem; flex: none; }
 .ck-bubble { position: relative; display: flex; justify-content: center; align-items: center; gap: 1rem; padding: 1.4rem 1.8rem; border-radius: 3rem;
   background: #fff; border: .7rem solid var(--ink); box-shadow: 0 .8rem 0 rgba(74,52,40,.2); }
@@ -1322,7 +1322,7 @@ body[data-screen="game"]:has(.ck-screen) { background: #F0A94E; }
 /* a chapa (ou a torneira): a comida esquenta enquanto o dedo segura e a barrinha mostra o ponto */
 .ck-pan { position: relative; width: 44rem; height: 44rem; flex: none; }
 .ck-pan-art { position: absolute; inset: 0; }
-.ck-pan-art svg, .ck-cooking svg, .ck-tray-art svg, .ck-tray-item svg, .ck-want svg, .ck-item-art svg, .ck-done svg { width: 100%; height: 100%; display: block; }
+.ck-pan-art svg, .ck-cooking svg, .ck-want svg, .ck-item-art svg, .ck-done svg { width: 100%; height: 100%; display: block; }
 .ck-cooking { position: absolute; left: 50%; translate: -50% 0; bottom: 12.4rem; width: 26rem; height: 26rem; filter: drop-shadow(0 .5rem 0 rgba(74,52,40,.25)); }
 .ck-pan.on .ck-cooking { animation: sizzle .3s ease-in-out infinite alternate; }
 .ck-pan.drink .ck-cooking { width: 22rem; height: 22rem; bottom: 7.6rem; animation: none; }
@@ -1340,13 +1340,10 @@ body[data-screen="game"]:has(.ck-screen) { background: #F0A94E; }
     radial-gradient(circle at 50% 92%, transparent 3.4rem, var(--ink) 3.5rem, var(--ink) 4.2rem, transparent 4.3rem); }
 @keyframes ck-flash { from { opacity: 0; transform: translateY(2rem); } 30% { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-3rem); } }
 
-/* a bandeja: o pedido vai sendo posto aqui, e quando fecha aparece o ✓ */
-.ck-tray { position: relative; width: 46rem; height: 46rem; flex: none; }
-.ck-tray-art { position: absolute; inset: 0; }
-.ck-tray-row { position: absolute; left: 3rem; right: 3rem; bottom: 14.4rem; display: flex; align-items: flex-end; justify-content: center; gap: 1rem; }
-.ck-tray-item { width: 9.4rem; height: 9.4rem; flex: none; filter: drop-shadow(0 .4rem 0 rgba(74,52,40,.25)); }
-.ck-tray.done .ck-tray-item { opacity: .55; }
-.ck-done { position: absolute; left: 50%; top: 2rem; translate: -50% 0; width: 18rem; height: 18rem; pointer-events: none; animation: ck-done .4s ease-out backwards; }
+/* pedido fechado: o ✓ grandão aparece em cima do freguês */
+/* o ✓ fica ao lado do bichinho (17rem = metade do avatar), para não tapar a carinha dele */
+.ck-done { position: absolute; left: 50%; top: 21rem; translate: calc(-50% + 17rem) 0; width: 18rem; height: 18rem; pointer-events: none;
+  filter: drop-shadow(0 .8rem 0 rgba(74,52,40,.25)); animation: ck-done .4s ease-out backwards; }
 @keyframes ck-done { from { opacity: 0; transform: scale(.4); } 60% { transform: scale(1.14); } }
 .ck-pop { animation: ck-pop .5s ease; }
 @keyframes ck-pop { 35% { transform: scale(1.08) rotate(-2deg); } 70% { transform: scale(1.03); } }

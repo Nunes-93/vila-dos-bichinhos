@@ -31,20 +31,23 @@ const paoColor = (t: number): string => (t <= 1 ? mix('#F3DFBE', '#E8B96B', t) :
 
 /** Lanche pronto: é só esquentar na chapa. */
 export const hamburguer = (t = 1): string =>
-  // pão de baixo
-  `<path d="M12 66 h76 v5 q0 15 -38 15 q-38 0 -38 -15 Z" fill="${paoColor(t)}" stroke="${O}" stroke-width="4" stroke-linejoin="round"/>` +
-  // carne
-  `<ellipse cx="50" cy="60" rx="40" ry="11" fill="${cookColor(t)}" stroke="${O}" stroke-width="4"/>` +
-  // queijo escorrendo
-  `<path d="M10 42 h80 v6 ${'a8 5 0 0 1 -16 0 '.repeat(5)}v-6 Z" fill="#FFD23F" stroke="${O}" stroke-width="3.6" stroke-linejoin="round"/>` +
+  // Cada camada é desenhada de baixo para cima e aparece um pedaço de cada uma:
+  // pão, carne, queijo escorrendo, tomate, alface e o pão de cima com as sementinhas.
+  `<path d="M11 68 h78 v4 q0 13 -39 13 q-39 0 -39 -13 Z" fill="${paoColor(t)}" stroke="${O}" stroke-width="4" stroke-linejoin="round"/>` +
+  // carne: uma fatia larga e reta, encostada no queijo em cima e no pão embaixo
+  `<rect x="13" y="52" width="74" height="18" rx="7" fill="${cookColor(t)}" stroke="${O}" stroke-width="4"/>` +
+  // queijo escorrendo (a fatia tampa a carne de ponta a ponta)
+  `<path d="M10 46 h80 v6 ${'a8 6.5 0 0 1 -16 0 '.repeat(5)}v-6 Z" fill="#FFD23F" stroke="${O}" stroke-width="3.6" stroke-linejoin="round"/>` +
+  // tomate
+  `<path d="M12 40 h76 v6 ${'a9.5 4.5 0 0 1 -19 0 '.repeat(4)}v-6 Z" fill="#F25C54" stroke="${O}" stroke-width="3.4" stroke-linejoin="round"/>` +
   // alface
-  `<path d="M9 36 h82 v4 ${'a6 5 0 0 1 -12 0 '.repeat(7)}v-4 Z" fill="#6BCB77" stroke="${O}" stroke-width="3.2" stroke-linejoin="round"/>` +
+  `<path d="M8 34 h84 v6 ${'a6 5 0 0 1 -12 0 '.repeat(7)}v-6 Z" fill="#6BCB77" stroke="${O}" stroke-width="3.2" stroke-linejoin="round"/>` +
   // pão de cima com sementinhas
-  `<path d="M12 38 v-6 q0 -22 38 -22 q38 0 38 22 v6 Z" fill="${paoColor(t)}" stroke="${O}" stroke-width="4" stroke-linejoin="round"/>` +
+  `<path d="M12 35 v-5 q0 -21 38 -21 q38 0 38 21 v5 Z" fill="${paoColor(t)}" stroke="${O}" stroke-width="4" stroke-linejoin="round"/>` +
   [
-    [36, 22],
-    [50, 18],
-    [64, 22],
+    [36, 24],
+    [50, 20],
+    [64, 24],
   ]
     .map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="3.4" ry="2.2" fill="#FFF3DC" stroke="#C99550" stroke-width="1.4"/>`)
     .join('');
@@ -192,9 +195,6 @@ export const chapa = `<rect x="6" y="30" width="88" height="44" rx="10" fill="#8
 
 /** A torneira do suco/leite. */
 export const torneira = `<rect x="20" y="10" width="60" height="18" rx="8" fill="#8C97A8" stroke="${O}" stroke-width="5"/><rect x="44" y="26" width="12" height="16" fill="#8C97A8" stroke="${O}" stroke-width="4"/><rect x="14" y="78" width="72" height="12" rx="6" fill="#8C97A8" stroke="${O}" stroke-width="5"/>`;
-
-/** Bandeja onde o pedido pronto espera o freguês. */
-export const bandeja = `<rect x="6" y="40" width="88" height="40" rx="12" fill="#E2B27A" stroke="${O}" stroke-width="5"/><rect x="14" y="46" width="72" height="22" rx="8" fill="#F6E3C8"/>`;
 
 /** Fumacinha de quem queimou. */
 export const fumaca = `<path d="M40 80 q-10 -14 2 -24 q10 -8 2 -20 M60 80 q10 -16 -2 -26 q-8 -8 0 -18" fill="none" stroke="#9AA9C7" stroke-width="7" stroke-linecap="round" opacity=".8"/>`;

@@ -158,15 +158,16 @@ quem atendeu mais fregueses (empate: todos esses).
 - O freguês senta no balcão e mostra num balão o que quer — **só figuras**, de 2 a 4 coisas
   (a escolha da configuração). O pedido é sempre um **combo que faz sentido**: no máximo um prato
   principal, um acompanhamento, uma bebida e uma sobremesa — nunca dois sucos nem coisas soltas.
-  A ordem de pegar não importa; o que já está na bandeja fica apagadinho e ganha um tiquinho verde.
-- **Coisa fria** (salada, sorvete, bolo, biscoito, morango): é só tocar e ela vai para a bandeja.
+  A ordem de pegar não importa; o que já está pronto fica apagadinho no balão e ganha um tiquinho
+  verde. **Não tem bandeja na tela**: o balão do freguês é o único lugar de olhar.
+- **Coisa fria** (salada, sorvete, bolo, biscoito, morango): é só tocar e ela já fica pronta.
   **Lanche, prato feito, pizza, nuggets e batata** vão para a **chapa**; **suco e leite** vão para
   a **torneira**: a criança **segura o dedo** no botão e a comida vai esquentando (ou o copo vai
   enchendo) enquanto uma barrinha mostra o ponto. Soltou cedo, está frio; esqueceu, queima — nos
   dois casos é só fazer outro, sem perder ponto nenhum.
 - Tocar numa coisa que o freguês não pediu não tira nada: é só um "ops" e o botão balança.
-- **A entrega é sozinha**: assim que a bandeja fecha o pedido aparece um **✓ verde**, o freguês
-  leva a bandeja e já chega outro. Não tem sino nem botão de entregar.
+- **A entrega é sozinha**: assim que o último item do combo fica pronto aparece um **✓ verde** do
+  lado do freguês, ele leva o pedido e já chega outro. Não tem sino nem botão de entregar.
 - **A fila de fregueses é a mesma para todo mundo**: o freguês nº 1 pede a mesma coisa em todos os
   aparelhos, o nº 2 também, e assim por diante. Ninguém sai na frente por ter pegado um pedido
   mais fácil.
