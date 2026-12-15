@@ -988,10 +988,30 @@ body.resting :is(.c1, .c2, .parade-item, svg.character .ch-eyes, .panel.current 
 .one-question .choice-desc { font-size: 2.8rem; }
 .wizard-title { text-align: center; }
 
-/* sala de espera: resumo das regras (só para ver) */
+/* sala de espera: as regras escolhidas (quem manda na sala toca para mudar) */
 .lobby-rules { display: flex; gap: 2rem; justify-content: center; flex-wrap: wrap; }
-.rule-chip { display: flex; align-items: center; gap: 1.2rem; padding: 1rem 2.4rem 1rem 1.4rem; border-radius: 4rem; background: #fff; border: .5rem solid #ddcdb9; font-size: 3rem; font-weight: 800; white-space: nowrap; }
+.rule-chip { display: flex; align-items: center; padding: 1rem 2.4rem 1rem 1.4rem; border-radius: 4rem; background: #fff; border: .5rem solid #ddcdb9; font-size: 3rem; font-weight: 800; white-space: nowrap; }
+.rule-chip-inner { display: flex; align-items: center; gap: 1.2rem; }
 .rule-chip-icon { width: 5.4rem; height: 5.4rem; flex: none; }
+.rule-chip.editable { border-color: #4d96ff; box-shadow: 0 .6rem 0 rgba(74,52,40,.2); }
+.rule-chip.editable:active { transform: translateY(.4rem); box-shadow: 0 .2rem 0 rgba(74,52,40,.2); }
+
+/* janelinha de uma regra (tocou no botão da sala de espera) */
+.rule-modal { gap: 3rem; max-width: 95vw; }
+.rule-modal h2 { margin: 0; font-size: 5.4rem; text-align: center; }
+.rule-body { display: flex; flex-direction: column; align-items: center; gap: 2.4rem; }
+.rule-modal .choices { gap: 2.4rem; }
+.rule-modal .choices.three .choice { width: 34rem; padding: 2.4rem 2rem; }
+.rule-modal .choices.two .choice { width: 38rem; }
+.rule-modal .choice-icon { width: 9.5rem; height: 9.5rem; }
+.rule-modal .choices.two .choice-icon { width: 20rem; height: 12rem; }
+.rule-modal .choice-label { font-size: 4.2rem; }
+.rule-modal .choice-desc { font-size: 2.4rem; }
+.rule-modal .game-cards.pick { margin: 0; gap: 2.4rem; }
+.rule-modal .game-cards.pick .game-card { width: 26rem; height: 34rem; }
+.rule-modal .game-cards.pick .game-card-art { width: 18rem; height: 18rem; }
+.rule-modal .question-icon { width: 12rem; height: 12rem; }
+.rule-modal .step-value { font-size: 5.4rem; min-width: 28rem; }
 /* criar sala: rede só com o botão; nome e senha no passo a passo */
 .create-card { justify-content: center; gap: 3rem; text-align: center; }
 .create-card .adult-hint { font-size: 3.2rem; }

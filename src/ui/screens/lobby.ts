@@ -2,7 +2,7 @@
 // (sem repetir cor — quem confere é o anfitrião). O anfitrião escolhe como o jogo acaba e começa.
 
 import { characterById } from '../../data/characters';
-import { clock, coin, crown, dieFace, home, lap, lock, noCoins, play, wifi } from '../../art/icons';
+import { clock, coin, crown, dieFace, flag, home, lap, lock, noCoins, play, wifi } from '../../art/icons';
 import { sfx } from '../../audio/sound';
 import type { RoomClient } from '../../net/client';
 import type { HostHub } from '../../net/host';
@@ -12,6 +12,7 @@ import type { Profile } from '../../net/protocol';
 import { button, h, svg } from '../dom';
 import { look } from '../look';
 import { openCharacterPicker } from './picker';
+import { openRuleEdit, type RuleId } from './rule-edit';
 
 export interface LobbyOptions {
   client: RoomClient;
@@ -111,24 +112,37 @@ export function lobbyScreen(o: LobbyOptions): { el: HTMLElement; destroy: () => 
     const leader = client.isLeader;
     configEl.replaceChildren();
     if (cfg) {
-      const item = (icon: string, text: string) => h('div', { class: 'rule-chip' }, h('div', { class: 'rule-chip-icon', html: svg(icon) }), h('span', {}, text));
+      // Quem manda na sala toca no botão da regra e muda ali mesmo; para os outros é só um aviso.
+      const item = (icon: string, text: string, rule: RuleId) => {
+        const inner = h('div', { class: 'rule-chip-inner' }, h('div', { class: 'rule-chip-icon', html: svg(icon) }), h('span', {}, text));
+        if (!leader || !client.config) return h('div', { class: 'rule-chip' }, inner);
+        return button(inner, () => {
+          sfx.tap();
+          openRuleEdit(root, rule, client.config!, (c) => client.setConfig(c));
+        }, 'rule-chip editable', `${text}. Tocar para mudar.`);
+      };
       const twoDice = `<g transform="translate(2 22) scale(.47)">${dieFace(3, '#fff')}</g><g transform="translate(51 22) scale(.47)">${dieFace(3, '#fff')}</g>`;
       const g = gameInfo(cfg.game);
-      configEl.append(item(g.art(), g.name));
+      configEl.append(item(g.art(), g.name, 'game'));
       if (g.id !== 'vila') {
         const d = cfg.difficulty ?? 'passos';
         // Na Memória o que muda é o tamanho do tabuleiro, não o número.
-        configEl.append(g.id === 'memoria' ? item(memoryBoardArt(d), `${memoryCards(d)} cartas`) : item(levelArt(d), difficultyInfo(d).name));
-        if (g.id === 'baralho') configEl.append(item(crown, `${cfg.rounds ?? 1} ${(cfg.rounds ?? 1) === 1 ? 'rodada' : 'rodadas'}`));
+        configEl.append(g.id === 'memoria' ? item(memoryBoardArt(d), `${memoryCards(d)} cartas`, 'difficulty') : item(levelArt(d), difficultyInfo(d).name, 'difficulty'));
+        if (g.id === 'baralho') configEl.append(item(crown, `${cfg.rounds ?? 1} ${(cfg.rounds ?? 1) === 1 ? 'rodada' : 'rodadas'}`, 'rounds'));
       }
       if (g.id === 'vila') configEl.append(
         cfg.endMode === 'laps'
-          ? item(lap, `${cfg.laps} ${cfg.laps === 1 ? 'volta' : 'voltas'}`)
+          ? item(lap, 'Por voltas', 'end')
           : cfg.endMode === 'time'
-            ? item(clock, `${cfg.minutes} min`)
-            : item(noCoins, 'Sem moedinhas'),
-        item(twoDice, cfg.doublesRollAgain ? 'Dupla joga de novo' : 'Dupla: normal'),
-        item(coin, `Aluguel: preço + ${cfg.rentExtra ?? DEFAULT_CONFIG.rentExtra}`),
+            ? item(clock, 'Por tempo', 'end')
+            : item(noCoins, 'Sem moedinhas', 'end'),
+        ...(cfg.endMode === 'laps'
+          ? [item(flag('#4CC163'), `${cfg.laps} ${cfg.laps === 1 ? 'volta' : 'voltas'}`, 'amount')]
+          : cfg.endMode === 'time'
+            ? [item(flag('#4CC163'), `${cfg.minutes} min`, 'amount')]
+            : []),
+        item(twoDice, cfg.doublesRollAgain ? 'Dupla joga de novo' : 'Dupla: normal', 'doubles'),
+        item(coin, `Aluguel: preço + ${cfg.rentExtra ?? DEFAULT_CONFIG.rentExtra}`, 'rent'),
       );
     }
 

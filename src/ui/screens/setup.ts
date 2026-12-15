@@ -12,6 +12,7 @@ import { MAX_RENT_EXTRA } from '../../net/protocol';
 import type { Settings } from '../../storage/storage';
 import { button, h, svg } from '../dom';
 import { look } from '../look';
+import { optionCard, stepperRow } from './options';
 import { freeColor, freeSeat, openCharacterPicker } from './picker';
 import { allowedColors } from '../../art/palette';
 
@@ -360,26 +361,18 @@ export function setupScreen(settings: Settings, onStart: (r: SetupResult) => voi
 
   // ---------- peças ----------
   function choice(icon: string, label: string, desc: string, on: boolean, set: () => void, cls = ''): HTMLElement {
-    return button(
-      h('div', { class: 'choice-inner' }, h('div', { class: 'choice-icon', html: svg(icon) }), h('div', { class: 'choice-label' }, label), h('div', { class: 'choice-desc' }, desc)),
-      () => {
-        sfx.tap();
-        set();
-        render();
-      },
-      `choice ${cls}${on ? ' on' : ''}`,
-      label,
-    );
+    return optionCard({ icon, label, desc, on, cls, pick: () => {
+      set();
+      render();
+    } });
   }
 
   function stepper(value: string, onMinus: () => void, onPlus: () => void): HTMLElement {
-    const btn = (icon: string, fn: () => void, label: string) =>
-      button(svg(icon), () => {
-        sfx.tap();
-        fn();
-        render();
-      }, 'icon-btn step-btn', label);
-    return h('div', { class: 'stepper' }, btn(minus, onMinus, 'Menos'), h('div', { class: 'step-value' }, value), btn(plus, onPlus, 'Mais'));
+    const step = (fn: () => void) => () => {
+      fn();
+      render();
+    };
+    return stepperRow({ value, minus: step(onMinus), plus: step(onPlus) });
   }
 
   render();
