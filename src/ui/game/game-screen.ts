@@ -28,9 +28,8 @@ export const RULES: Rules = { board: BOARD, cards: CARDS };
 export interface GameHooks {
   settings: () => Settings;
   updateSettings: (patch: Partial<Settings>) => void;
-  save: (state: GameState, elapsedMs: number) => void;
   exit: () => void;
-  /** Rede: sair da partida (perde tudo; a partida continua para os outros). */
+  /** Rede: sair da partida (a vaga fica guardada; o computador joga até ele voltar). */
   netLeave?: () => void;
   /** Rede, só no aparelho que criou a sala: fecha a sala para todos. */
   closeRoom?: () => void;
@@ -180,7 +179,6 @@ export class GameScreen {
   private async apply(action: Action): Promise<void> {
     const { state, events } = reduce(this.state, action, RULES);
     this.state = state;
-    this.hooks.save(state, this.elapsed);
     await this.play(events);
     // Corrige qualquer diferença entre a animação e o estado real.
     this.coinsView = state.players.map((p) => p.coins);
@@ -325,7 +323,6 @@ export class GameScreen {
           });
       }
     }
-    if (this.elapsed % 10_000 === 0) this.hooks.save(this.state, this.elapsed);
   }
 
   private updateTimer(): void {
@@ -635,15 +632,14 @@ export class GameScreen {
     const exitBtn = button(svg(home), () => {
       if (!this.net) {
         ov.remove();
-        this.hooks.save(this.state, this.elapsed);
         return this.hooks.exit();
       }
-      // Rede: sair perde tudo; pede confirmação.
+      // Rede: a vaga fica guardada (o computador joga) e dá para voltar; pede confirmação.
       const question = iAmOut
         ? this.hooks.isHost?.()
           ? 'Fechar a sala? A partida acaba para todos.'
           : 'Sair da sala?'
-        : 'Sair da partida? Você perde tudo e os seus lugares voltam para a cidade. A partida continua para os amigos.';
+        : 'Sair da partida? O computador joga por você e você pode voltar quando quiser.';
       const confirm = h(
         'div',
         { class: 'overlay' },
@@ -672,7 +668,7 @@ export class GameScreen {
       h('h2', {}, 'Menu do adulto'),
       h('div', { class: 'opt-row' }, soundBtn),
       h('div', { class: 'choice-row' }, exitBtn, closeBtn),
-      h('div', { class: 'caption' }, this.net ? (iAmOut && this.hooks.isHost?.() ? 'Este aparelho está cuidando da sala. A casinha fecha a sala.' : 'A casinha sai da partida.') : 'A partida fica salva ao sair.'),
+      h('div', { class: 'caption' }, this.net ? (iAmOut && this.hooks.isHost?.() ? 'Este aparelho está cuidando da sala. A casinha fecha a sala.' : 'A casinha sai da partida.') : 'A casinha volta para o início e a partida acaba.'),
     );
     const ov = h('div', { class: 'overlay menu-overlay' }, modal);
     layer.append(ov);

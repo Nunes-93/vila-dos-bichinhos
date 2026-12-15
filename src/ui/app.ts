@@ -8,7 +8,6 @@ import { pickStarter } from '../engine/starter';
 import { DEFAULT_CONFIG, type GameState } from '../engine/types';
 import { setVolume } from '../audio/sound';
 import { loadHistory, loadJSON, loadSettings, removeKey, saveJSON, saveSettings, type Settings } from '../storage/storage';
-import { adultScreen } from './screens/adult';
 import { GameScreen, RULES } from './game/game-screen';
 import { endScreen } from './screens/end';
 import { homeScreen } from './screens/home';
@@ -27,12 +26,6 @@ import type { RejectReason } from '../net/protocol';
 import { parseAddress } from '../net/share';
 import { h, button } from './dom';
 import { scores, winners } from '../engine/engine';
-
-interface Session {
-  state: GameState;
-  elapsedMs: number;
-}
-
 
 const REJECT_TEXT: Record<RejectReason, string> = {
   password: 'Senha errada. Pergunte a senha para quem criou a sala.',
@@ -87,7 +80,7 @@ export class App {
 
   /**
    * Botão "voltar" do Android: na partida não faz nada (criança não sai sem querer;
-   * o adulto sai pelo menu do cadeado). Nas outras telas volta ao início; no início, fecha.
+   * o adulto sai pelo menu da engrenagem). Nas outras telas volta ao início; no início, fecha.
    */
   private listenBackButton(): void {
     if (!Capacitor.isNativePlatform()) return;
@@ -134,12 +127,9 @@ export class App {
   }
 
   async showHome(): Promise<void> {
-    const session = await loadJSON<Session | null>('session', null);
-    const canResume = !!session && session.state?.v === 1 && session.state.phase.kind !== 'over';
     const lastRoom = this.net ? null : await loadJSON<LastRoom | null>('lastRoom', null);
     this.mount(
       homeScreen({
-        canResume,
         netRoom: lastRoom
           ? {
               name: lastRoom.name,
@@ -147,8 +137,6 @@ export class App {
             }
           : undefined,
         onGame: (id) => void this.showSetup(id),
-        onResume: () => session && this.playGame(session.state, session.elapsedMs, false),
-        onAdult: () => void this.openAdult(),
         onExit: Capacitor.isNativePlatform() ? () => void CapApp.exitApp() : undefined,
         onNetwork: () => void this.showNetwork(),
       }),
@@ -292,7 +280,6 @@ export class App {
       {
         settings: () => this.settings,
         updateSettings: (p) => this.updateSettings(p),
-        save: () => {},
         exit: () => this.leaveNet(),
         netLeave: () => this.leaveNet(),
         closeRoom: () => this.closeRoom(),
@@ -326,14 +313,19 @@ export class App {
   }
 
   /**
-   * Sair da sala/partida. Quem sai perde tudo e a partida continua para os outros.
+   * Sair da sala/partida. Na partida já começada a vaga fica guardada (o computador joga) e
+   * dá para voltar depois; na sala de espera, a vaga é liberada.
    * Se este aparelho cuida da sala, ele continua cuidando dela e passa a assistir.
    */
   private leaveNet(goHome = true): void {
     const s = this.net;
-    void removeKey('lastRoom');
+    const over = s?.client.state?.phase.kind === 'over' || s?.client.mini?.phase.kind === 'over';
+    // Saiu de uma partida que está rolando: a vaga fica guardada, então o aparelho lembra a sala
+    // e a tela inicial mostra "Voltar para a sala".
+    const canReturn = !!s && !!s.target && !over && (!!s.client.state || !!s.client.mini);
+    if (!canReturn) void removeKey('lastRoom');
     // Partida já acabou: quem cuida da sala fecha a sala; os outros só saem.
-    if (s?.hub && (s.client.state?.phase.kind === 'over' || s.client.mini?.phase.kind === 'over')) return this.closeRoom();
+    if (s?.hub && over) return this.closeRoom();
     // Quem cuida da sala saiu da partida: o aparelho continua servindo (e assistindo), a sala não morre.
     if (s?.hub && goHome) {
       s.client.forfeit();
@@ -438,20 +430,6 @@ export class App {
     setTimeout(() => this.stage.append(ov), 50);
   }
 
-  private async openAdult(): Promise<void> {
-    this.mount(
-      adultScreen({
-        settings: () => this.settings,
-        updateSettings: (p) => this.updateSettings(p),
-        afterClear: async () => {
-          this.settings = await loadSettings();
-          this.applyAudio();
-        },
-        back: () => void this.showHome(),
-      }),
-    );
-  }
-
   private newGame(r: SetupResult): void {
     if (r.pick.game !== 'vila') {
       this.updateSettings({ solo: r.solo, difficulty: r.pick.difficulty, rounds: r.pick.rounds });
@@ -471,7 +449,6 @@ export class App {
     const game = new GameScreen(state, {
       settings: () => this.settings,
       updateSettings: (p) => this.updateSettings(p),
-      save: (s, ms) => void saveJSON('session', { state: s, elapsedMs: ms } satisfies Session),
       exit: () => void this.showHome(),
       gameOver: (s) => void this.finish(s),
     }, elapsedMs);
@@ -481,7 +458,6 @@ export class App {
   }
 
   private async finish(state: GameState): Promise<void> {
-    await removeKey('session');
     const sc = scores(state, RULES);
     const history = await loadHistory();
     history.unshift({
@@ -557,7 +533,9 @@ export class App {
       client: session.client,
       sound: () => this.settings.sound,
       toggleSound: () => this.updateSettings({ sound: !this.settings.sound }),
-      exitQuestion: session.hub ? 'Sair da partida? Este aparelho continua cuidando da sala.' : 'Sair da partida? Você perde a sua vaga e a partida continua para os amigos.',
+      exitQuestion: session.hub
+        ? 'Sair da partida? Este aparelho continua cuidando da sala, e você pode voltar quando quiser.'
+        : 'Sair da partida? O computador joga por você e você pode voltar quando quiser.',
       onExit: () => this.leaveNet(),
       onOver: (view) => {
         const again = session.client.isLeader || !!session.hub ? () => session.client.rematch() : null;

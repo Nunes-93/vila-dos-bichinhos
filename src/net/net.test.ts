@@ -195,9 +195,10 @@ describe('sala em rede', () => {
     host.forfeit();
     await flush();
     expect(closed).toBe(false);
-    expect(a.state?.players[0].out).toBe(true);
-    expect(a.state?.owners.filter((o) => o === 'p1').length).toBe(0);
-    expect(ownedBefore).toBeGreaterThanOrEqual(0);
+    // A vaga dele fica guardada: o computador joga por ele e os lugares continuam dele.
+    expect(a.state?.players[0].out).toBeFalsy();
+    expect(a.state?.players[0].bot).toBe(true);
+    expect(a.state?.owners.filter((o) => o === 'p1').length).toBe(ownedBefore);
     expect(a.state?.phase.kind).toBe('roll');
     // os dois que ficaram continuam jogando, e o aparelho do anfitrião continua recebendo
     const before = host.seq;
@@ -209,7 +210,7 @@ describe('sala em rede', () => {
     expect(host.seq).toBe(b.seq);
   });
 
-  it('quem sai da partida não volta, e ninguém novo entra depois de começar', async () => {
+  it('quem sai da partida volta quando quiser; quem não estava nela não entra', async () => {
     const { hub } = room();
     const a = join(hub, 'c1', 'Ísis', 'coelho', 'branco');
     join(hub, 'c2', 'Nunes', 'raposa', 'laranja');
@@ -218,12 +219,24 @@ describe('sala em rede', () => {
     await flush();
     a.forfeit();
     await flush();
+    expect(hub.host.state?.players[1].bot).toBe(true); // o computador joga por ela
+    // Ela estava na partida quando começou: volta com o mesmo aparelho, na mesma vaga.
     const again = new RoomClient(memLink(hub, 'c1-de-novo'));
     const reasons: string[] = [];
     again.on('reject', (r) => reasons.push(r));
     again.hello('dev-c1', { name: 'Ísis', characterId: 'coelho', colorId: 'branco' });
     await flush();
-    expect(reasons).toEqual(['started']);
+    expect(reasons).toEqual([]);
+    expect(again.myId).toBe(a.myId);
+    expect(again.state).not.toBeNull();
+    expect(hub.host.state?.players[1].bot).toBe(false);
+    // Quem não estava na partida continua de fora.
+    const estranho = new RoomClient(memLink(hub, 'c9'));
+    const no: string[] = [];
+    estranho.on('reject', (r) => no.push(r));
+    estranho.hello('dev-novo', { name: 'Zé', characterId: 'gato', colorId: 'cinza' });
+    await flush();
+    expect(no).toEqual(['started']);
   });
 
   it('se quem criou sai da sala de espera, o próximo vira líder e pode começar', async () => {
@@ -345,8 +358,9 @@ describe('troca de anfitrião', () => {
     const hb = hubB as unknown as HostHub;
     expect(hb.host.seats.find((s) => s.id === 'p2')?.isHost).toBe(true);
     expect(hb.host.seats.filter((s) => s.connected).map((s) => s.name)).toEqual(['Ísis', 'Nunes']);
-    // O criador saiu da partida (perdeu tudo); os outros continuam no novo servidor.
-    expect(b.state?.players[0].out).toBe(true);
+    // O criador saiu da partida: o computador joga pela vaga dele; os outros continuam no novo servidor.
+    expect(b.state?.players[0].out).toBeFalsy();
+    expect(b.state?.players[0].bot).toBe(true);
     const s = hb.host.state!;
     const who = [b, c].find((x) => x.myId === s.players[s.current].id)!;
     const before = c.seq;

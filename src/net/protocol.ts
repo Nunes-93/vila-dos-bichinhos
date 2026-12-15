@@ -36,7 +36,7 @@ export interface HostSnapshot {
   room: RoomInfo;
   password?: string;
   config: LobbyConfig;
-  seats: (SeatInfo & { deviceId: string; left?: boolean })[];
+  seats: (SeatInfo & { deviceId: string })[];
   state: import('../engine/types').GameState | null;
   /** Partida de um jogo novo da coleção (estado completo, só entre anfitriões). */
   mini?: { game: GameId; state: unknown } | null;

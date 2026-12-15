@@ -393,7 +393,6 @@ svg { display: block; width: 100%; height: 100%; overflow: visible; }
 }
 .parade { position: relative; display: flex; gap: 1rem; margin-top: 6rem; }
 .parade-item { width: 16rem; height: 18rem; animation: idle-die 1.6s ease-in-out infinite; }
-.home-actions { position: relative; display: flex; gap: 5rem; align-items: center; margin-top: 8rem; }
 
 /* ---------- configuração (3 páginas) ---------- */
 .setup-screen { background: var(--paper); display: flex; flex-direction: column; padding: 2.4rem 5rem 3rem; gap: 1rem; }
@@ -451,14 +450,6 @@ svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .choices.three .choice-icon { width: 11rem; height: 11rem; }
 .choice-label { font-size: 4.8rem; font-weight: 800; line-height: 1; }
 .choice-desc { font-size: 2.6rem; font-weight: 600; opacity: .7; line-height: 1.2; text-align: center; }
-.toggle-row { border-radius: 4rem; background: #fff; border: .6rem solid #ddcdb9; padding: 1.6rem 3rem; }
-.toggle-inner { display: flex; align-items: center; gap: 3rem; }
-.toggle-icon { width: 11rem; height: 11rem; }
-.toggle-label { font-size: 3.8rem; font-weight: 800; }
-.switch { width: 16rem; height: 8.5rem; border-radius: 5rem; background: #d8c8b4; border: .5rem solid var(--ink); position: relative; transition: background .2s; }
-.switch .knob { position: absolute; top: .6rem; left: .6rem; width: 6.3rem; height: 6.3rem; border-radius: 50%; background: #fff; border: .4rem solid var(--ink); transition: left .2s; }
-.switch.on { background: var(--green); }
-.switch.on .knob { left: 8rem; }
 .stepper { display: flex; align-items: center; gap: 2.4rem; }
 .step-btn { width: 10rem !important; height: 10rem !important; }
 .step-value { min-width: 24rem; text-align: center; font-size: 5.4rem; font-weight: 800; }
@@ -584,8 +575,7 @@ svg.character .ch-eyes { animation: blink 5s infinite; animation-delay: var(--bd
 .dancer.cel { animation: none; }
 .revealed .winner .tower-avatar { animation: none; }
 
-/* ---------- área do adulto ---------- */
-.corner-lock { position: absolute; left: 2.4rem; bottom: 2.4rem; width: 9rem; height: 9rem; opacity: .55; }
+/* ---------- telas do adulto (rede, histórico) e perguntas ---------- */
 .gate-overlay { z-index: 60; }
 .gate-modal { min-width: 70rem; padding-top: 5rem; }
 .gate-close { position: absolute; right: -3rem; top: -3rem; width: 11rem !important; height: 11rem !important; }
@@ -605,22 +595,11 @@ svg.character .ch-eyes { animation: blink 5s infinite; animation-delay: var(--bd
 .adult-head { display: flex; align-items: center; gap: 3rem; }
 .adult-head .home-btn { width: 10rem; height: 10rem; }
 .adult-head h2 { margin: 0; font-size: 6rem; }
-.adult-body { flex: 1; display: flex; gap: 3rem; min-height: 0; }
-.adult-tabs { display: flex; flex-direction: column; gap: 1.6rem; width: 38rem; flex: none; }
-.adult-tab { border-radius: 3rem; background: #fff; border: .6rem solid #ddcdb9; padding: 1.2rem 2rem; text-align: left; }
-.adult-tab.on { border-color: var(--ink); background: #fff6c8; }
 .adult-content { flex: 1; overflow-y: auto; border-radius: 4rem; background: #fff; border: .6rem solid #eadfce; padding: 3rem; }
-.adult-page { display: flex; flex-direction: column; gap: 2.4rem; }
 .adult-hint { margin: 0; font-size: 3rem; font-weight: 600; opacity: .7; }
 .row { display: flex; align-items: center; gap: 2.4rem; flex-wrap: wrap; }
 .small-btn { height: 9rem; padding: 0 3rem; border-radius: 5rem; background: #4d96ff; color: #fff; font-size: 3rem; font-weight: 800; border: .5rem solid var(--ink); }
 .small-btn.ghost { background: #fff; color: var(--ink); }
-.danger-btn { align-self: flex-start; height: 11rem; padding: 0 4rem; border-radius: 6rem; background: #fff; color: #c0392b; border: .6rem solid #f25c54; font-size: 3.6rem; font-weight: 800; }
-.volume-row { display: flex; align-items: center; gap: 2rem; }
-.volume-bar { display: flex; gap: .8rem; }
-.vol-seg { width: 4rem; height: 7rem; border-radius: 1.2rem; background: #eadfce; border: .3rem solid #c9b8a6; }
-.vol-seg.on { background: var(--green); border-color: var(--ink); }
-.settings-page .opt-btn { width: 22rem; height: 17rem; }
 
 .profile-grid { display: flex; flex-wrap: wrap; gap: 3rem; }
 .profile-card { position: relative; width: 28rem; border-radius: 4rem; border: .8rem solid var(--pc); padding: 2rem; display: flex; flex-direction: column; align-items: center; gap: 1rem; background: #fff; }
@@ -768,7 +747,6 @@ svg.character .ch-eyes { animation: blink 5s infinite; animation-delay: var(--bd
 /* rede: vez de outro aparelho */
 
 /* ---------- jogar em rede ---------- */
-.home-actions { flex-wrap: wrap; justify-content: center; }
 .net-btn { position: absolute; right: 4rem; bottom: 4rem; background: #4d96ff; }
 .network-screen .net-body { flex: 1; display: flex; gap: 3rem; min-height: 0; }
 .net-card { flex: 1; display: flex; flex-direction: column; gap: 2rem; background: #fff; border: .6rem solid #eadfce; border-radius: 4rem; padding: 3rem; overflow-y: auto; }
@@ -904,15 +882,10 @@ svg.character .ch-eyes { animation: blink 5s infinite; animation-delay: var(--bd
 .rules-row { display: flex; align-items: center; gap: 5rem; }
 .rules-page { gap: 2.4rem; }
 
-/* tela inicial: botões iguais */
-.home-actions { flex-wrap: wrap; justify-content: center; gap: 3rem; margin-top: 6rem; max-width: 150rem; }
 .home-screen .home-btn-item { position: static; min-width: 0; width: 33rem; height: 13rem; padding: 0 2.4rem; font-size: 4rem; }
 .home-screen .home-btn-item .btn-stack { gap: 1.4rem; }
 .home-screen .home-btn-item .btn-stack > div { width: 7rem; height: 7rem; flex: none; }
 .home-screen .home-btn-item span { white-space: nowrap; }
-.home-screen .play-btn { background: var(--green); }
-.home-screen .resume-btn { background: #ff9f1c; }
-.home-screen .history-btn { background: #9b5de5; }
 .home-screen .net-btn { background: #4d96ff; }
 .home-screen .back-room span { font-size: 3.2rem; }
 .home-screen .other-room { position: absolute; right: 4rem; bottom: 4rem; }
@@ -972,8 +945,6 @@ body[data-screen="game"] #stage { overflow: visible; }
 .hold-hint { position: absolute; left: calc(100% + 2rem); bottom: 1rem; white-space: nowrap; background: var(--ink); color: #fff;
   font-size: 2.8rem; font-weight: 800; padding: 1.2rem 2.4rem; border-radius: 3rem; pointer-events: none; animation: fade-in .2s ease; }
 
-/* "Continuar": mesmo estilo do "Novo jogo" — círculo da cor do botão com contorno escuro e símbolo branco */
-.home-screen .resume-btn .btn-stack circle { fill: #ff9f1c; }
 
 /* "Quem vai jogar?": todos os cards do mesmo tamanho (criança e computadores), aproveitando a tela */
 .setup-screen .slots { gap: 3rem; }
@@ -1049,8 +1020,9 @@ body.resting :is(.c1, .c2, .parade-item, svg.character .ch-eyes, .panel.current 
 .soon-badge > svg { width: 4.4rem; height: 4.4rem; }
 .game-card.nudge { animation: nudge-card .4s ease; }
 @keyframes nudge-card { 25% { rotate: -3deg; } 75% { rotate: 3deg; } }
-.hub .home-actions { margin-top: 4.4rem; }
-.hub .home-btn-item { height: 11rem; }
+.hub .home-btn-item { height: 11rem; margin-top: 4.4rem; }
+/* só os cartões dos jogos na tela inicial: ficam no meio do espaço livre */
+.hub .game-cards { margin: auto 0; }
 
 /* criar sala: escolher o jogo (mesmos cartões da tela inicial) */
 .game-cards.pick { margin-top: 0; }

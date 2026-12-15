@@ -1,18 +1,13 @@
-// Tela inicial: um cartão por jogo da coleção, continuar, histórico e jogar em rede
-// (cadeado = área do adulto; porta = sair do jogo).
+// Tela inicial: um cartão por jogo da coleção e jogar em rede (a porta sai do jogo).
 
 import { GAMES, type GameId } from '../../games/catalog';
-import { check, cross, exitDoor, hourglass, lock, play, wifi } from '../../art/icons';
+import { check, cross, exitDoor, hourglass, wifi } from '../../art/icons';
 import { sfx } from '../../audio/sound';
 import { button, h, svg } from '../dom';
-import { holdToOpen } from './adult-gate';
 
 export interface HomeOptions {
-  canResume: boolean;
   /** Tocou no cartão de um jogo: começa a configurar a partida contra o computador. */
   onGame: (id: GameId) => void;
-  onResume: () => void;
-  onAdult: () => void;
   onNetwork: () => void;
   netRoom?: { name: string; onBack: () => void };
   /** Fechar o app (só no aparelho; no navegador não aparece). */
@@ -20,10 +15,6 @@ export interface HomeOptions {
 }
 
 export function homeScreen(opts: HomeOptions): HTMLElement {
-  // Área do adulto: segurar o cadeado por 3 segundos.
-  const lockBtn = h('button', { class: 'btn corner-lock', type: 'button', 'aria-label': 'Área do adulto (segure)', html: svg(lock) });
-  holdToOpen(lockBtn, opts.onAdult);
-
   // Um cartão grande por jogo. Os que ainda não estão prontos aparecem como "em breve".
   const cards = h(
     'div',
@@ -47,17 +38,12 @@ export function homeScreen(opts: HomeOptions): HTMLElement {
     }),
   );
 
-  // Embaixo: continuar a partida salva do tabuleiro; rede no canto, como antes.
+  // Embaixo: jogar em rede (ou voltar para a sala em que este aparelho estava).
   const item = (icon: string, label: string, fn: () => void, cls: string, aria = label) =>
     button(h('div', { class: 'btn-stack' }, h('div', { html: svg(icon) }), h('span', {}, label)), () => {
       sfx.tap();
       fn();
     }, `big-btn home-btn-item ${cls}`, aria);
-  const actions = h(
-    'div',
-    { class: 'home-actions' },
-    opts.canResume ? item(play, 'Continuar', opts.onResume, 'resume-btn', 'Continuar a partida') : null,
-  );
   const net = opts.netRoom
     ? item(wifi, 'Voltar para a sala', opts.netRoom.onBack, 'net-btn back-room', `Voltar para a sala ${opts.netRoom.name}`)
     : item(wifi, 'Jogar em rede', opts.onNetwork, 'net-btn');
@@ -68,7 +54,6 @@ export function homeScreen(opts: HomeOptions): HTMLElement {
     h('div', { class: 'sky' }, h('div', { class: 'sun' }), h('div', { class: 'cloud c1' }), h('div', { class: 'cloud c2' })),
     h('h1', { class: 'title' }, 'Vila dos Bichinhos'),
     cards,
-    actions,
     net,
     opts.netRoom
       ? button('Outra sala', () => {
@@ -76,7 +61,6 @@ export function homeScreen(opts: HomeOptions): HTMLElement {
           opts.onNetwork();
         }, 'small-btn ghost other-room', 'Outra sala')
       : null,
-    lockBtn,
     opts.onExit ? exitButton(opts.onExit) : null,
   );
 }

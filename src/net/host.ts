@@ -9,7 +9,7 @@
 //
 // Não depende de rede: quem transporta as mensagens é o Hub (Wi-Fi, abas, ou memória nos testes).
 
-import { createGame, reduce, removePlayer } from '../engine/engine';
+import { createGame, reduce } from '../engine/engine';
 import { botDecision } from '../engine/bot';
 import { randomSeed } from '../engine/rng';
 import { pickStarter } from '../engine/starter';
@@ -37,7 +37,6 @@ interface Seat extends SeatInfo {
   /** Aparelho ligado agora (null: caiu, saiu, ou é bichinho do computador). */
   clientId: string | null;
   /** Saiu da partida de verdade (não volta). */
-  left?: boolean;
 }
 
 export interface HostOptions {
@@ -95,7 +94,7 @@ export class RoomHost {
 
   /** Quem pode receber a sala: jogadores conectados pelo app (não o próprio anfitrião). */
   heirs(): SeatInfo[] {
-    return this.seats.filter((s) => !s.isHost && s.connected && !s.left && s.canHost && s.clientId).map(publicSeat);
+    return this.seats.filter((s) => !s.isHost && s.connected && s.canHost && s.clientId).map(publicSeat);
   }
 
   snapshot(newHostDeviceId: string): HostSnapshot {
@@ -103,7 +102,7 @@ export class RoomHost {
       room: this.room,
       password: this.opts.password,
       config: this.config,
-      seats: this.seats.map((s) => ({ ...publicSeat(s), deviceId: s.deviceId, left: s.left })),
+      seats: this.seats.map((s) => ({ ...publicSeat(s), deviceId: s.deviceId })),
       state: this.state,
       mini: this.mini ? { game: this.mini.id, state: this.miniState } : null,
       seq: this.seq,
@@ -130,7 +129,7 @@ export class RoomHost {
       let changed = false;
       for (const s of this.seats) {
         const p = this.state.players.find((x) => x.id === s.id);
-        if (p && !s.connected && !s.left && !p.out && !p.bot) {
+        if (p && !s.connected && !p.out && !p.bot) {
           p.bot = true;
           changed = true;
         }
@@ -148,7 +147,7 @@ export class RoomHost {
     const heir = this.seats.find((s) => s.id === seatId && s.clientId && s.canHost && !s.isHost);
     const me = this.seats.find((s) => s.isHost);
     if (!heir || this.closed) return Promise.resolve(false);
-    // Quem passa a sala sai do jogo (perde tudo, como qualquer um que sai).
+    // Quem passa a sala sai da partida: o computador joga pela vaga dele, que fica guardada.
     if (me?.clientId) this.leave(me.clientId);
     this.watchers.clear();
     if (this.botTimer) {
@@ -221,7 +220,7 @@ export class RoomHost {
 
   /** Quem manda na sala de espera: o primeiro jogador conectado. */
   leaderId(): string | null {
-    return this.seats.find((s) => s.connected && !s.left)?.id ?? null;
+    return this.seats.find((s) => s.connected)?.id ?? null;
   }
 
   private isLeader(clientId: string): boolean {
@@ -230,8 +229,9 @@ export class RoomHost {
   }
 
   /**
-   * Sair de verdade. Na sala de espera, libera a vaga. Na partida, perde tudo
-   * (os lugares voltam para a cidade) e a partida continua para os outros.
+   * Sair. Na sala de espera, libera a vaga. Na partida JÁ COMEÇADA, a vaga fica guardada: o
+   * computador joga por ele e ele volta quando quiser (quem estava na partida quando ela
+   * começou pode voltar a qualquer momento, com o mesmo aparelho).
    * O aparelho do anfitrião continua cuidando da sala e passa a só assistir.
    */
   leave(clientId: string): void {
@@ -243,21 +243,7 @@ export class RoomHost {
       this.broadcastLobby();
       return;
     }
-    seat.left = true;
-    seat.connected = false;
-    seat.clientId = null;
-    if (this.mini) {
-      this.clearBot(seat.id);
-      const { state, events } = this.mini.remove(this.miniState, seat.id, this.now());
-      this.miniState = state;
-      return this.miniChanged(events);
-    }
-    if (!this.state) return;
-    const index = this.state.players.findIndex((x) => x.id === seat.id);
-    const { state, events } = removePlayer(this.state, index, this.opts.rules);
-    this.state = state;
-    this.broadcastState(events);
-    this.scheduleBot();
+    this.handToBot(seat);
   }
 
   /** Ligação caiu sem querer: na partida, o computador joga por ele até ele voltar. */
@@ -265,21 +251,28 @@ export class RoomHost {
     this.watchers.delete(clientId);
     const seat = this.seats.find((s) => s.clientId === clientId);
     if (!seat || this.closed) return;
-    seat.clientId = null;
-    seat.connected = false;
     if (!this.started) {
       // Ainda na sala de espera: libera a vaga (e a cor).
+      seat.clientId = null;
+      seat.connected = false;
       this.seats = this.seats.filter((s) => s !== seat);
       this.broadcastLobby();
       return;
     }
+    this.handToBot(seat);
+  }
+
+  /** A vaga continua na partida, jogada pelo computador, até o aparelho voltar. */
+  private handToBot(seat: Seat): void {
+    seat.clientId = null;
+    seat.connected = false;
     if (this.mini) {
-      this.miniState = this.mini.setBot(this.miniState, seat.id, true); // o computador assume até ele voltar
+      this.miniState = this.mini.setBot(this.miniState, seat.id, true);
       return this.miniChanged([]);
     }
     if (!this.state) return;
     const p = this.state.players.find((x) => x.id === seat.id);
-    if (p) p.bot = true; // o computador assume até ele voltar
+    if (p) p.bot = true;
     this.broadcastState([]);
     this.scheduleBot();
   }
@@ -361,21 +354,20 @@ export class RoomHost {
     this.botTimer = null;
     this.clock = null;
     // Ficam na sala só os que estão conectados; quem saiu ou caiu libera a vaga.
-    this.seats = this.seats.filter((s) => s.connected && !s.left && (s.clientId || s.bot));
-    for (const s of this.seats) s.left = false;
+    this.seats = this.seats.filter((s) => s.connected && (s.clientId || s.bot));
     this.watchers.clear();
     this.broadcastLobby();
   }
 
   /** Prévia para a lista de salas (sem entrar). */
   peek(deviceId?: string): RoomPeek {
-    const players = this.seats.filter((s) => s.connected || this.state).filter((s) => !s.left);
+    const players = this.seats.filter((s) => s.connected || this.state);
     return {
       players: players.map((s) => ({ name: s.name, characterId: s.characterId, colorId: s.colorId })),
       max: MAX_SEATS,
       started: this.started,
       locked: this.room.locked,
-      rejoin: !!deviceId && this.seats.some((s) => s.deviceId === deviceId && !s.left),
+      rejoin: !!deviceId && this.seats.some((s) => s.deviceId === deviceId),
     };
   }
 
@@ -394,13 +386,12 @@ export class RoomHost {
   private hello(clientId: string, msg: Extract<ClientMsg, { t: 'hello' }>): void {
     if (msg.v !== NET_VERSION) return this.send(clientId, { t: 'reject', reason: 'version' });
     const isHost = clientId === LOCAL_CLIENT;
-    // Voltando (caiu da rede, fechou o app ou a sala mudou de aparelho): retoma a mesma vaga
-    // sem pedir senha de novo — menos quem saiu de verdade.
+    // Voltando (saiu, caiu da rede, fechou o app ou a sala mudou de aparelho): retoma a mesma
+    // vaga, sem pedir senha de novo. Quem estava na partida quando ela começou volta quando quiser.
     const back = this.seats.find((s) => s.deviceId === msg.deviceId);
     if (!back && !isHost && this.opts.password && msg.password !== this.opts.password) {
       return this.send(clientId, { t: 'reject', reason: 'password' });
     }
-    if (back?.left) return this.send(clientId, { t: 'reject', reason: 'started' });
     if (back) {
       if (msg.canHost !== undefined) back.canHost = msg.canHost;
       back.clientId = clientId;
@@ -535,7 +526,7 @@ export class RoomHost {
 
   private miniMove(clientId: string, move: MiniMove): void {
     const seat = this.seats.find((s) => s.clientId === clientId);
-    if (!seat || seat.left || !this.mini || move.type === 'tick') return; // o "tempo acabou" é só do anfitrião
+    if (!seat || !this.mini || move.type === 'tick') return; // o "tempo acabou" é só do anfitrião
     this.applyMini(seat.id, move, clientId);
   }
 
@@ -560,7 +551,7 @@ export class RoomHost {
     if (!this.mini) return;
     this.seq++;
     for (const id of this.targets()) {
-      const seat = this.seats.find((s) => s.clientId === id && !s.left);
+      const seat = this.seats.find((s) => s.clientId === id);
       this.send(id, this.viewFor(seat?.id ?? null, events));
     }
     this.scheduleMini();
@@ -583,7 +574,7 @@ export class RoomHost {
     // O computador joga pelos bichinhos-robô e por quem caiu da rede.
     const rnd = this.opts.random ?? Math.random;
     for (const seat of this.seats) {
-      const byComputer = !seat.left && (seat.bot || !seat.clientId);
+      const byComputer = seat.bot || !seat.clientId;
       const plan = byComputer ? mini.bot(this.miniState, seat.id, rnd, now) : null;
       const had = this.botPlans.get(seat.id);
       if (had && plan && had.key === plan.key) continue; // a mesma decisão já está marcada
