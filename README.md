@@ -79,6 +79,16 @@ na tela inicial, que baixa o APK novo. Sem internet, a pergunta falha calada e n
 o jogo **não** depende disso para nada. A conta sai de um lugar só, a `version` do `package.json`
 ([src/net/update.ts](src/net/update.ts)).
 
+**Qual número subir** (`MAIOR.MENOR.CORREÇÃO`, sempre nesta regra):
+
+| Número | Quando sobe | Exemplo |
+| --- | --- | --- |
+| **1º** (maior) | Quebra com o que já existe: quem ficar na versão antiga não consegue mais jogar junto, ou o que estava salvo não serve mais | mudar a versão da rede, mudar o formato do que fica guardado no aparelho |
+| **2º** (menor) | Entra recurso novo, sem quebrar nada | um jogo novo, uma regra nova, uma tela nova, um botão que antes não existia |
+| **3º** (correção) | Conserto de bug, ajuste de desenho, arrumação de código | o número que sumia da carta, o escurecido que não cobria a tela |
+
+Sobe um número e zera os de baixo: 1.1.3 + recurso novo = 1.2.0; 1.2.0 + quebra = 2.0.0.
+
 **Para publicar uma versão nova:** suba a `version` no `package.json`, rode `npm run android:apk`
 (ele põe a mesma versão no Android) e crie a release com a etiqueta `v<versão>` e o APK anexado
 com o nome `vila-dos-bichinhos.apk` — o nome do arquivo é o que faz o link acima funcionar.
