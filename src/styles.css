@@ -1366,3 +1366,15 @@ body[data-screen="game"]:has(.ck-screen) { background: #F0A94E; }
 .ck-layer { position: absolute; inset: 0; pointer-events: none; z-index: 20; }
 .ck-layer > * { pointer-events: auto; }
 body.resting :is(.ck-client-avatar, .ck-time.hurry, .ck-pan.on .ck-cooking, .ck-item.want .ck-hold) { animation-play-state: paused; }
+
+/* ===================================================================== Mandar o link e versão nova */
+/* Botão de compartilhar: canto de baixo à esquerda, longe do "Jogar em rede". */
+.home-screen .share-btn { position: absolute; left: 3rem; bottom: 3rem; width: 10rem; height: 10rem; z-index: 5; }
+/* Aviso de versão nova: embaixo à esquerda, acima do compartilhar (longe do título).
+   Só existe quando tem internet E tem versão mais nova. */
+.new-version { position: absolute; left: 3rem; bottom: 15rem; z-index: 5; }
+.new-version-btn { min-width: 0; height: 11rem; padding: 0 2.8rem; font-size: 3.2rem; background: var(--green); }
+.new-version-btn .btn-stack { gap: 1.2rem; }
+.new-version-btn .btn-stack > div { width: 6rem; height: 6rem; flex: none; }
+.new-version-btn span { white-space: nowrap; }
+.new-version-btn svg { width: 100%; height: 100%; display: block; }

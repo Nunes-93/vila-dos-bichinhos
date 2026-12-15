@@ -22,6 +22,17 @@ if (-not (Test-Path $env:ANDROID_HOME)) { throw 'Android SDK não encontrado. In
 
 Push-Location $root
 try {
+  # A versão sai de um lugar só, o package.json: o versionName é igual e o versionCode
+  # vem dele (1.2.3 -> 10203), para o Android aceitar a atualização por cima.
+  $version = (Get-Content 'package.json' -Raw | ConvertFrom-Json).version
+  if ($version -notmatch '^(\d+)\.(\d+)\.(\d+)$') { throw "Versao estranha no package.json: $version" }
+  $code = [int]$Matches[1] * 10000 + [int]$Matches[2] * 100 + [int]$Matches[3]
+  $gradle = Get-Content 'android\app\build.gradle' -Raw
+  $gradle = $gradle -replace 'versionCode\s+\d+', "versionCode $code"
+  $gradle = $gradle -replace 'versionName\s+"[^"]*"', ('versionName "' + $version + '"')
+  Set-Content 'android\app\build.gradle' -Value $gradle -NoNewline
+  Write-Host "Versao $version (versionCode $code)"
+
   npm run build
   npx cap sync android
   Set-Content -Path 'android\local.properties' -Value ("sdk.dir=" + $env:ANDROID_HOME.Replace([char]92, [char]47)) -Encoding ascii
@@ -39,8 +50,9 @@ try {
   }
 
   New-Item -ItemType Directory -Force 'apk' | Out-Null
-  Copy-Item 'android\app\build\outputs\apk\debug\app-debug.apk' 'apk\vila-das-moedinhas-debug.apk' -Force
-  Write-Host "Pronto: $root\apk\vila-das-moedinhas-debug.apk"
+  # O nome do arquivo é fixo: é ele que faz o link .../releases/latest/download/<nome> funcionar.
+  Copy-Item 'android\app\build\outputs\apk\debug\app-debug.apk' 'apk\vila-dos-bichinhos.apk' -Force
+  Write-Host "Pronto: $root\apk\vila-dos-bichinhos.apk"
 } finally {
   Pop-Location
 }

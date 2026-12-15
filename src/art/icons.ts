@@ -93,3 +93,6 @@ export const copyIcon = `<rect x="30" y="14" width="50" height="58" rx="9" fill=
 
 /** Quadradinho com setinha = compartilhar. */
 export const shareIcon = `<path d="M30 40 H22 a6 6 0 0 0 -6 6 V80 a6 6 0 0 0 6 6 H78 a6 6 0 0 0 6 -6 V46 a6 6 0 0 0 -6 -6 H70" fill="none" stroke="${O}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M50 62 V12 M34 28 L50 12 L66 28" fill="none" stroke="#4CC163" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>`;
+
+/** Setinha para baixo numa bandeja = baixar a versão nova. Branco: vai no botão verde. */
+export const downloadIcon = `<path d="M30 60 H22 a6 6 0 0 0 -6 6 V80 a6 6 0 0 0 6 6 H78 a6 6 0 0 0 6 -6 V66 a6 6 0 0 0 -6 -6 H70" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M50 12 V62 M34 46 L50 62 L66 46" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>`;

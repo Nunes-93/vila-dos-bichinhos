@@ -1,10 +1,11 @@
 // Tela inicial: um cartão por jogo da coleção e jogar em rede (a porta sai do jogo).
 
 import { GAMES, type GameId } from '../../games/catalog';
-import { check, cross, exitDoor, hourglass, wifi } from '../../art/icons';
+import { check, cross, downloadIcon, exitDoor, hourglass, shareIcon, wifi } from '../../art/icons';
 import { sfx } from '../../audio/sound';
 import { button, h, svg } from '../dom';
 import { carousel } from './carousel';
+import { openLink, shareApk, updateOnce } from '../../net/update';
 
 export interface HomeOptions {
   /** Tocou no cartão de um jogo: começa a configurar a partida contra o computador. */
@@ -46,7 +47,33 @@ export function homeScreen(opts: HomeOptions): HTMLElement {
     ? item(wifi, 'Voltar para a sala', opts.netRoom.onBack, 'net-btn back-room', `Voltar para a sala ${opts.netRoom.name}`)
     : item(wifi, 'Jogar em rede', opts.onNetwork, 'net-btn');
 
-  return h(
+  // Mandar o link para alguém baixar o jogo (no aparelho abre o compartilhar; no PC copia).
+  const share = button(svg(shareIcon), () => {
+    sfx.tap();
+    void shareApk().then((r) => {
+      if (r === 'copied') toast(screen, 'Link copiado! É só colar e mandar.');
+      if (r === 'failed') toast(screen, 'Não deu para mandar agora.');
+    });
+  }, 'icon-btn share-btn', 'Mandar o link do jogo');
+
+  // Avisinho de versão nova: só aparece se tiver internet E tiver versão mais nova que esta.
+  const nova = h('div', { class: 'new-version' });
+  void updateOnce().then((info) => {
+    if (!info) return;
+    nova.append(
+      button(
+        h('div', { class: 'btn-stack' }, h('div', { html: svg(downloadIcon) }), h('span', {}, `Versão nova: ${info.version}`)),
+        () => {
+          sfx.tap();
+          openLink(info.url);
+        },
+        'big-btn new-version-btn',
+        `Baixar a versão nova ${info.version}`,
+      ),
+    );
+  });
+
+  const screen = h(
     'div',
     { class: 'screen home-screen hub' },
     h('div', { class: 'sky' }, h('div', { class: 'sun' }), h('div', { class: 'cloud c1' }), h('div', { class: 'cloud c2' })),
@@ -60,7 +87,20 @@ export function homeScreen(opts: HomeOptions): HTMLElement {
         }, 'small-btn ghost other-room', 'Outra sala')
       : null,
     opts.onExit ? exitButton(opts.onExit) : null,
+    share,
+    nova,
   );
+  return screen;
+}
+
+/** Avisinho que aparece e some sozinho. */
+function toast(root: HTMLElement, text: string): void {
+  const el = h('div', { class: 'overlay toast' }, h('div', { class: 'modal toast-modal' }, text));
+  root.append(el);
+  setTimeout(() => {
+    el.classList.add('out');
+    setTimeout(() => el.remove(), 400);
+  }, 2600);
 }
 
 /** Sair do jogo: pergunta antes (para a criança não fechar sem querer). */

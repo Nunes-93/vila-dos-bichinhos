@@ -55,10 +55,32 @@ carta de ação. Também há 4 coringas e 4 coringas +4. Em "Primeiros passos" o
 
 ## Android (tablet e celular)
 
-APK pronto: `apk/vila-das-moedinhas-debug.apk`. Como instalar no Galaxy Tab S9, gerar de novo,
+APK pronto: `apk/vila-dos-bichinhos.apk`. Como instalar no Galaxy Tab S9, gerar de novo,
 compilar no Android Studio ou no GitHub: veja **[docs/ANDROID.md](docs/ANDROID.md)**.
 
 Para gerar de novo: `npm run android:apk`.
+
+## Passar o jogo para outra pessoa
+
+**O link que baixa direto** (clicou, baixa; não passa pelo repositório, não escolhe arquivo):
+
+```
+https://github.com/Nunes-93/vila-das-moedinhas/releases/latest/download/vila-dos-bichinhos.apk
+```
+
+Esse link nunca muda: aponta sempre para a versão mais nova. Na tela inicial, o **botãozinho de
+compartilhar** (canto de baixo à esquerda) manda esse link — no tablet abre o compartilhar do
+Android (WhatsApp, e-mail, o que a pessoa tiver), no navegador do PC copia para colar.
+
+**Versão nova:** quando o aparelho tem internet, o app pergunta uma vez ao GitHub qual é a última
+versão publicada. Se for mais nova que a instalada, aparece um botão verde *"Versão nova: 1.2.0"*
+na tela inicial, que baixa o APK novo. Sem internet, a pergunta falha calada e não aparece nada —
+o jogo **não** depende disso para nada. A conta sai de um lugar só, a `version` do `package.json`
+([src/net/update.ts](src/net/update.ts)).
+
+**Para publicar uma versão nova:** suba a `version` no `package.json`, rode `npm run android:apk`
+(ele põe a mesma versão no Android) e crie a release com a etiqueta `v<versão>` e o APK anexado
+com o nome `vila-dos-bichinhos.apk` — o nome do arquivo é o que faz o link acima funcionar.
 
 ## Rodar no PC
 
