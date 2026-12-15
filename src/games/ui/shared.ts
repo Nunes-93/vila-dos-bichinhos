@@ -1,6 +1,6 @@
 // Peças de tela dos jogos novos: pódio de fim de partida e menu do adulto (engrenagem).
 
-import { crown, gear, home, play } from '../../art/icons';
+import { check, cross, crown, gear, home, play } from '../../art/icons';
 import { sfx } from '../../audio/sound';
 import { button, h, svg, wait } from '../../ui/dom';
 import { celebrate, confetti } from '../../ui/game/fx';
@@ -97,8 +97,28 @@ export function adultMenu(host: HTMLElement, opts: { onExit: () => void; exitNot
           'div',
           { class: 'choice-row' },
           button(svg(home), () => {
-            ov.remove();
-            opts.onExit();
+            sfx.tap();
+            const ask = h(
+              'div',
+              { class: 'overlay' },
+              h(
+                'div',
+                { class: 'modal confirm-modal' },
+                h('div', { class: 'gate-text big' }, 'Sair do jogo?'),
+                h('div', { class: 'caption' }, opts.exitNote()),
+                h(
+                  'div',
+                  { class: 'choice-row' },
+                  button(svg(cross), () => ask.remove(), 'icon-btn no-btn', 'Não'),
+                  button(svg(check), () => {
+                    ask.remove();
+                    ov.remove();
+                    opts.onExit();
+                  }, 'icon-btn ok-btn', 'Sim'),
+                ),
+              ),
+            );
+            host.append(ask);
           }, 'icon-btn home-btn', 'Sair do jogo'),
           button(svg(play), () => ov.remove(), 'icon-btn ok-btn', 'Continuar jogando'),
         ),

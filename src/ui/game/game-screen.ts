@@ -10,7 +10,7 @@ import { CARDS } from '../../data/cards';
 import { look } from '../look';
 import { squareArtFor } from '../../art';
 import { cardArt } from '../../art/cards';
-import { coin, dieFace, flag, gear, home, play, robot, star } from '../../art/icons';
+import { check, coin, cross, dieFace, flag, gear, home, play, robot, star } from '../../art/icons';
 import { sfx } from '../../audio/sound';
 import { speak } from '../../audio/speech';
 import type { Settings } from '../../storage/storage';
@@ -621,11 +621,32 @@ export class GameScreen {
     sfx.tap();
     const layer = this.el.querySelector('.overlay-layer') as HTMLElement;
     const souDono = !!this.net && !!this.hooks.isHost?.();
+    const nota = !this.net ? 'A casinha volta para a tela inicial e a partida acaba.' : souDono ? 'A casinha fecha a sala e volta para a tela inicial.' : 'A casinha sai da sala e volta para a tela inicial.';
     const exitBtn = button(svg(home), () => {
-      ov.remove();
-      if (!this.net) return this.hooks.exit();
-      if (souDono) this.hooks.closeRoom?.();
-      else this.hooks.netLeave?.();
+      sfx.tap();
+      const ask = h(
+        'div',
+        { class: 'overlay' },
+        h(
+          'div',
+          { class: 'modal confirm-modal' },
+          h('div', { class: 'gate-text big' }, 'Sair do jogo?'),
+          h('div', { class: 'caption' }, nota),
+          h(
+            'div',
+            { class: 'choice-row' },
+            button(svg(cross), () => ask.remove(), 'icon-btn no-btn', 'Não'),
+            button(svg(check), () => {
+              ask.remove();
+              ov.remove();
+              if (!this.net) return this.hooks.exit();
+              if (souDono) this.hooks.closeRoom?.();
+              else this.hooks.netLeave?.();
+            }, 'icon-btn ok-btn', 'Sim'),
+          ),
+        ),
+      );
+      layer.append(ask);
     }, 'icon-btn home-btn', 'Sair do jogo');
     const stayBtn = button(svg(play), () => ov.remove(), 'icon-btn ok-btn', 'Continuar jogando');
     const modal = h(
@@ -633,7 +654,7 @@ export class GameScreen {
       { class: 'modal menu-modal' },
       h('h2', {}, 'Menu'),
       h('div', { class: 'choice-row' }, exitBtn, stayBtn),
-      h('div', { class: 'caption' }, !this.net ? 'A casinha volta para a tela inicial e a partida acaba.' : souDono ? 'A casinha fecha a sala e volta para a tela inicial.' : 'A casinha sai da sala e volta para a tela inicial.'),
+      h('div', { class: 'caption' }, nota),
     );
     const ov = h('div', { class: 'overlay menu-overlay' }, modal);
     layer.append(ov);
