@@ -16,11 +16,13 @@ da sala de espera mostra qual é. Cada partida terminada fica registrada com o j
 | **Vila das Moedinhas** (tabuleiro "compra e passa pela casa") | contar casas, moedinhas | pronto (regras abaixo) |
 | **Bicho Baralho** (combina cor, número ou ação) | cores, quantidades 0 a 9, estratégia | pronto (regras abaixo) |
 | **Festival dos Números** (minijogos simultâneos) | contar, comparar, números | pronto (regras abaixo) |
-| **Memória da Vila** (pares de mesma quantidade) | quantidades, memória | etapa 4 (em breve) |
+| **Memória da Vila** (pares iguais) | memória, atenção | pronto (regras abaixo) |
 
-Os jogos novos terão três dificuldades, iguais para toda a sala: **Primeiros passos** (1 a 5),
+Os jogos de contar têm três dificuldades, iguais para toda a sala: **Primeiros passos** (1 a 5),
 **Contador** (1 a 9) e **Olho vivo** (1 a 9 sem o número escrito, só contando os desenhos).
 Os desenhos de quantidade usam sempre a mesma arrumação "tipo dado" (`src/games/pips.ts`).
+Na **Memória da Vila** não há número nenhum: a mesma escolha vira o tamanho do tabuleiro —
+**12, 18 ou 24 cartas**.
 
 Nos jogos novos, "sozinho" é uma sala só neste aparelho: a criança e 1 a 3 bichinhos do computador
 (selo de robô). O computador joga com 1 a 2 s de atraso e erra de propósito cerca de 10% das provas de
@@ -145,11 +147,27 @@ Use Chrome ou Edge.
   nas quatro bordas da partida (telas curvas e cantos arredondados não cortam nada). Em pé, pede
   para girar o aparelho.
 
+## Memória da Vila
+
+O jogo da memória de sempre, com as coisas da Vila. As duas cartas do par são **iguais**
+(morango com morango, carrossel com carrossel): cada figura aparece em um par só, e não há número
+nenhum — o que a criança treina é lembrar onde viu a figura.
+
+- Tabuleiro de **12, 18 ou 24 cartas** (a escolha da configuração), todas viradas para baixo.
+- Na vez, a criança vira duas cartas. **Par**: as duas ficam viradas para cima com o bichinho
+  dela no cantinho, ela ganha um ponto e **joga de novo**. **Não é par**: as duas ficam à mostra
+  um tempinho (todo mundo decora) e voltam para baixo; a vez passa.
+- Todo mundo vê a mesma mesa, na hora: em rede, a carta que um vira aparece virada em todos os
+  aparelhos.
+- O computador lembra só parte do que apareceu (quanto menor o tabuleiro, menos ele lembra) e
+  ainda erra de propósito ~10% das vezes em que sabe o par — dá para ganhar dele.
+- Acaba quando o tabuleiro esvazia; vence quem tem mais pares (empate: todos esses).
+
 ## Jogar em rede (mesmo Wi-Fi)
 
 Um aparelho com o app cria a sala (qual jogo, as regras, nome e senha opcional, passo a passo) e os
-outros entram pela lista de salas, que aparece sozinha. Jogam em rede a Vila das Moedinhas (o tabuleiro), o Bicho Baralho e o Festival dos Números; os
-outros jogos entram nas próximas etapas. A versão da rede é a 2: um aparelho com o app antigo não
+outros entram pela lista de salas, que aparece sozinha. Os quatro jogos da coleção jogam em rede.
+A versão da rede é a 2: um aparelho com o app antigo não
 entra numa sala nova (aparece o aviso de versão). Só pelo app (o navegador do PC não joga em rede). Cada um escolhe nome,
 bichinho e cor (sem repetir cor) e o líder escolhe as regras. Quem sai perde tudo e a partida
 continua; quem criou a sala pode sair que ela não cai. Quem fechou o app sem querer é jogado pelo
@@ -252,6 +270,11 @@ No fim, o vencedor comemora sem parar em cima da torre de moedas.
 | Festival: minijogos, tempos e pontos | `src/games/festival/engine/engine.ts` |
 | Festival: computador | `src/games/festival/engine/bot.ts` |
 | Festival: desenhos e telas dos minijogos | `src/games/festival/ui/art.ts`, `src/games/festival/ui/screen.ts` |
+| Memória: regras, tamanho do tabuleiro e tempos | `src/games/memoria/engine/engine.ts` |
+| Memória: computador (quanto ele lembra, ~10% de erro) | `src/games/memoria/engine/bot.ts` |
+| Memória: figuras das cartas (quais e como são desenhadas) | `src/games/memoria/ui/cards.ts` |
+| Memória: tela da partida | `src/games/memoria/ui/screen.ts` |
+| Quem começa a partida (sorteio sem repetir) | `src/engine/starter.ts` |
 | Pódio e menu do adulto dos jogos novos | `src/games/ui/shared.ts` |
 | Arrumação "tipo dado" de 1 a 9 desenhos | `src/games/pips.ts` |
 | Casas do tabuleiro (nome falado, preço, ordem) | `src/data/board.ts` |

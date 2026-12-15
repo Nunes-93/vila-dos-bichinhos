@@ -1358,3 +1358,52 @@ body.resting :is(.fs-round-dot.now, .fs-intro-art, .fs-slot.next, .fs-wagon-btn.
 .fs-step-num { width: 8rem; height: 8rem; }
 .fs-step-avatar { width: 7.4rem; height: 7.8rem; }
 .fs-berry { width: 12rem; height: 12rem; }
+
+
+/* ===================================================================== Memória da Vila */
+.mv-screen { background: radial-gradient(ellipse at 50% 40%, #CBB6F2, #A98FDC); overflow: hidden;
+  display: flex; flex-direction: column; align-items: center; padding: 15rem 3rem 3rem; }
+body[data-screen="game"]:has(.mv-screen) { background: #A98FDC; }
+
+/* em cima: os bichinhos com os pares que já acharam, e quantos pares ainda faltam */
+.mv-top { position: absolute; top: 1.6rem; left: 50%; translate: -50% 0; display: flex; align-items: center; gap: 2rem; }
+.mv-player { position: relative; display: flex; align-items: center; gap: 1rem; padding: .7rem 2rem .7rem .8rem; border-radius: 3rem; background: #fff;
+  border: .7rem solid var(--pc); box-shadow: 0 .8rem 0 rgba(74,52,40,.2); transition: transform .2s; }
+.mv-player.current { transform: scale(1.07); box-shadow: 0 0 0 .7rem #ffd23f, 0 .8rem 0 .7rem rgba(74,52,40,.2); }
+.mv-player.me .mv-name { color: var(--ink); }
+.mv-player.out { opacity: .4; filter: grayscale(.8); }
+.mv-player.thinking .mv-avatar { animation: tilt .7s ease-in-out infinite alternate; }
+.mv-player.current .mv-avatar { animation: wiggle 1.4s ease-in-out infinite; }
+.mv-avatar { width: 8.6rem; height: 9rem; flex: none; }
+.mv-player-info { display: flex; flex-direction: column; gap: .2rem; }
+.mv-name { font-size: 2.4rem; font-weight: 800; line-height: 1; }
+.mv-pairs { display: flex; align-items: center; gap: .6rem; font-size: 4rem; font-weight: 800; line-height: 1; }
+.mv-pair-icon { width: 4.6rem; height: 4.6rem; flex: none; }
+.mv-robot { position: absolute; right: -1.8rem; top: -1.8rem; width: 5rem; height: 5rem; background: #fff; border-radius: 50%; }
+.mv-left { display: flex; align-items: center; gap: .8rem; padding: .8rem 2rem; border-radius: 3rem; background: #fff6da; border: .6rem solid var(--ink);
+  font-size: 3.6rem; font-weight: 800; }
+.mv-left .mv-pair-icon { width: 5rem; height: 5rem; }
+.mv-watch { width: 9rem; height: 9rem; }
+
+/* o tabuleiro: cartas quadradas, sempre inteiras na tela (o tamanho vem de cols × rows) */
+.mv-area { flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; }
+.mv-board { display: grid; grid-template-columns: repeat(var(--cols), 1fr); gap: 1.6rem; border-radius: 3.4rem; }
+.mv-board.mine { outline: .8rem solid #ffd23f; outline-offset: 1.4rem; border-radius: 3.4rem; }
+.mv-card { position: relative; aspect-ratio: 1; padding: 0; border: 0; background: none; perspective: 90rem; cursor: default; touch-action: manipulation; }
+.mv-board.mine .mv-card.live { cursor: pointer; }
+.mv-board.mine .mv-card.live:active { translate: 0 .6rem; }
+.mv-flip { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .45s cubic-bezier(.3,.8,.4,1); }
+.mv-card.up .mv-flip { transform: rotateY(180deg); }
+.mv-back, .mv-front { position: absolute; inset: 0; backface-visibility: hidden; }
+.mv-front { transform: rotateY(180deg); }
+.mv-back svg, .mv-front svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 .5rem 0 rgba(74,52,40,.25)); }
+.mv-card.found .mv-front svg { filter: drop-shadow(0 0 .5rem var(--pc)) drop-shadow(0 .5rem 0 rgba(74,52,40,.25)); }
+.mv-card.found { opacity: .95; }
+.mv-owner { position: absolute; right: -1.2rem; bottom: -1.2rem; width: 5.4rem; height: 5.6rem; padding: .3rem; border-radius: 50%;
+  background: #fff; border: .5rem solid var(--pc); box-shadow: 0 .4rem 0 rgba(74,52,40,.2); animation: pop-in .3s ease; }
+.mv-win { animation: mv-win .9s ease; }
+@keyframes mv-win { 30% { transform: scale(1.12); } 60% { transform: scale(1.04) rotate(-2deg); } }
+.mv-burst { position: fixed; z-index: 1002; width: 16rem; height: 16rem; pointer-events: none; }
+.mv-layer { position: absolute; inset: 0; pointer-events: none; z-index: 20; }
+.mv-layer > * { pointer-events: auto; }
+body.resting :is(.mv-player.current .mv-avatar, .mv-player.thinking .mv-avatar) { animation-play-state: paused; }

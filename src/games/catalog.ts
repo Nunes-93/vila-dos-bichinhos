@@ -1,9 +1,11 @@
 // Coleção de jogos da Vila dos Bichinhos: a tela inicial mostra um cartão grande por jogo.
 // O tabuleiro (Vila das Moedinhas) é o jogo original; os outros ensinam a contar, cores, números e atenção.
 
+import { squareArtFor } from '../art';
 import { coin } from '../art/icons';
 import { PLAYER_COLORS } from '../art/palette';
 import { look } from '../ui/look';
+import { PAIRS } from './memoria/engine/types';
 import { pipsSvg } from './pips';
 
 export { DIFFICULTIES, difficultyInfo, type Difficulty, type DifficultyInfo, type GameId } from './ids';
@@ -60,25 +62,41 @@ function festivalArt(): string {
   return dots + balloon(28, 36, 'vermelho', 1) + balloon(72, 32, 'azul', 3) + balloon(50, 52, 'amarelo', 2) + bicho('porquinho', 30, 66, 0.34);
 }
 
-/** Memória da Vila: cartas viradas para baixo; duas viradas mostram a mesma quantidade. */
+/** Memória da Vila: cartas viradas para baixo e um par igualzinho virado para cima. */
 function memoryArt(): string {
   const back = (x: number, y: number) =>
     `<rect x="${x}" y="${y}" width="38" height="38" rx="7" fill="#C6B0EE" stroke="${O}" stroke-width="3.5"/><circle cx="${x + 19}" cy="${y + 19}" r="9" fill="#EEE6FB"/>`;
-  const front = (x: number, y: number, inner: string) =>
-    `<rect x="${x}" y="${y}" width="38" height="38" rx="7" fill="#fff" stroke="${O}" stroke-width="3.5"/>${inner}`;
-  return (
-    front(8, 9, pipsSvg(3, look({ characterId: 'sapo' }).art, 9, 10, 36)) +
-    back(54, 9) +
-    back(8, 53) +
-    front(54, 53, num(3, 73, 84, 34, color('verde').dark))
-  );
+  const front = (x: number, y: number, art: string) =>
+    `<rect x="${x}" y="${y}" width="38" height="38" rx="7" fill="#FDE4F0" stroke="${O}" stroke-width="3.5"/><g transform="translate(${x + 5} ${y + 5}) scale(.28)">${art}</g>`;
+  const berry = squareArtFor('confeitaria');
+  return front(8, 9, berry) + back(54, 9) + back(8, 53) + front(54, 53, berry);
+}
+
+/** Na Memória o "nível" é o tamanho do tabuleiro: 12, 18 ou 24 cartas. */
+export const memoryCards = (d: Difficulty): number => (PAIRS[d] ?? PAIRS.passos) * 2;
+
+/** Desenho do tamanho do tabuleiro: as cartinhas na grade daquele tamanho. */
+export function memoryBoardArt(d: Difficulty): string {
+  const cards = memoryCards(d);
+  const cols = cards > 18 ? 8 : 6;
+  const rows = Math.ceil(cards / cols);
+  const gap = 2;
+  const w = (96 - (cols + 1) * gap) / cols;
+  const h = Math.min(w * 1.1, (96 - (rows + 1) * gap) / rows);
+  const top = 50 - (rows * h + (rows - 1) * gap) / 2;
+  const left = 50 - (cols * w + (cols - 1) * gap) / 2;
+  return Array.from({ length: cards }, (_, i) => {
+    const x = left + (i % cols) * (w + gap);
+    const y = top + Math.floor(i / cols) * (h + gap);
+    return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="${(w / 4).toFixed(1)}" fill="#C6B0EE" stroke="${O}" stroke-width="2.5"/>`;
+  }).join('');
 }
 
 export const GAMES: GameInfo[] = [
   { id: 'vila', name: 'Vila das Moedinhas', color: '#4CC163', art: boardArt, ready: true },
   { id: 'baralho', name: 'Bicho Baralho', color: '#4D96FF', art: cardsArt, ready: true },
   { id: 'festival', name: 'Festival dos Números', color: '#FF9F1C', art: festivalArt, ready: true },
-  { id: 'memoria', name: 'Memória da Vila', color: '#9B5DE5', art: memoryArt, ready: false },
+  { id: 'memoria', name: 'Memória da Vila', color: '#9B5DE5', art: memoryArt, ready: true },
 ];
 
 /** Desenho do nível: bolinhas tipo dado (com o número), ou o olho (sem número). */

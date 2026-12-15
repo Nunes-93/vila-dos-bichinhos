@@ -7,7 +7,7 @@ import { sfx } from '../../audio/sound';
 import type { RoomClient } from '../../net/client';
 import type { HostHub } from '../../net/host';
 import { DEFAULT_CONFIG } from '../../engine/types';
-import { difficultyInfo, gameInfo, levelArt } from '../../games/catalog';
+import { difficultyInfo, gameInfo, levelArt, memoryBoardArt, memoryCards } from '../../games/catalog';
 import type { Profile } from '../../net/protocol';
 import { button, h, svg } from '../dom';
 import { look } from '../look';
@@ -116,7 +116,9 @@ export function lobbyScreen(o: LobbyOptions): { el: HTMLElement; destroy: () => 
       const g = gameInfo(cfg.game);
       configEl.append(item(g.art(), g.name));
       if (g.id !== 'vila') {
-        configEl.append(item(levelArt(cfg.difficulty ?? 'passos'), difficultyInfo(cfg.difficulty).name));
+        const d = cfg.difficulty ?? 'passos';
+        // Na Memória o que muda é o tamanho do tabuleiro, não o número.
+        configEl.append(g.id === 'memoria' ? item(memoryBoardArt(d), `${memoryCards(d)} cartas`) : item(levelArt(d), difficultyInfo(d).name));
         if (g.id === 'baralho') configEl.append(item(crown, `${cfg.rounds ?? 1} ${(cfg.rounds ?? 1) === 1 ? 'rodada' : 'rodadas'}`));
       }
       if (g.id === 'vila') configEl.append(

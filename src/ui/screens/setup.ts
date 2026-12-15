@@ -5,7 +5,7 @@
 // cada uma no seu aparelho, é "Jogar em rede". Bichinhos podem repetir; cores não.
 
 import { arrowLeft, arrowRight, clock, coin, crown, dieFace, flag, home, hourglass, lap, minus, noCoins, play, plus, robot, wifi } from '../../art/icons';
-import { DIFFICULTIES, GAMES, gameInfo, levelArt, type Difficulty, type GameId } from '../../games/catalog';
+import { DIFFICULTIES, GAMES, gameInfo, levelArt, memoryBoardArt, memoryCards, type Difficulty, type GameId } from '../../games/catalog';
 import { sfx } from '../../audio/sound';
 import { DEFAULT_CONFIG, type Die, type GameConfig } from '../../engine/types';
 import { MAX_RENT_EXTRA } from '../../net/protocol';
@@ -101,14 +101,14 @@ export function setupScreen(settings: Settings, onStart: (r: SetupResult) => voi
             : id === 'rent'
               ? 'Quanto custa o aluguel?'
               : id === 'difficulty'
-                ? 'Qual nível?'
+                ? (game === 'memoria' ? 'Quantas cartas?' : 'Qual nível?')
                 : id === 'rounds'
                   ? 'Quantas rodadas?'
                   : 'Nome da sala';
   const iconOf = (id: StepId): string =>
     id === 'game'
       ? gameInfo(game).art()
-      : id === 'end' ? flag('#4CC163') : id === 'amount' ? (config.endMode === 'laps' ? lap : clock) : id === 'doubles' ? TWO_DICE(3, 3) : id === 'rent' ? coin : id === 'difficulty' ? levelArt(difficulty) : id === 'rounds' ? crown : wifi;
+      : id === 'end' ? flag('#4CC163') : id === 'amount' ? (config.endMode === 'laps' ? lap : clock) : id === 'doubles' ? TWO_DICE(3, 3) : id === 'rent' ? coin : id === 'difficulty' ? (game === 'memoria' ? memoryBoardArt(difficulty) : levelArt(difficulty)) : id === 'rounds' ? crown : wifi;
 
   const root = h('div', { class: 'screen setup-screen' });
   const stepsBar = h('div', { class: 'wizard-steps' });
@@ -308,13 +308,20 @@ export function setupScreen(settings: Settings, onStart: (r: SetupResult) => voi
   // ---------- nível (jogos novos) ----------
   function difficultyPage(): HTMLElement {
     const desc: Record<Difficulty, string> = { passos: 'De 1 a 5, com o número.', contador: 'De 1 a 9, com o número.', olho: 'De 1 a 9, sem o número: só contando.' };
+    // Na Memória não tem número: o que muda é o tamanho do tabuleiro (mais cartas, mais difícil).
+    const cardsDesc: Record<Difficulty, string> = { passos: 'Tabuleiro pequeno, para começar.', contador: 'Um pouco maior.', olho: 'Tabuleiro cheio, bem difícil.' };
+    const memory = game === 'memoria';
     return h(
       'div',
       { class: 'page one-question' },
       h(
         'div',
         { class: 'choices three' },
-        ...DIFFICULTIES.map((d) => choice(levelArt(d.id), d.name, desc[d.id], difficulty === d.id, () => (difficulty = d.id), d.id === 'passos' ? 'main' : '')),
+        ...DIFFICULTIES.map((d) =>
+          memory
+            ? choice(memoryBoardArt(d.id), `${memoryCards(d.id)} cartas`, cardsDesc[d.id], difficulty === d.id, () => (difficulty = d.id), d.id === 'passos' ? 'main' : '')
+            : choice(levelArt(d.id), d.name, desc[d.id], difficulty === d.id, () => (difficulty = d.id), d.id === 'passos' ? 'main' : ''),
+        ),
       ),
     );
   }
