@@ -1,11 +1,17 @@
 package br.com.viladasmoedinhas.app;
 
 import android.app.Activity;
+import android.app.PendingIntent;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.pm.PackageInstaller;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
+import android.util.Log;
+import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -13,8 +19,10 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 
@@ -33,6 +41,15 @@ public class AtualizarPlugin extends Plugin {
     private static final String ARQUIVO = "vila-dos-bichinhos.apk";
     /** Um APK nosso tem uns 4 MB; mais que isto é coisa errada. */
     private static final long LIMITE = 200L * 1024 * 1024;
+    /** Por onde o instalador do Android volta a falar com a gente (só enquanto o jogo está vivo). */
+    private static final String AVISO = "br.com.viladasmoedinhas.app.INSTALADOR";
+    /** Número do pedido de confirmação. A resposta não interessa: o jogo é fechado antes dela. */
+    private static final int PEDIDO = 7311;
+    private static final String TAG = "Atualizar";
+
+    /** O APK já baixado, guardado para o caminho de reserva se a instalação não vingar. */
+    private File baixado;
+    private BroadcastReceiver receptor;
 
     /**
      * O Android deixa este app instalar outro? (Em Android 8 ou mais novo é uma permissão que
@@ -87,11 +104,17 @@ public class AtualizarPlugin extends Plugin {
                 call.reject("não deu para baixar", e);
                 return;
             }
+            baixado = destino;
             try {
-                abrirInstalador(destino);
+                instalar(destino);
             } catch (Exception e) {
-                call.reject("não deu para abrir o instalador", e);
-                return;
+                // A sessão não abriu: pelo menos entrega o arquivo do jeito antigo.
+                try {
+                    abrirInstaladorAntigo(destino);
+                } catch (Exception e2) {
+                    call.reject("não deu para abrir o instalador", e);
+                    return;
+                }
             }
             JSObject r = new JSObject();
             r.put("ok", true);
@@ -156,14 +179,142 @@ public class AtualizarPlugin extends Plugin {
         if (destino.length() == 0) throw new Exception("veio vazio");
     }
 
-    private void abrirInstalador(File arquivo) {
+    /**
+     * Entrega o APK ao instalador do Android pela PackageInstaller — a mesma porta que a loja
+     * usa. Com ela o caminho tem UMA TELA A MENOS: vem direto o "Quer atualizar esse app?", com
+     * o nome e o ícone do jogo, por cima do próprio jogo e deitado. Pelo `ACTION_VIEW` ainda
+     * passava antes por uma tela de "preparando" do sistema.
+     *
+     * O que NÃO dá para tirar daqui é a tela do fim ("App instalado — CONCLUÍDO / ABRIR", com o
+     * nome técnico do pacote): ela é do instalador do Android. Conferido no emulador com Android
+     * 14 — nem a sessão, nem `startActivityForResult` com `EXTRA_RETURN_RESULT`, nem
+     * `USER_ACTION_NOT_REQUIRED` fazem ela sumir. Já o jogo fecha sozinho: o Android mata o
+     * processo ao trocar o APK.
+     */
+    private void instalar(File arquivo) throws Exception {
+        Context ctx = getContext();
+        PackageInstaller pi = ctx.getPackageManager().getPackageInstaller();
+        PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+        // Dizer de quem é o APK deixa o Android mostrar o nome e o ícone certos na confirmação.
+        params.setAppPackageName(ctx.getPackageName());
+        // O jogo se atualizando a si mesmo, com a mesma assinatura: do Android 12 em diante dá
+        // para pedir que nem precise confirmar. Quando o sistema não aceita, ele simplesmente
+        // pede a confirmação como sempre — ou seja, isto nunca piora nada.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
+        }
+        int id = pi.createSession(params);
+        try (PackageInstaller.Session sessao = pi.openSession(id)) {
+            try (InputStream entra = new FileInputStream(arquivo); OutputStream sai = sessao.openWrite(ARQUIVO, 0, arquivo.length())) {
+                byte[] pedaco = new byte[64 * 1024];
+                int lidos;
+                while ((lidos = entra.read(pedaco)) != -1) sai.write(pedaco, 0, lidos);
+                sessao.fsync(sai);
+            }
+            sessao.commit(recado().getIntentSender());
+        } catch (Exception e) {
+            pi.abandonSession(id);
+            throw e;
+        }
+    }
+
+    /**
+     * O endereço de volta que a gente dá ao instalador. Ele responde duas coisas que importam:
+     * "falta a pessoa confirmar" (aí a gente abre a confirmação) e "não deu" (aí a gente tenta
+     * pelo jeito antigo, para a atualização nunca ficar pior do que era).
+     */
+    private PendingIntent recado() {
+        Context ctx = getContext();
+        if (receptor == null) {
+            receptor = new BroadcastReceiver() {
+                @Override
+                public void onReceive(Context c, Intent intent) {
+                    int status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
+                    Log.i(TAG, "instalador respondeu status=" + status + " " + intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE));
+                    if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
+                        Intent confirmar = intent.getParcelableExtra(Intent.EXTRA_INTENT);
+                        if (confirmar != null) confirmar(confirmar);
+                        return;
+                    }
+                    // Sucesso não precisa de nada: o Android fecha o jogo ao trocar o APK.
+                    if (status == PackageInstaller.STATUS_SUCCESS || baixado == null) return;
+                    try {
+                        abrirInstaladorAntigo(baixado);
+                    } catch (Exception ignorado) {
+                        // Nem pelo jeito antigo: o botão continua lá para tentar de novo.
+                    }
+                }
+            };
+            ContextCompat.registerReceiver(ctx, receptor, new IntentFilter(AVISO), ContextCompat.RECEIVER_NOT_EXPORTED);
+        }
+        // O instalador escreve o recado dentro deste aviso, então ele precisa ser "mutável".
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) flags |= PendingIntent.FLAG_MUTABLE;
+        Intent i = new Intent(AVISO).setPackage(ctx.getPackageName());
+        return PendingIntent.getBroadcast(ctx, 0, i, flags);
+    }
+
+    /**
+     * Pede a confirmação do Android — pela JANELA do jogo e ESPERANDO a resposta.
+     *
+     * Pelo caminho de dentro do jogo a confirmação abre por cima do jogo, deitada, em vez de
+     * virar uma tarefa solta do sistema. O `EXTRA_RETURN_RESULT` pede ao instalador que devolva
+     * o resultado para quem chamou — ele não evita a tela do fim neste Android (foi conferido),
+     * mas é o certo a pedir e não custa nada.
+     *
+     * Sem janela não dá para esperar: aí vai do jeito solto mesmo, que ao menos instala.
+     */
+    private void confirmar(Intent i) {
+        Activity a = getActivity();
+        if (a == null) {
+            Log.w(TAG, "sem janela: abrindo a confirmacao solta");
+            abrir(i);
+            return;
+        }
+        // O pedido de "me devolve o resultado": é por ele que o instalador do Android escolhe
+        // entre responder para quem pediu e abrir a tela dele de "App instalado".
+        i.putExtra(Intent.EXTRA_RETURN_RESULT, true);
+        a.runOnUiThread(() -> {
+            try {
+                // Sem FLAG_ACTIVITY_NEW_TASK: em tarefa nova o Android responde "cancelado" na hora.
+                Log.i(TAG, "pedindo a confirmacao esperando resposta");
+                a.startActivityForResult(i, PEDIDO);
+            } catch (Exception e) {
+                Log.w(TAG, "nao deu para esperar resposta: " + e);
+                abrir(i);
+            }
+        });
+    }
+
+    /** Caminho de reserva: o instalador de sempre, com o arquivo que já está baixado. */
+    private void abrirInstaladorAntigo(File arquivo) {
         Context ctx = getContext();
         Uri uri = FileProvider.getUriForFile(ctx, ctx.getPackageName() + ".fileprovider", arquivo);
         Intent i = new Intent(Intent.ACTION_VIEW);
         i.setDataAndType(uri, "application/vnd.android.package-archive");
-        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        abrir(i);
+    }
+
+    /** Abre uma tela do sistema pela janela do jogo (ou solta, se o jogo já não tiver janela). */
+    private void abrir(Intent i) {
+        Context ctx = getContext();
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         Activity a = getActivity();
         if (a != null) a.runOnUiThread(() -> ctx.startActivity(i));
         else ctx.startActivity(i);
+    }
+
+    @Override
+    protected void handleOnDestroy() {
+        if (receptor != null) {
+            try {
+                getContext().unregisterReceiver(receptor);
+            } catch (Exception ignorado) {
+                // Já tinha saído: não é problema.
+            }
+            receptor = null;
+        }
+        super.handleOnDestroy();
     }
 }

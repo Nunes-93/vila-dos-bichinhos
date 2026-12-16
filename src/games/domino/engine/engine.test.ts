@@ -294,7 +294,7 @@ describe('fim de rodada', () => {
     expect(fim.phase).toMatchObject({ kind: 'roundOver', bateu: true, maos: undefined });
   });
 
-  it('o tick só vira a rodada quando o prazo vence, e quem abre é o seguinte', () => {
+  it('o tick só vira a rodada quando o prazo vence, e quem abre é quem ganhou', () => {
     const p = peca(2, 3);
     const s = setup(game(2, { wins: 3 }), [[2, 5]], [[p], [peca(4, 4)]], [peca(0, 0)]);
     s.starter = 0;
@@ -304,10 +304,33 @@ describe('fim de rodada', () => {
     const nova = run(fim, null, { type: 'tick' }, T0 + ROUND_MS).state;
     expect(nova.phase.kind).toBe('play');
     expect(nova.round).toBe(2);
-    expect(nova.starter).toBe(1);
-    expect(cur(nova)).toBe('b');
+    expect(nova.starter).toBe(0);
+    expect(cur(nova)).toBe('a');
     expect(nova.mesa).toHaveLength(0);
     expect(nova.players.every((x) => x.hand.length === handSize(2))).toBe(true);
+  });
+
+  it('quem bate abre a rodada seguinte, mesmo não tendo aberto a que acabou', () => {
+    const p = peca(2, 3);
+    const s = setup(game(3, { wins: 3 }), [[2, 5]], [[peca(6, 6)], [peca(4, 4)], [p]], [peca(0, 0)]);
+    s.starter = 0;
+    s.current = 2;
+    const fim = run(s, 'c', { type: 'play', peca: p.id, ponta: 'esq' }, T0).state;
+    expect(fim.phase).toMatchObject({ kind: 'roundOver', winners: ['c'], bateu: true });
+    const nova = run(fim, null, { type: 'tick' }, T0 + ROUND_MS).state;
+    expect(nova.starter).toBe(2);
+    expect(cur(nova)).toBe('c');
+  });
+
+  it('empate na mesa travada: abre o próximo dos empatados, para a vez andar', () => {
+    const s = setup(game(2, { wins: 3 }), [[2, 5]], [[peca(0, 1)], [peca(1, 0)]], []);
+    s.starter = 0;
+    let st = run(s, 'a', { type: 'pass' }).state;
+    st = run(st, 'b', { type: 'pass' }, T0).state;
+    expect(st.phase).toMatchObject({ kind: 'roundOver', winners: ['a', 'b'] });
+    const nova = run(st, null, { type: 'tick' }, T0 + TRAVA_MS).state;
+    expect(nova.starter).toBe(1);
+    expect(cur(nova)).toBe('b');
   });
 
   it('a partida é por vitórias de cada um, e não pelo número de rodadas jogadas', () => {

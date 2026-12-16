@@ -49,36 +49,93 @@ export interface UpdateInfo {
 }
 
 /**
- * Pergunta ao GitHub qual é a última versão. Devolve null quando não tem internet, quando o
- * GitHub não responde, quando a resposta vem estranha ou quando já estamos na mais nova.
- * Nunca estoura e nunca manda nada sobre quem está jogando: é só um GET numa página pública.
+ * O que saiu da pergunta. Separar "respondeu que não tem versão nova" de "não deu nem para
+ * perguntar" é o que importa aqui: a primeira é RESPOSTA e vale para a sessão toda; a segunda é
+ * só a internet ainda fria, e tem de ser tentada de novo.
  */
-export async function checkUpdate(current = APP_VERSION, fetchImpl: typeof fetch = fetch): Promise<UpdateInfo | null> {
+export type Resposta = { respondeu: true; info: UpdateInfo | null } | { respondeu: false };
+
+/**
+ * Pergunta ao GitHub qual é a última versão. Nunca estoura e nunca manda nada sobre quem está
+ * jogando: é só um GET numa página pública.
+ */
+export async function perguntarVersao(current = APP_VERSION, fetchImpl: typeof fetch = fetch): Promise<Resposta> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
   try {
     const res = await fetchImpl(API, { signal: ctrl.signal, headers: { Accept: 'application/vnd.github+json' } });
-    if (!res.ok) return null;
+    // O servidor recusou ou passou mal: isso não é resposta, é caso de tentar de novo.
+    if (!res.ok) return { respondeu: false };
     const body = (await res.json()) as { tag_name?: unknown; draft?: unknown; prerelease?: unknown };
-    // Rascunho e versão de teste não valem como "versão nova".
-    if (body.draft === true || body.prerelease === true) return null;
+    // Rascunho e versão de teste não valem como "versão nova" — e isso É resposta: insistir não muda.
+    if (body.draft === true || body.prerelease === true) return { respondeu: true, info: null };
     const tag = typeof body.tag_name === 'string' ? body.tag_name : '';
-    if (!isNewer(tag, current)) return null;
-    return { version: tag.trim().replace(/^v/, ''), url: APK_URL };
+    if (!isNewer(tag, current)) return { respondeu: true, info: null };
+    return { respondeu: true, info: { version: tag.trim().replace(/^v/, ''), url: APK_URL } };
   } catch {
-    return null;
+    // Sem internet, estourou o tempo, a resposta veio ilegível: não deu para perguntar.
+    return { respondeu: false };
   } finally {
     clearTimeout(timer);
   }
 }
 
+/**
+ * Pergunta ao GitHub qual é a última versão. Devolve null quando não tem internet, quando o
+ * GitHub não responde, quando a resposta vem estranha ou quando já estamos na mais nova.
+ */
+export async function checkUpdate(current = APP_VERSION, fetchImpl: typeof fetch = fetch): Promise<UpdateInfo | null> {
+  const r = await perguntarVersao(current, fetchImpl);
+  return r.respondeu ? r.info : null;
+}
+
+const dormir = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
+/**
+ * Quanto esperar de uma tentativa para a seguinte. Logo depois de instalar, a PRIMEIRA pergunta
+ * costuma morrer com a internet ainda fria — e era por isso que o aviso de versão nova não
+ * aparecia até a pessoa fechar e abrir o jogo de novo.
+ */
+const ESPERAS_MS = [2000, 6000, 15000] as const;
+
+/** Pergunta e, enquanto não conseguir NEM perguntar, tenta de novo. Resposta encerra na hora. */
+export async function insistirVersao(
+  pergunta: () => Promise<Resposta> = () => perguntarVersao(),
+  dorme: (ms: number) => Promise<void> = dormir,
+  esperas: readonly number[] = ESPERAS_MS,
+): Promise<Resposta> {
+  let r = await pergunta();
+  for (const espera of esperas) {
+    if (r.respondeu) return r;
+    await dorme(espera);
+    r = await pergunta();
+  }
+  return r;
+}
+
 /** A resposta fica guardada: pergunta uma vez por sessão, não a cada volta à tela inicial. */
 let guardado: UpdateInfo | null | undefined;
+/** A pergunta que está no ar agora: duas telas pedindo juntas esperam a mesma. */
+let noAr: Promise<UpdateInfo | null> | null = null;
 
-/** Igual a `checkUpdate`, mas pergunta uma vez só enquanto o app estiver aberto. */
-export async function updateOnce(): Promise<UpdateInfo | null> {
-  if (guardado === undefined) guardado = await checkUpdate();
-  return guardado;
+/**
+ * Igual a `checkUpdate`, mas pergunta uma vez só enquanto o app estiver aberto — e uma FALHA
+ * NÃO conta como resposta: ela não fica guardada. Assim, quem perguntar depois tenta de novo,
+ * em vez de ouvir "não tem versão nova" pelo resto da sessão por causa de um tropeço da rede.
+ */
+export function updateOnce(): Promise<UpdateInfo | null> {
+  if (guardado !== undefined) return Promise.resolve(guardado);
+  noAr ??= insistirVersao().then((r) => {
+    if (r.respondeu) guardado = r.info;
+    noAr = null;
+    return r.respondeu ? r.info : null;
+  });
+  return noAr;
+}
+
+/** Esquece o que já se perguntou nesta sessão (só os testes precisam disto). */
+export function esqueceVersao(): void {
+  guardado = undefined;
+  noAr = null;
 }
 
 /** Abre o link num navegador de verdade (no aparelho, fora do app). */

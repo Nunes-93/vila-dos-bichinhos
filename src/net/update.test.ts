@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { APK_URL, checkUpdate, isNewer, parseVersion } from './update';
+import { APK_URL, type Resposta, checkUpdate, esqueceVersao, insistirVersao, isNewer, parseVersion, perguntarVersao, updateOnce } from './update';
 
 /** Uma resposta de mentira do GitHub. */
 const reply = (body: unknown, ok = true): typeof fetch =>
@@ -77,5 +77,89 @@ describe('perguntar ao GitHub', () => {
     await vi.advanceTimersByTimeAsync(6000);
     expect(await p).toBeNull();
     vi.useRealTimers();
+  });
+});
+
+describe('não dá para confundir "não tem versão nova" com "não deu para perguntar"', () => {
+  it('o GitHub respondendo é RESPOSTA, mesmo dizendo que não tem novidade', async () => {
+    expect(await perguntarVersao('1.1.0', reply({ tag_name: 'v1.1.0' }))).toEqual({ respondeu: true, info: null });
+    expect(await perguntarVersao('1.0.0', reply({ tag_name: 'v9.9.9', draft: true }))).toEqual({ respondeu: true, info: null });
+    // Resposta ilegível também é resposta: insistir não ia mudar nada.
+    expect(await perguntarVersao('1.0.0', reply({ tag_name: 42 }))).toEqual({ respondeu: true, info: null });
+  });
+
+  it('sem internet, ou com o servidor passando mal, NÃO é resposta', async () => {
+    const offline = (async () => { throw new Error('sem rede'); }) as unknown as typeof fetch;
+    expect(await perguntarVersao('1.0.0', offline)).toEqual({ respondeu: false });
+    expect(await perguntarVersao('1.0.0', reply({}, false))).toEqual({ respondeu: false });
+  });
+});
+
+describe('a internet fria do primeiro minuto', () => {
+  const falhou: Resposta = { respondeu: false };
+  const achou: Resposta = { respondeu: true, info: { version: '2.0.0', url: APK_URL } };
+
+  it('falhando a primeira, tenta de novo até conseguir perguntar', async () => {
+    const respostas: Resposta[] = [falhou, falhou, achou];
+    const dormiu: number[] = [];
+    const r = await insistirVersao(async () => respostas.shift() ?? falhou, async (ms) => void dormiu.push(ms));
+    expect(r).toEqual(achou);
+    expect(dormiu).toEqual([2000, 6000]); // parou assim que conseguiu: não dormiu a terceira
+  });
+
+  it('respondendo de primeira, não insiste à toa', async () => {
+    const dormiu: number[] = [];
+    let vezes = 0;
+    const r = await insistirVersao(async () => (vezes++, { respondeu: true, info: null }), async (ms) => void dormiu.push(ms));
+    expect(r).toEqual({ respondeu: true, info: null });
+    expect(vezes).toBe(1);
+    expect(dormiu).toEqual([]);
+  });
+
+  it('tudo falhando, desiste — mas sem inventar que não tem versão nova', async () => {
+    let vezes = 0;
+    const r = await insistirVersao(async () => (vezes++, falhou), async () => {});
+    expect(r).toEqual(falhou);
+    expect(vezes).toBe(4); // a primeira e as três tentativas
+  });
+});
+
+describe('a falha não fica guardada', () => {
+  it('depois de não conseguir perguntar, a próxima tela pergunta de novo', async () => {
+    esqueceVersao();
+    vi.useFakeTimers();
+    const original = globalThis.fetch;
+    let vezes = 0;
+    // Primeira rodada: a rede inteira fora do ar (é a internet fria de quem acabou de instalar).
+    globalThis.fetch = (async () => { vezes++; throw new Error('sem rede'); }) as unknown as typeof fetch;
+    const primeira = updateOnce();
+    await vi.advanceTimersByTimeAsync(60000);
+    expect(await primeira).toBeNull();
+    expect(vezes).toBeGreaterThan(1); // insistiu em vez de desistir na primeira
+    const depoisDaFalha = vezes;
+    // Segunda rodada: a rede voltou. Se a falha tivesse ficado guardada, nem perguntaria.
+    globalThis.fetch = (async () => (vezes++, { ok: true, json: async () => ({ tag_name: 'v99.0.0' }) })) as unknown as typeof fetch;
+    const segunda = updateOnce();
+    await vi.advanceTimersByTimeAsync(60000);
+    expect(await segunda).toEqual({ version: '99.0.0', url: APK_URL });
+    expect(vezes).toBe(depoisDaFalha + 1); // perguntou de novo, e de primeira deu certo
+    // E agora que tem resposta, para de perguntar.
+    expect(await updateOnce()).toEqual({ version: '99.0.0', url: APK_URL });
+    expect(vezes).toBe(depoisDaFalha + 1);
+    globalThis.fetch = original;
+    vi.useRealTimers();
+    esqueceVersao();
+  });
+
+  it('respondendo que não tem novidade, isso fica guardado e não se pergunta mais', async () => {
+    esqueceVersao();
+    let vezes = 0;
+    const original = globalThis.fetch;
+    globalThis.fetch = (async () => (vezes++, { ok: true, json: async () => ({ tag_name: 'v0.0.1' }) })) as unknown as typeof fetch;
+    expect(await updateOnce()).toBeNull();
+    expect(await updateOnce()).toBeNull();
+    expect(vezes).toBe(1);
+    globalThis.fetch = original;
+    esqueceVersao();
   });
 });

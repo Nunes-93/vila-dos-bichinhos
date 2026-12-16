@@ -98,16 +98,23 @@ Esse link nunca muda: aponta sempre para a versão mais nova. Na tela inicial, o
 compartilhar** (canto de baixo à esquerda) manda esse link — no tablet abre o compartilhar do
 Android (WhatsApp, e-mail, o que a pessoa tiver), no navegador do PC copia para colar.
 
-**Qual versão está instalada:** a tela inicial mostra *"Versão 2.0.1"* pequenininho no rodapé, no
+**Qual versão está instalada:** a tela inicial mostra *"Versão 2.1.0"* pequenininho no rodapé, no
 canto de baixo à direita, na última linha da tela — os botões de baixo sobem um tiquinho para
 deixar essa linha só para ela. É recado de adulto (conferir num relance se o tablet já pegou a
 versão nova), e por isso fica discreta e não é botão.
 
 **Versão nova:** quando o aparelho tem internet, o app pergunta uma vez ao GitHub qual é a última
-versão publicada. Se for mais nova que a instalada, aparece um botão verde *"Versão nova: 2.0.1"*
+versão publicada. Se for mais nova que a instalada, aparece um botão verde *"Versão nova: 2.1.0"*
 na tela inicial. Sem internet, a pergunta falha calada e não aparece nada — o jogo **não** depende
 disso para nada. A conta sai de um lugar só, a `version` do `package.json`
 ([src/net/update.ts](src/net/update.ts)).
+
+**"Não tem versão nova" e "não deu para perguntar" são coisas diferentes**, e o código separa as
+duas (`perguntarVersao` devolve `respondeu: true/false`). Só a RESPOSTA fica guardada para a
+sessão; uma falha de rede não fica, e aí o jogo **tenta de novo** sozinho — depois de 2 s, 6 s e
+15 s — até conseguir perguntar. Era preciso porque, na primeira vez que o app abre logo depois de
+instalado, a internet ainda está fria: a pergunta morria, a falha ficava guardada como "não tem
+novidade" e o botão verde só aparecia se a pessoa fechasse e abrisse o jogo de novo.
 
 **Atualizar sem sair do jogo:** no tablet, o botão verde baixa o APK dentro do próprio app (com
 barrinha de progresso) e chama o instalador do Android — a pessoa só confirma. O Android exige que
@@ -117,6 +124,26 @@ estiver, o jogo abre essa tela e explica o que fazer. Quem faz o download é um 
 que só aceita link do nosso repositório e guarda o arquivo no cache do app. Se qualquer passo
 falhar — e sempre, no navegador do PC — volta para o jeito antigo: abrir o link, que baixa o
 arquivo ([src/net/install.ts](src/net/install.ts)).
+
+A entrega do APK ao Android é pela **PackageInstaller**, a mesma porta que a loja usa. Com ela o
+caminho tem **uma tela a menos**: toca no botão e vem direto o **"Quer atualizar esse app?"**, com
+o nome e o ícone do jogo, por cima do próprio jogo e deitado. Pelo jeito antigo (`ACTION_VIEW`)
+ainda passava antes por uma tela de "preparando" do sistema. O `ACTION_VIEW` continua ali como
+reserva, para o caso de a sessão de instalação não abrir ou não vingar.
+
+O que **não** dá para tirar de dentro do app é a tela do fim: **"App instalado — CONCLUÍDO /
+ABRIR"**, com o nome técnico do pacote e o bonequinho do Android, em pé, por cima da tela inicial
+do sistema. Ela é do instalador do Android e aparece de qualquer jeito. Conferido no emulador
+(Android 14): nem a sessão sozinha, nem pedir a confirmação com `startActivityForResult` e
+`EXTRA_RETURN_RESULT`, nem pedir atualização sem confirmação
+(`setRequireUserAction(USER_ACTION_NOT_REQUIRED)`, que o sistema recusa porque o jogo não é o
+"instalador de registro" dele mesmo) fazem ela sumir. O jogo, esse sim, **fecha sozinho**: o
+Android mata o processo ao trocar o APK.
+
+O aviso **"instalar sem verificar"** é do **Play Protect**, do Google, e não dá para tirar de
+dentro do app: ele só some nas configurações do aparelho (Play Store → Play Protect → engrenagem →
+"Melhorar detecção de apps nocivos"). Em aparelho sem Play Store (o emulador AOSP, por exemplo) ele
+nem aparece.
 
 **Qual número subir** (`MAIOR.MENOR.CORREÇÃO`, sempre nesta regra):
 
@@ -289,7 +316,9 @@ vazia mesmo — no dominó de verdade o branco é só branco.
   **reguinha invisível** desenhada na tela (`.dm-regua`) — perguntar o `font-size` da raiz não
   serve, porque o navegador do Android às vezes aumenta a fonte sozinho e devolve outro número.
 - Peça comprada **vem voando** do montinho até o lugar dela na mão, e a peça jogada vem voando de
-  quem jogou até a mesa. O lugar fica vazio até ela chegar — nada de peça surgindo do nada, nem de
+  quem jogou até a mesa. Ela voa **já casada**: com os números na ordem em que a mesa vai desenhar
+  (a fila que anda para a esquerda vira a peça). Antes ela voava na ordem crua e pousava casando
+  errado, virando só depois de encostar — parecia que a jogada tinha sido ruim. O lugar fica vazio até ela chegar — nada de peça surgindo do nada, nem de
   peça aparecendo duas vezes. Ela sai **pequena** e vai crescendo até o tamanho que vai ter quando
   pousar: no ar ela nunca fica maior que as peças que já estão na mesa.
 - Vence a rodada quem **bater** (acabar as peças). Se todo mundo passar em seguida, a mesa travou:
@@ -302,6 +331,9 @@ vazia mesmo — no dominó de verdade o branco é só branco.
 - Cada rodada vencida é uma coroa. Leva a partida quem **juntar primeiro** as vitórias combinadas
   (1, 3 ou 5): são vitórias **de cada um**, e não um número fixo de rodadas — com 3 combinadas,
   joga-se rodada atrás de rodada até alguém fazer 3.
+- **Quem ganha a rodada abre a próxima**, como no dominó de mesa. Só a primeira rodada da partida
+  é sorteada. Deu empate na mesa travada? Abre o primeiro dos empatados contado a partir de quem
+  tinha aberto a rodada que acabou, para a vez andar em vez de voltar sempre para o mesmo.
 - Em "Com ajuda" o jogo **acende as peças que dá para jogar** (o mesmo anel amarelo do Bicho
   Baralho); em "Olho vivo" a criança acha sozinha.
 - **De quem é a vez** aparece em todos os aparelhos, igual ao Bicho Baralho: o painel do bichinho

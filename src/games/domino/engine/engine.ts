@@ -86,6 +86,23 @@ function nextActive(s: DState, from: number): number {
   return from;
 }
 
+/**
+ * Quem abre a próxima rodada: quem GANHOU a que acabou, como no dominó de mesa — o sorteio vale
+ * só para a primeira rodada da partida. Empatando (mesa travada com a mesma soma), abre o
+ * primeiro dos empatados contado a partir de quem abriu a rodada anterior, para a vez andar em
+ * vez de voltar sempre para o mesmo. Se nenhum ganhador ainda estiver na mesa, a vez segue para
+ * o próximo, como antes.
+ */
+function abreProxima(s: DState, winners: string[]): number {
+  const n = s.players.length;
+  for (let k = 1; k <= n; k++) {
+    const i = (s.starter + k) % n;
+    const p = s.players[i];
+    if (!p.out && winners.includes(p.id)) return i;
+  }
+  return nextActive(s, s.starter);
+}
+
 /** Dá as peças da rodada e sorteia de novo o monte. */
 function deal(s: DState): void {
   const mao = handSize(active(s).length);
@@ -209,7 +226,7 @@ function tick(s: DState, now: number, events: DEvent[]): void {
   // rodada atrás de rodada até lá, e não um número fixo de rodadas.
   if (active(s).some((p) => p.crowns >= s.wins)) return finish(s, events);
   s.round++;
-  s.starter = nextActive(s, s.starter);
+  s.starter = abreProxima(s, ph.winners);
   deal(s);
   events.push({ type: 'dealt', round: s.round });
 }

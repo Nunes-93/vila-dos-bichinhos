@@ -133,12 +133,17 @@ export class DominoScreen {
     switch (e.type) {
       case 'played': {
         sfx.card();
-        const dst = this.mesa.querySelector(`[data-id="${e.peca.id}"]`);
+        const dst = this.mesa.querySelector(`[data-id="${e.peca.id}"]`) as HTMLElement | null;
         // Ela pousa virada do jeito que ficou na mesa: deitada na fila, em pé se for bucha ou
         // se calhou de ser a peça que faz a curva. O lugar dela na mesa fica vazio até ela
         // chegar, senão a peça apareceria duas vezes: uma no ar e outra já pousada.
         const onde = dst?.getBoundingClientRect();
-        if (src && onde) void this.fly(e.peca, onde.width > onde.height, src, onde, dst);
+        // E com os NÚMEROS na ordem em que a mesa desenhou (o `cara` do lugar onde ela vai
+        // pousar): a fila que anda para a esquerda vira a peça, e voando com a ordem crua ela
+        // chegava casando errado e só então se virava — parecia que a jogada tinha sido ruim.
+        const nums = dst?.dataset.cara?.split(/[|-]/).map(Number);
+        const cara = nums && nums.length >= 2 && nums.slice(0, 2).every(Number.isFinite) ? { a: nums[0]!, b: nums[1]! } : e.peca;
+        if (src && onde) void this.fly(cara, onde.width > onde.height, src, onde, dst);
         break;
       }
       case 'drew': {
