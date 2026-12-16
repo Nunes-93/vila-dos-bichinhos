@@ -20,27 +20,27 @@ const digit = (n: number, x: number, y: number, size: number, fill: string) =>
  * As bolinhas arrumadas como num dado, do tamanho de bolinha de dominó de verdade (nem o 1
  * vira um ponto gigante). A caixa delas é menor que a metade, para sobrar o cantinho do número.
  */
-function bolinhas(n: number, x: number, y: number, lado: number, cor: string): string {
+function bolinhas(n: number, x: number, y: number, lado: number, cor: string, girado: boolean): string {
   const caixa = lado * 0.6;
   const ox = x + lado * 0.2;
   const oy = y + lado * 0.2;
   const r = caixa * 0.155;
   return (PIPS[n] ?? [])
+    // Deitar a peça gira as bolinhas junto, como acontece quando se vira uma peça na mão:
+    // o 6 em pé são duas colunas de três, e deitado são duas fileiras de três.
+    .map(([px, py]) => (girado ? [1 - py, px] : [px, py]))
     .map(([px, py]) => `<circle cx="${(ox + px * caixa).toFixed(1)}" cy="${(oy + py * caixa).toFixed(1)}" r="${r.toFixed(1)}" fill="${cor}" stroke="${O}" stroke-width="${(r * 0.3).toFixed(2)}"/>`)
     .join('');
 }
 
 /** As bolinhas de uma metade, no quadrado (x, y, lado). Com `numero`, o algarismo no canto. */
-function metade(n: number, x: number, y: number, lado: number, numero: boolean): string {
+function metade(n: number, x: number, y: number, lado: number, numero: boolean, girado: boolean): string {
   const c = numColor(n);
   const fundo = `<rect x="${x + lado * 0.06}" y="${y + lado * 0.06}" width="${lado * 0.88}" height="${lado * 0.88}" rx="${lado * 0.14}" fill="${c.light}" stroke="${c.main}" stroke-width="${lado * 0.05}"/>`;
   const marca = numero ? digit(n, x + lado * 0.17, y + lado * 0.26, lado * 0.21, c.dark) : '';
-  if (n === 0) {
-    // Metade vazia: um ninho pontilhado, igual ao 0 das cartas.
-    const r = lado * 0.14;
-    return `${fundo}<circle cx="${x + lado * 0.54}" cy="${y + lado * 0.58}" r="${r}" fill="none" stroke="${c.dark}" stroke-width="${lado * 0.045}" stroke-dasharray="${lado * 0.08} ${lado * 0.07}"/>${marca}`;
-  }
-  return `${fundo}${bolinhas(n, x, y, lado, c.dot)}${marca}`;
+  // Metade vazia: vazia mesmo. No dominó de verdade o branco é só branco.
+  if (n === 0) return `${fundo}${marca}`;
+  return `${fundo}${bolinhas(n, x, y, lado, c.dot, girado)}${marca}`;
 }
 
 /**
@@ -54,8 +54,8 @@ export function tileArt(a: number, b: number, deitada: boolean, numero = false):
     ? `<line x1="100" y1="12" x2="100" y2="88" stroke="${O}" stroke-width="5" stroke-linecap="round"/>`
     : `<line x1="12" y1="100" x2="88" y2="100" stroke="${O}" stroke-width="5" stroke-linecap="round"/>`;
   const lado = 86;
-  const um = metade(a, 7, 7, lado, numero);
-  const dois = deitada ? metade(b, 107, 7, lado, numero) : metade(b, 7, 107, lado, numero);
+  const um = metade(a, 7, 7, lado, numero, deitada);
+  const dois = deitada ? metade(b, 107, 7, lado, numero, true) : metade(b, 7, 107, lado, numero, false);
   return `${corpo}${um}${dois}${risco}`;
 }
 

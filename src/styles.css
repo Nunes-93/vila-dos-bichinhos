@@ -1418,13 +1418,20 @@ body[data-screen="game"]:has(.dm-screen) { background: #3FA99A; }
   filter: drop-shadow(0 .4rem 0 rgba(74,52,40,.25)); animation: bb-point 1s ease-in-out infinite; }
 .dm-me .dm-turn-mark { bottom: auto; top: -7.4rem; rotate: 180deg; }
 
-/* a mesa: as peças deitadas em fila que quebra de linha, e a bolinha do número aberto em cada ponta */
-.dm-mesa { position: absolute; top: 16rem; left: 4rem; right: 28rem; bottom: 32rem; display: flex; flex-wrap: wrap; align-content: center;
-  align-items: center; justify-content: center; gap: .8rem 1rem; }
-.dm-mesa-tile { width: var(--tl); height: calc(var(--tl) / 2); animation: pop-in .25s ease; }
-.dm-mesa-tile.dupla { width: calc(var(--tl) / 2); height: var(--tl); }
+/* a mesa: as peças EM PÉ numa fila que quebra de linha (ocupam metade da largura, então cabe
+   o dobro), e a dupla atravessada, deitada, que é como ela entra na mesa de verdade */
+.dm-mesa { position: absolute; top: 16rem; left: 4rem; right: 28rem; bottom: 32rem; display: flex; flex-direction: column;
+  align-items: stretch; justify-content: center; gap: .8rem; }
+/* Uma fila da cobrinha. A de "volta" corre ao contrário, e por isso ela encosta do lado certo:
+   a fila de ida acaba na direita e a de volta começa dali, como a peça anda na mesa. */
+.dm-fila { display: flex; align-items: center; justify-content: flex-start; gap: 0 1rem; }
+.dm-fila.volta { flex-direction: row-reverse; }
+/* Enquanto é uma fila só, ela fica no meio da mesa — é dali que a cobrinha começa. */
+.dm-mesa.uma .dm-fila { justify-content: center; }
+.dm-mesa-tile { width: calc(var(--tl) / 2); height: var(--tl); flex: none; animation: pop-in .25s ease; }
+.dm-mesa-tile.dupla { width: var(--tl); height: calc(var(--tl) / 2); }
 /* Escolhendo onde encostar a peça: um lugar pontilhado em cada ponta, do tamanho da peça. */
-.dm-fim { width: var(--tl); height: calc(var(--tl) / 2); flex: none; padding: 0; border-radius: 1.6rem; cursor: pointer;
+.dm-fim { width: calc(var(--tl) / 2); height: var(--tl); flex: none; padding: 0; border-radius: 1.6rem; cursor: pointer;
   border: .9rem dashed #ffd23f; background: rgba(255,210,63,.3); animation: pulse 1s ease-in-out infinite; }
 .dm-vaga { width: 22rem; height: 11rem; border-radius: 2rem; border: 1rem dashed rgba(255,255,255,.75); }
 .dm-vaga.live { border-color: #ffd23f; animation: pulse 1.2s ease-in-out infinite; }
@@ -1454,8 +1461,10 @@ body[data-screen="game"]:has(.dm-screen) { background: #3FA99A; }
 .dm-me.current .dm-avatar { animation: wiggle 1.4s ease-in-out infinite; }
 .dm-me.watching { border-color: #ddcdb9; }
 .dm-watch { width: 10rem; height: 10rem; }
-.dm-hand { position: absolute; left: 24rem; right: 24rem; bottom: 3rem; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center; gap: 1rem; }
-.dm-hand-tile { width: var(--hw); height: calc(var(--hw) / 2); padding: 0; border: 0; background: none; cursor: pointer; position: relative;
+.dm-hand { position: absolute; left: 24rem; right: 24rem; bottom: 3rem; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center; gap: 1rem;
+  max-width: var(--hmax, none); margin-inline: auto; }
+/* Na mão a peça fica em pé, como se segura no dominó de mesa: duas vezes mais alta que larga. */
+.dm-hand-tile { width: var(--hw); height: calc(var(--hw) * 2); flex: none; padding: 0; border: 0; background: none; cursor: pointer; position: relative;
   transition: translate .2s ease; touch-action: manipulation; }
 /* Peça que dá para jogar: sobe da mão e ganha o MESMO anel amarelo do monte. */
 .dm-hand-tile.dm-hint, .dm-hand-tile.escolhida { translate: 0 -1.6rem; animation: pulse 1.2s ease-in-out infinite; }

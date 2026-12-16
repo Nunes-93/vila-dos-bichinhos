@@ -12,6 +12,7 @@ import { adultMenu, type MiniHooks } from '../../ui/shared';
 import { encaixa, serve } from '../engine/engine';
 import type { DEvent, DPlayer, DView, Peca, Ponta } from '../engine/types';
 import { tileArt, tileBack, tileLabel, tileSvg } from './art';
+import { handLayout, mesaLayout } from './mesa';
 
 type ViewPlayer = DView['players'][number];
 
@@ -19,6 +20,13 @@ const avatarHtml = (p: { characterId: string; colorId?: string }) => svg(look(p)
 const eyeIcon = `<ellipse cx="50" cy="50" rx="40" ry="28" fill="#fff" stroke="#4A3428" stroke-width="7"/><circle cx="50" cy="50" r="16" fill="#4A3428"/><circle cx="56" cy="44" r="5" fill="#fff"/>`;
 const passIcon = `<circle cx="50" cy="50" r="38" fill="#fff" stroke="#9AA9C7" stroke-width="8"/><path d="M30 50 H70 M56 36 L70 50 L56 64" fill="none" stroke="#7D8BA8" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>`;
 /** Seta gorda amarela que aponta para quem é da vez (igual à do Bicho Baralho). */
+/** Um lugar na cobrinha: uma peça da mesa, ou o lugar pontilhado de uma das pontas. */
+interface MesaItem {
+  peca?: DView['mesa'][number];
+  ponta?: Ponta;
+  dupla: boolean;
+}
+
 const turnPointer = `<path d="M50 4 L92 48 H68 V96 H32 V48 H8 Z" fill="#FFD23F" stroke="#4A3428" stroke-width="7" stroke-linejoin="round"/>`;
 const robotIcon = `<rect x="22" y="30" width="56" height="44" rx="12" fill="#B9C3D3" stroke="#4A3428" stroke-width="6"/><circle cx="40" cy="52" r="6" fill="#4A3428"/><circle cx="60" cy="52" r="6" fill="#4A3428"/><path d="M50 30 V18" stroke="#4A3428" stroke-width="6"/><circle cx="50" cy="15" r="6" fill="#F25C54" stroke="#4A3428" stroke-width="4"/>`;
 
@@ -118,9 +126,16 @@ export class DominoScreen {
         if (src && dst) void this.fly(e.peca, src, dst.getBoundingClientRect());
         break;
       }
-      case 'drew':
+      case 'drew': {
         sfx.pop();
+        // A peça comprada vem voando do monte até o lugar dela na mão, em vez de surgir ali.
+        const minhas = e.player === this.v.me ? (e.pecas ?? []) : [];
+        minhas.forEach((p, i) => {
+          const dst = this.hand.querySelector(`[data-id="${p.id}"]`);
+          if (src && dst) void wait(i * 160).then(() => this.fly({ ...p, dupla: false }, src, dst.getBoundingClientRect(), dst));
+        });
         break;
+      }
       case 'passed': {
         // Quem passou ganha uma setinha rapidinho em cima do bichinho.
         const panel = this.panelOf(e.player);
@@ -151,20 +166,29 @@ export class DominoScreen {
   }
 
   /** Uma peça voando de um lugar para outro (por cima de tudo). */
-  private async fly(peca: { a: number; b: number; dupla: boolean }, a: DOMRect, b: DOMRect): Promise<void> {
-    const deitada = !peca.dupla;
+  private async fly(peca: { a: number; b: number; dupla: boolean }, a: DOMRect, b: DOMRect, chegada?: Element | null): Promise<void> {
+    const deitada = peca.dupla;
     const el = h('div', { class: 'dm-flying', html: tileSvg(tileArt(peca.a, peca.b, deitada, this.numero), deitada) });
     Object.assign(el.style, { left: '0', top: '0', width: `${b.width}px`, height: `${b.height}px` });
     document.body.append(el);
+    // Enquanto a peça está no ar, o lugar dela fica vazio: senão ela aparecia no destino antes
+    // de chegar, e a viagem virava enfeite.
+    const alvo = chegada as HTMLElement | null | undefined;
+    if (alvo) alvo.style.visibility = 'hidden';
     const sx = a.width / b.width;
+    // Um arquinho no meio do caminho, para a peça parecer que anda em vez de escorregar.
+    const mx = (a.left + b.left) / 2;
+    const my = (a.top + b.top) / 2 - Math.max(5, Math.hypot(b.left - a.left, b.top - a.top) * 0.14);
     await el.animate(
       [
-        { transform: `translate(${a.left}px, ${a.top}px) scale(${sx})`, opacity: 0.9 },
-        { transform: `translate(${b.left}px, ${b.top}px) scale(1)`, opacity: 1 },
+        { transform: `translate(${a.left}px, ${a.top}px) scale(${sx}) rotate(0deg)`, opacity: 0.92 },
+        { transform: `translate(${mx}px, ${my}px) scale(${((sx + 1) / 2).toFixed(3)}) rotate(-7deg)`, opacity: 1, offset: 0.52 },
+        { transform: `translate(${b.left}px, ${b.top}px) scale(1) rotate(0deg)`, opacity: 1 },
       ],
-      { duration: 420, easing: 'cubic-bezier(.3,.7,.4,1)' },
+      { duration: 540, easing: 'cubic-bezier(.34,.68,.38,1)' },
     ).finished.catch(() => {});
     el.remove();
+    if (alvo) alvo.style.visibility = '';
   }
 
   /** Um sinal rápido por cima de um painel (ex.: passou a vez). */
@@ -226,24 +250,37 @@ export class DominoScreen {
 
   private renderMesa(): void {
     const v = this.v;
-    const n = v.mesa.length;
-    // As peças encolhem conforme a mesa cresce, para caber sempre na tela.
-    const comp = n <= 6 ? 20 : n <= 10 ? 16 : n <= 16 ? 13 : n <= 22 ? 10.5 : 9;
-    this.mesa.style.setProperty('--tl', `${comp}rem`);
-    if (!n) {
+    if (!v.mesa.length) {
       // Mesa vazia: um lugar pontilhado dizendo "a primeira peça vai aqui".
+      this.mesa.classList.add('uma');
       this.mesa.replaceChildren(h('div', { class: `dm-vaga${this.live ? ' live' : ''}` }));
       return;
     }
-    const pecas = v.mesa.map((p) => {
-      const el = h('div', { class: `dm-tile dm-mesa-tile${p.dupla ? ' dupla' : ''}`, html: tileSvg(tileArt(p.a, p.b, !p.dupla, this.numero), !p.dupla) });
-      el.dataset.id = String(p.id);
-      return el;
-    });
-    // A peça cabe nas duas pontas: aparece um lugar pontilhado em cada ponta, para tocar.
-    if (this.escolhida === null) return this.mesa.replaceChildren(...pecas);
-    const lugar = (lado: Ponta) => button('', () => this.tapPonta(lado), 'dm-fim', lado === 'esq' ? 'Pôr nesta ponta' : 'Pôr na outra ponta', 200);
-    this.mesa.replaceChildren(lugar('esq'), ...pecas, lugar('dir'));
+    // A peça cabe nas duas pontas: aparece um lugar pontilhado em cada ponta, para tocar. Os
+    // lugares entram na conta da cobrinha, senão a fila estouraria quando eles aparecem.
+    const itens: MesaItem[] = v.mesa.map((peca) => ({ peca, dupla: peca.dupla }));
+    if (this.escolhida !== null) {
+      itens.unshift({ ponta: 'esq', dupla: false });
+      itens.push({ ponta: 'dir', dupla: false });
+    }
+    const { comp, filas } = mesaLayout(itens);
+    this.mesa.style.setProperty('--tl', `${comp}rem`);
+    this.mesa.classList.toggle('uma', filas.length <= 1);
+    // A fila de ida corre para a direita e a de volta para a esquerda: é a volta da cobrinha.
+    this.mesa.replaceChildren(
+      ...filas.map((fila, i) => h('div', { class: `dm-fila${i % 2 ? ' volta' : ''}` }, ...fila.map((it) => this.desenhaItem(it)))),
+    );
+  }
+
+  private desenhaItem(it: MesaItem): HTMLElement {
+    if (it.ponta) {
+      return button('', () => this.tapPonta(it.ponta!), 'dm-fim', it.ponta === 'esq' ? 'Pôr nesta ponta' : 'Pôr na outra ponta', 200);
+    }
+    const p = it.peca!;
+    // A peça comum fica em pé e a dupla atravessada: é a dupla que sai da fila, como na mesa.
+    const el = h('div', { class: `dm-tile dm-mesa-tile${p.dupla ? ' dupla' : ''}`, html: tileSvg(tileArt(p.a, p.b, p.dupla, this.numero), p.dupla) });
+    el.dataset.id = String(p.id);
+    return el;
   }
 
   private renderMonte(): void {
@@ -275,17 +312,17 @@ export class DominoScreen {
     if (!me) return this.hand.replaceChildren();
     const v = this.v;
     const n = me.hand.length;
-    // Uma fileira enquanto couber; depois duas ou três, com as peças menores.
-    const fileiras = n <= 7 ? 1 : n <= 20 ? 2 : 3;
-    const porFileira = Math.ceil(n / fileiras);
-    const larg = Math.max(8, Math.min(20, 112 / Math.max(1, porFileira)));
+    // Na mão a peça fica EM PÉ, como se segura no dominó de mesa: ocupa metade da largura.
+    // Escolhe o maior tamanho que ainda cabe, testando uma, duas ou três fileiras.
+    const { larg, porFileira } = handLayout(n);
     this.hand.style.setProperty('--hw', `${larg.toFixed(2)}rem`);
+    this.hand.style.setProperty('--hmax', `${(porFileira * (larg + 1)).toFixed(2)}rem`);
     // A ajuda acende as peças que servem; em "Olho vivo" a criança acha sozinha.
     const hint = v.difficulty !== 'olho';
     this.hand.replaceChildren(
       ...me.hand.map((p) => {
         const ok = this.live && serve(v, p);
-        const el = button(tileSvg(tileArt(p.a, p.b, true, this.numero), true), () => this.tapPeca(p, el), `dm-tile dm-hand-tile${ok && hint ? ' dm-hint' : ''}${this.escolhida === p.id ? ' escolhida' : ''}`, tileLabel(p.a, p.b), 200);
+        const el = button(tileSvg(tileArt(p.a, p.b, false, this.numero), false), () => this.tapPeca(p, el), `dm-tile dm-hand-tile${ok && hint ? ' dm-hint' : ''}${this.escolhida === p.id ? ' escolhida' : ''}`, tileLabel(p.a, p.b), 200);
         el.dataset.id = String(p.id);
         return el;
       }),
