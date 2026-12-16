@@ -115,7 +115,8 @@ export class BaralhoScreen {
         const mine = e.player === this.v.me;
         (e.cards ?? Array.from({ length: e.count }, () => null)).forEach((card, i) => {
           const dst = mine && card ? this.hand.querySelector(`[data-id="${card.id}"]`) : this.panelOf(e.player);
-          if (src && dst) void wait(i * 160).then(() => this.fly(card && mine ? cardFace(card) : cardBack(), src, dst.getBoundingClientRect()));
+          // Para a minha carta o destino é o lugar dela na mão, que fica vazio até ela chegar.
+          if (src && dst) void wait(i * 160).then(() => this.fly(card && mine ? cardFace(card) : cardBack(), src, dst.getBoundingClientRect(), mine && card ? dst : null));
         });
         break;
       }
@@ -156,19 +157,28 @@ export class BaralhoScreen {
   }
 
   /** Uma carta voando de um lugar para outro (por cima de tudo). */
-  private async fly(inner: string, a: DOMRect, b: DOMRect): Promise<void> {
+  private async fly(inner: string, a: DOMRect, b: DOMRect, chegada?: Element | null): Promise<void> {
     const el = h('div', { class: 'bb-flying', html: cardSvg(inner) });
     Object.assign(el.style, { left: '0', top: '0', width: `${b.width}px`, height: `${b.height}px` });
     document.body.append(el);
+    // Enquanto a carta está no ar, o lugar dela fica vazio: senão ela aparecia no destino antes
+    // de chegar, e a viagem virava enfeite.
+    const alvo = chegada as HTMLElement | null | undefined;
+    if (alvo) alvo.style.visibility = 'hidden';
     const sx = a.width / b.width;
+    // Um arquinho no meio do caminho, para a carta parecer que anda em vez de escorregar.
+    const mx = (a.left + b.left) / 2;
+    const my = (a.top + b.top) / 2 - Math.max(5, Math.hypot(b.left - a.left, b.top - a.top) * 0.14);
     await el.animate(
       [
-        { transform: `translate(${a.left}px, ${a.top}px) scale(${sx})`, opacity: 0.9 },
-        { transform: `translate(${b.left}px, ${b.top}px) scale(1)`, opacity: 1 },
+        { transform: `translate(${a.left}px, ${a.top}px) scale(${sx}) rotate(0deg)`, opacity: 0.92 },
+        { transform: `translate(${mx}px, ${my}px) scale(${((sx + 1) / 2).toFixed(3)}) rotate(-7deg)`, opacity: 1, offset: 0.52 },
+        { transform: `translate(${b.left}px, ${b.top}px) scale(1) rotate(0deg)`, opacity: 1 },
       ],
-      { duration: 420, easing: 'cubic-bezier(.3,.7,.4,1)' },
+      { duration: 540, easing: 'cubic-bezier(.34,.68,.38,1)' },
     ).finished.catch(() => {});
     el.remove();
+    if (alvo) alvo.style.visibility = '';
   }
 
   /** Um sinal rápido por cima de um painel (ex.: perdeu a vez). */

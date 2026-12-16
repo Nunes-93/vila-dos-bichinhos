@@ -243,7 +243,9 @@ quem atendeu mais fregueses (empate: todos esses).
 
 É o dominó de sempre: casar o número da ponta. São as **28 peças de verdade**, de 0|0 a 6|6 —
 nada de jogo reduzido. As bolinhas ficam arrumadas como num dado e cada número tem a sua cor, então
-a criança casa olhando, sem precisar contar.
+a criança casa olhando, sem precisar contar. Virar a peça **gira as bolinhas junto**, como acontece
+na mão: o 6 em pé são duas colunas de três, e deitado são duas fileiras de três. A metade vazia é
+vazia mesmo — no dominó de verdade o branco é só branco.
 
 - São sempre as **28 peças**. Cada um recebe a sua mão como no dominó de mesa — **7 peças** para
   dois ou três jogadores, **6** para quatro — e o resto fica num montinho de peças viradas para
@@ -256,8 +258,14 @@ a criança casa olhando, sem precisar contar.
 - Peça que não casa balança e as duas peças das pontas piscam, para comparar. Nada de bronca.
 - Sem peça que sirva, toca no **montinho** e compra 1, quantas vezes precisar. Monte vazio e nada
   que sirva: aparece a **seta de passar a vez**.
-- O carretão (os dois lados iguais) entra **atravessado** na mesa, como no dominó de verdade. A
-  fileira quebra de linha sozinha e as peças vão diminuindo conforme a mesa enche.
+- O carretão (os dois lados iguais) entra **atravessado** na mesa, como no dominó de verdade.
+- As peças ficam **em pé**, na mesa e na mão, como se joga e como se segura numa mesa de verdade:
+  assim ocupam metade da largura e cabe muito mais coisa na tela.
+- A mesa é uma **cobrinha**: a fila não estica para sempre. Chegou na beirada, ela faz a volta e
+  segue no sentido contrário, na linha de baixo. As peças só encolhem quando a cobrinha inteira
+  não cabe mais ([src/games/domino/ui/mesa.ts](src/games/domino/ui/mesa.ts)).
+- Peça comprada **vem voando** do montinho até o lugar dela na mão, e o lugar fica vazio até ela
+  chegar — nada de peça surgindo do nada.
 - Vence a rodada quem **bater** (acabar as peças). Se todo mundo passar em seguida, a mesa travou:
   vence quem tiver **menos bolinhas** na mão (empate: todos esses). Cada rodada vencida é uma
   coroa; partida de 1, 3 ou 5 rodadas.
@@ -391,6 +399,7 @@ No fim, o vencedor comemora sem parar em cima da torre de moedas.
 | Dominó: regras (peças, mão, compra, mesa travada, rodadas) | `src/games/domino/engine/engine.ts` |
 | Dominó: computador (que peça soltar e em que ponta) | `src/games/domino/engine/bot.ts` |
 | Dominó: desenho das peças e cor de cada número | `src/games/domino/ui/art.ts` |
+| Dominó: a cobrinha da mesa e o tamanho das peças | `src/games/domino/ui/mesa.ts` |
 | Dominó: tela da partida | `src/games/domino/ui/screen.ts` |
 | Carrossel de cartões da tela inicial (giro sem fim, setas, bolinhas) | `src/ui/screens/carousel.ts` |
 | Quem começa a partida (sorteio sem repetir) | `src/engine/starter.ts` |
