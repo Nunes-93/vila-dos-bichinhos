@@ -93,7 +93,7 @@ compartilhar** (canto de baixo à esquerda) manda esse link — no tablet abre o
 Android (WhatsApp, e-mail, o que a pessoa tiver), no navegador do PC copia para colar.
 
 **Versão nova:** quando o aparelho tem internet, o app pergunta uma vez ao GitHub qual é a última
-versão publicada. Se for mais nova que a instalada, aparece um botão verde *"Versão nova: 1.3.0"*
+versão publicada. Se for mais nova que a instalada, aparece um botão verde *"Versão nova: 1.3.1"*
 na tela inicial. Sem internet, a pergunta falha calada e não aparece nada — o jogo **não** depende
 disso para nada. A conta sai de um lugar só, a `version` do `package.json`
 ([src/net/update.ts](src/net/update.ts)).
