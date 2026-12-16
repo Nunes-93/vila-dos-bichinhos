@@ -2,17 +2,28 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { GAMES } from './catalog';
 
-// A página pública (docs/index.html) lista os jogos, e essa lista é GERADA do `GAMES` pelo
-// `scripts/pagina.mjs`, que roda no `npm run build`. Este teste é a trava: entrou um jogo novo
-// e ninguém gerou a página de novo, o teste quebra aqui em vez de a página mentir no ar.
+// A página pública (docs/index.html) mostra os jogos, e esses cartões são GERADOS do `GAMES`
+// pelo `scripts/pagina.mjs`, que roda no `npm run build`. Este teste é a trava: entrou um jogo
+// novo, ou mudou um desenho, e ninguém gerou a página de novo — o teste quebra aqui em vez de
+// a página mentir no ar.
 describe('a página pública acompanha a lista de jogos', () => {
   const pagina = readFileSync(new URL('../../docs/index.html', import.meta.url), 'utf8');
+  const bloco = /jogos:inicio[\s\S]*?-->([\s\S]*?)<!-- jogos:fim/.exec(pagina)?.[1] ?? '';
 
   it('lista exatamente os jogos do catálogo, na mesma ordem', () => {
-    const bloco = /jogos:inicio[\s\S]*?-->([\s\S]*?)<!-- jogos:fim/.exec(pagina);
-    expect(bloco, 'as marcas da lista sumiram do docs/index.html').not.toBeNull();
-    const naPagina = [...bloco![1].matchAll(/<li>([^<]+)<\/li>/g)].map((m) => m[1]);
+    expect(bloco, 'as marcas da lista sumiram do docs/index.html').not.toBe('');
+    const naPagina = [...bloco.matchAll(/<b>([^<]+)<\/b>/g)].map((m) => m[1]);
     expect(naPagina).toEqual(GAMES.map((g) => g.name));
+  });
+
+  it('mostra o desenho de verdade de cada jogo, não um parecido', () => {
+    // O desenho vem do próprio `art()`: se alguém mexer no cartão do jogo e esquecer a
+    // página, ela fica com o desenho velho e isso aparece aqui.
+    for (const g of GAMES) expect(bloco, `o desenho do ${g.name} está diferente`).toContain(g.art());
+  });
+
+  it('usa a cor do cartão de cada jogo', () => {
+    for (const g of GAMES) expect(bloco).toContain(`--gc:${g.color}`);
   });
 
   it('não promete um número de jogos em lugar nenhum: a coleção cresce', () => {
