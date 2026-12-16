@@ -6,7 +6,7 @@ import { sfx } from '../../audio/sound';
 import { button, h, svg } from '../dom';
 import { carousel } from './carousel';
 import { baixaAquiDentro, instalarAtualizacao } from '../../net/install';
-import { shareApk, updateOnce, type UpdateInfo } from '../../net/update';
+import { APP_VERSION, shareApk, updateOnce, type UpdateInfo } from '../../net/update';
 
 export interface HomeOptions {
   /** Tocou no cartão de um jogo: começa a configurar a partida contra o computador. */
@@ -57,6 +57,10 @@ export function homeScreen(opts: HomeOptions): HTMLElement {
     });
   }, 'icon-btn share-btn', 'Mandar o link do jogo');
 
+  // Qual versão está instalada neste aparelho. Fica pequenininho num canto: é recado de
+  // adulto (conferir se o tablet já atualizou), não botão para a criança.
+  const versao = h('div', { class: 'app-version' }, `Versão ${APP_VERSION}`);
+
   // Avisinho de versão nova: só aparece se tiver internet E tiver versão mais nova que esta.
   const nova = h('div', { class: 'new-version' });
   void updateOnce().then((info) => {
@@ -89,6 +93,7 @@ export function homeScreen(opts: HomeOptions): HTMLElement {
       : null,
     opts.onExit ? exitButton(opts.onExit) : null,
     share,
+    versao,
     nova,
   );
   return screen;

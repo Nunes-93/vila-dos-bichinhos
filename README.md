@@ -7,10 +7,15 @@ internet, anúncios ou compras. Sem narração: números grandes, ícones, cores
 
 ## Coleção de jogos
 
-A tela inicial mostra um cartão grande por jogo, num **carrossel sem fim**: passando do último cartão
-volta no primeiro, e passando do primeiro para a esquerda chega no último — dá para arrastar com o
-dedo, tocar nas setas dos lados ou tocar numa bolinha de baixo. Quando todos os cartões cabem na
-tela, não aparece seta nem bolinha nenhuma. Tocar no cartão começa a configurar a partida contra
+A tela inicial mostra um cartão grande por jogo. **Enquanto couberem todos na tela** eles ficam numa
+fileira só, no meio, sem seta nem bolinha — é o que acontece hoje, com cinco jogos, num tablet
+deitado. Quando **não** couberem (tela menor, ou a coleção tendo crescido) entra sozinho um
+**carrossel sem fim**: passando do último cartão volta no primeiro, e passando do primeiro para a
+esquerda chega no último — dá para arrastar com o dedo, tocar nas setas dos lados ou tocar numa
+bolinha de baixo. A janelinha do carrossel tem sempre a largura de um número **inteiro** de cartões
+(é o `carousel.ts` que a aperta), senão sobra meio cartão cortado na beirada; a seta anda exatamente
+os cartões que estão à vista; ele abre no **primeiro jogo da lista**, lido da esquerda para a
+direita, e a bolinha acesa é a do cartão que está começando a janelinha. Tocar no cartão começa a configurar a partida contra
 o computador; em rede, quem cria a sala escolhe o jogo (primeira pergunta do passo a passo) e o resumo
 da sala de espera mostra qual é. Cada partida terminada fica registrada com o jogo, o placar e o vencedor.
 
@@ -92,6 +97,11 @@ https://github.com/Nunes-93/vila-das-moedinhas/releases/latest/download/vila-dos
 Esse link nunca muda: aponta sempre para a versão mais nova. Na tela inicial, o **botãozinho de
 compartilhar** (canto de baixo à esquerda) manda esse link — no tablet abre o compartilhar do
 Android (WhatsApp, e-mail, o que a pessoa tiver), no navegador do PC copia para colar.
+
+**Qual versão está instalada:** a tela inicial mostra *"Versão 2.0.0"* pequenininho no rodapé, no
+canto de baixo à direita, na última linha da tela — os botões de baixo sobem um tiquinho para
+deixar essa linha só para ela. É recado de adulto (conferir num relance se o tablet já pegou a
+versão nova), e por isso fica discreta e não é botão.
 
 **Versão nova:** quando o aparelho tem internet, o app pergunta uma vez ao GitHub qual é a última
 versão publicada. Se for mais nova que a instalada, aparece um botão verde *"Versão nova: 2.0.0"*

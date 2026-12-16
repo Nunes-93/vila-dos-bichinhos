@@ -63,8 +63,10 @@ export function dots(n: number, color = O): string {
 /** Pegadas: "anda casas". */
 export const steps = `<g fill="#7A4E2D" stroke="${O}" stroke-width="3"><ellipse cx="34" cy="64" rx="11" ry="16"/><circle cx="26" cy="42" r="4"/><circle cx="34" cy="40" r="4"/><circle cx="42" cy="42" r="4"/><ellipse cx="66" cy="44" rx="11" ry="16"/><circle cx="58" cy="22" r="4"/><circle cx="66" cy="20" r="4"/><circle cx="74" cy="22" r="4"/></g>`;
 
-export const arrowRight = `<path d="M10 50 H74 M56 28 L80 50 L56 72" fill="none" stroke="#4CC163" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>`;
-export const arrowLeft = `<path d="M90 50 H26 M44 28 L20 50 L44 72" fill="none" stroke="#FF9F1C" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>`;
+// As duas setas sao da mesma cor do resto dos tracos. Uma laranja e a outra verde pareciam
+// dizer coisas diferentes, e no carrossel ficavam duas manchas de cor soltas no ceu.
+export const arrowRight = `<path d="M10 50 H74 M56 28 L80 50 L56 72" fill="none" stroke="${O}" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>`;
+export const arrowLeft = `<path d="M90 50 H26 M44 28 L20 50 L44 72" fill="none" stroke="${O}" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>`;
 
 /** Em breve: ampulheta. */
 export const hourglass = `<path d="M28 12 H72 M28 88 H72" stroke="${O}" stroke-width="7" stroke-linecap="round"/><path d="M33 14 C33 38 50 42 50 50 C50 58 33 62 33 86 H67 C67 62 50 58 50 50 C50 42 67 38 67 14 Z" fill="#FFF6DA" stroke="${O}" stroke-width="5" stroke-linejoin="round"/><path d="M40 78 C44 68 56 68 60 78 Z M42 26 H58 C56 34 44 34 42 26 Z" fill="#F6C343"/>`;
@@ -92,7 +94,12 @@ export const wifi = `<circle cx="50" cy="50" r="44" fill="#4D96FF" stroke="${O}"
 export const copyIcon = `<rect x="30" y="14" width="50" height="58" rx="9" fill="#fff" stroke="${O}" stroke-width="6"/><rect x="18" y="28" width="50" height="58" rx="9" fill="#DEEAFB" stroke="${O}" stroke-width="6"/>`;
 
 /** Quadradinho com setinha = compartilhar. */
-export const shareIcon = `<path d="M30 40 H22 a6 6 0 0 0 -6 6 V80 a6 6 0 0 0 6 6 H78 a6 6 0 0 0 6 -6 V46 a6 6 0 0 0 -6 -6 H70" fill="none" stroke="${O}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M50 62 V12 M34 28 L50 12 L66 28" fill="none" stroke="#4CC163" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>`;
+/**
+ * Compartilhar: os tres pontinhos ligados, como no Android. O desenho de antes era a caixinha
+ * com a seta para cima do iPhone, que aqui era lida como "enviar arquivo", nao como "mandar
+ * para alguem". As linhas entram por dentro das bolinhas, que sao desenhadas por cima.
+ */
+export const shareIcon = `<path d="M34 46 L66 29 M34 54 L66 71" fill="none" stroke="${O}" stroke-width="7" stroke-linecap="round"/><circle cx="28" cy="50" r="12" fill="#fff" stroke="${O}" stroke-width="7"/><circle cx="72" cy="25" r="12" fill="#fff" stroke="${O}" stroke-width="7"/><circle cx="72" cy="75" r="12" fill="#fff" stroke="${O}" stroke-width="7"/>`;
 
 /** Setinha para baixo numa bandeja = baixar a versão nova. Branco: vai no botão verde. */
 export const downloadIcon = `<path d="M30 60 H22 a6 6 0 0 0 -6 6 V80 a6 6 0 0 0 6 6 H78 a6 6 0 0 0 6 -6 V66 a6 6 0 0 0 -6 -6 H70" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M50 12 V62 M34 46 L50 62 L66 46" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>`;

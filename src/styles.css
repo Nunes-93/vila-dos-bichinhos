@@ -897,9 +897,9 @@ body[data-screen="game"] #stage { overflow: visible; }
 @keyframes dl-anda { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
 
 /* tela inicial: "Jogar em rede" embaixo, no canto (mesmo tamanho dos outros) */
-.home-screen .home-btn-item.net-btn { position: absolute; right: 7rem; bottom: 5rem; width: auto; min-width: 34rem; padding: 0 4.5rem 0 2.6rem; }
+.home-screen .home-btn-item.net-btn { position: absolute; right: 7rem; bottom: 8.5rem; width: auto; min-width: 34rem; padding: 0 4.5rem 0 2.6rem; }
 .home-screen .home-btn-item.net-btn .btn-stack { gap: 2rem; }
-.home-screen .other-room { right: 7rem; bottom: 21rem; }
+.home-screen .other-room { right: 7rem; bottom: 24.5rem; }
 
 /* aluguel = preço + N (novo jogo e sala de espera) */
 .rent-label { display: flex; align-items: center; gap: 1.2rem; font-size: 3.6rem; font-weight: 800; }
@@ -1018,7 +1018,11 @@ body.resting :is(.c1, .c2, .parade-item, svg.character .ch-eyes, .panel.current 
 .rule-modal .choices.two .choice-icon { width: 20rem; height: 12rem; }
 .rule-modal .choice-label { font-size: 4.2rem; }
 .rule-modal .choice-desc { font-size: 2.4rem; }
-.rule-modal .game-cards.pick { margin: 0; }
+/* Largura PROPRIA, e nao "100% do que a janela quiser": a janela se ajusta ao conteudo, e
+   com o carrossel aqui dentro uma largura puxava a outra — o carrossel apertava a janelinha,
+   a janela encolhia junto, e ele achava que cabia menos ainda. Assim a conta de quantos
+   cartoes cabem tem um chao firme, e a janela e que se ajusta a ela. */
+.rule-modal .game-cards.pick { margin: 0; width: min(146rem, 88vw); }
 .rule-modal .game-cards.pick .carousel-track { gap: 2.4rem; }
 .rule-modal .game-cards.pick .game-card { width: 26rem; height: 34rem; }
 .rule-modal .game-cards.pick .game-card-art { width: 18rem; height: 18rem; }
@@ -1039,22 +1043,34 @@ body.resting :is(.c1, .c2, .parade-item, svg.character .ch-eyes, .panel.current 
 
 /* ---------- tela inicial: coleção de jogos ---------- */
 .hub .title { margin-top: 5rem; font-size: 10rem; }
+/* Enquanto os cartoes couberem todos na tela eles ficam numa fileira so, no meio, sem seta
+   nem bolinha. Quando a colecao crescer (ou a tela for pequena) o carrossel entra sozinho, e
+   dai quem aperta a janelinha no tamanho de um numero inteiro de cartoes e o carousel.ts. */
 .game-cards { position: relative; margin-top: 4rem; width: 100%; }
-.game-cards .carousel-track { gap: 3rem; }
+.game-cards .carousel-track { gap: 5rem; }
 
 /* carrossel de cartões (tela inicial e "Qual jogo?"): arrasta ou toca nas setas */
 .carousel { display: flex; flex-direction: column; align-items: center; gap: 1.4rem; width: 100%; min-width: 0; }
-.carousel-row { display: flex; align-items: center; gap: 1.6rem; width: 100%; min-width: 0; }
-.carousel-track { flex: 1; min-width: 0; display: flex; gap: 3rem; justify-content: safe center; overflow-x: auto; overflow-y: hidden;
+/* A janelinha pode ficar mais estreita que a fila (ela e apertada no tamanho de um numero
+   inteiro de cartoes): centralizar mantem as setas coladas nela, e nao nas bordas da tela. */
+.carousel-row { display: flex; align-items: center; justify-content: center; gap: 1.6rem; width: 100%; min-width: 0; }
+.carousel-track { flex: 1; min-width: 0; display: flex; gap: 3rem; justify-content: flex-start; overflow-x: auto; overflow-y: hidden;
   scroll-snap-type: x mandatory; scrollbar-width: none; touch-action: pan-x; padding: 1.4rem .8rem; }
 .carousel-track::-webkit-scrollbar { display: none; }
-.carousel-track > * { flex: none; scroll-snap-align: center; }
+/* O encaixe e pelo COMECO do cartao, igual ao jeito de a fileira se posicionar: encaixando
+   pelo meio, o navegador recentralizava sozinho depois e desmanchava o lugar certo. */
+.carousel-track > * { flex: none; scroll-snap-align: start; }
 /* Giro sem fim: as cópias dos cartões só entram quando não cabe tudo na tela. */
 .carousel-track.no-loop .carousel-clone { display: none; }
 /* Enquanto a seta desliza, o "ímã" das paradas fica desligado para não puxar de volta. */
 .carousel-track.gliding { scroll-snap-type: none; }
 .carousel-arrow { flex: none; width: 11rem; height: 11rem; background: #fff; }
 .carousel-arrow.hidden { visibility: hidden; }
+/* Cabem todos: aí sim a fileira fica no meio. Enquanto ela for maior que a janelinha tem de
+   comecar no comeco — o WebView do aparelho nao entende o "safe" do `safe center` e empurrava
+   os primeiros cartoes para antes do zero, onde a rolagem nao alcanca: no aparelho o primeiro
+   jogo simplesmente nao aparecia. */
+.carousel.still .carousel-track { justify-content: center; }
 .carousel.still .carousel-arrow, .carousel.still .carousel-dots { display: none; }
 .carousel-dots { display: flex; gap: 1.2rem; }
 .carousel-dot { width: 2.6rem; height: 2.6rem; padding: 0; border-radius: 50%; background: #fff; border: .4rem solid var(--ink); opacity: .45; }
@@ -1074,6 +1090,9 @@ body.resting :is(.c1, .c2, .parade-item, svg.character .ch-eyes, .panel.current 
 .hub .home-btn-item { height: 11rem; margin-top: 4.4rem; }
 /* só os cartões dos jogos na tela inicial: ficam no meio do espaço livre */
 .hub .game-cards { margin: auto 0; }
+/* O rodapé guarda lugar para os botões de baixo, que flutuam: sem isso os cartões se
+   centralizavam na tela inteira e acabavam encostando no "Jogar em rede". */
+.home-screen.hub { padding-bottom: 20rem; }
 
 /* criar sala: escolher o jogo (mesmos cartões da tela inicial) */
 .game-cards.pick { margin-top: 0; }
@@ -1513,10 +1532,14 @@ body.resting :is(.dm-monte.can-draw .dm-monte-heap, .dm-hand-tile.dm-hint, .dm-h
 
 /* ===================================================================== Mandar o link e versão nova */
 /* Botão de compartilhar: canto de baixo à esquerda, longe do "Jogar em rede". */
-.home-screen .share-btn { position: absolute; left: 3rem; bottom: 3rem; width: 10rem; height: 10rem; z-index: 5; }
+.home-screen .share-btn { position: absolute; left: 3rem; bottom: 6.5rem; width: 10rem; height: 10rem; z-index: 5; }
 /* Aviso de versão nova: do lado direito do botão de compartilhar, na mesma linha.
    Só existe quando tem internet E tem versão mais nova. */
-.new-version { position: absolute; left: 15rem; bottom: 3rem; z-index: 5; }
+/* A versão instalada, pequena no rodapé, no canto de baixo à direita. Os botões da tela
+   inicial sobem um tiquinho para ela ter a última linha só para ela. É para o adulto conferir
+   num relance se o tablet já pegou a versão nova — por isso discreta, e não é botão. */
+.app-version { position: absolute; right: 7rem; bottom: 1.4rem; z-index: 5; font-size: 2.6rem; font-weight: 800; color: rgba(74, 52, 40, .5); letter-spacing: .02em; pointer-events: none; }
+.new-version { position: absolute; left: 15rem; bottom: 6.5rem; z-index: 5; }
 .new-version-btn { min-width: 0; height: 10rem; padding: 0 2.8rem; font-size: 3.2rem; background: var(--green); }
 .new-version-btn .btn-stack { gap: 1.2rem; }
 .new-version-btn .btn-stack > div { width: 6rem; height: 6rem; flex: none; }
