@@ -26,8 +26,8 @@ Os jogos de contar têm três dificuldades, iguais para toda a sala: **Primeiros
 **Contador** (1 a 9) e **Olho vivo** (1 a 9, e o jogo não acende mais o que dá para jogar).
 O número escrito nunca some das cartas: é por ele que se joga uma carta de outra cor.
 Os desenhos de quantidade usam sempre a mesma arrumação "tipo dado" (`src/games/pips.ts`).
-No **Dominó da Vila** a mesma escolha vira até onde vão as peças — **até 4** (15 peças) ou
-**até 6** (28 peças, com e sem ajuda).
+No **Dominó da Vila** as peças são sempre as 28 do dominó de mesa, de 0 a 6: a mesma escolha
+vira só a ajuda — o algarismo escrito na peça e o acender das que dá para jogar.
 Na **Memória da Vila** não há número nenhum: a mesma escolha vira o tamanho do tabuleiro —
 **12, 18 ou 24 cartas**. Na **Cozinha da Vila** a mesma escolha vira o tamanho do pedido —
 **2, 3 ou 4 coisas** (e um balcão com 4, 6 ou 10 coisas, com o freguês mais ou menos apressado).
@@ -48,8 +48,12 @@ de 108 cartas: 4 cores (céu, menta, pêssego, morango), cada uma com o seu bich
 sapinho, raposinha, passarinho). Em cada cor tem um 0 (ninho vazio), dois de cada número de 1 a 9
 (os bichinhos arrumados como num dado, com o número no canto) e duas de cada
 carta de ação. Também há 4 coringas e 4 coringas +4. Em "Primeiros passos" os números vão só até 5
-(76 cartas). As cartas que servem sobem da mão e ganham um anel amarelo — o mesmo do monte
-quando é a vez de comprar —, menos em "Olho vivo".
+(76 cartas). As cartas que servem sobem da mão e ganham uma moldura amarela por dentro — a mesma
+cor do anel do monte quando é a vez de comprar —, menos em "Olho vivo". A moldura fica por dentro
+da carta de propósito: por fora, a carta acesa precisava passar na frente da vizinha e escondia o
+número dela. No leque, **toda carta mostra o cantinho do número**: cada uma cobre só um pedaço da
+anterior, e quando a mão cresce as cartas encolhem em vez de se amontoarem
+([src/games/baralho/ui/cards.ts](src/games/baralho/ui/cards.ts), `handLayout`).
 
 - **De quem é a vez** aparece em todos os aparelhos: o painel do bichinho da vez cresce, ganha o
   anel amarelo e uma seta grande apontando para ele, e os outros painéis ficam apagadinhos. No
@@ -89,7 +93,7 @@ compartilhar** (canto de baixo à esquerda) manda esse link — no tablet abre o
 Android (WhatsApp, e-mail, o que a pessoa tiver), no navegador do PC copia para colar.
 
 **Versão nova:** quando o aparelho tem internet, o app pergunta uma vez ao GitHub qual é a última
-versão publicada. Se for mais nova que a instalada, aparece um botão verde *"Versão nova: 1.2.0"*
+versão publicada. Se for mais nova que a instalada, aparece um botão verde *"Versão nova: 1.3.0"*
 na tela inicial. Sem internet, a pergunta falha calada e não aparece nada — o jogo **não** depende
 disso para nada. A conta sai de um lugar só, a `version` do `package.json`
 ([src/net/update.ts](src/net/update.ts)).
@@ -237,13 +241,16 @@ quem atendeu mais fregueses (empate: todos esses).
 
 ## Dominó da Vila
 
-É o dominó de sempre: casar o número da ponta. As bolinhas ficam arrumadas como num dado, cada
-número tem a sua cor e o algarismo vai pequenininho no cantinho de cada metade — a criança casa
-olhando, sem precisar contar.
+É o dominó de sempre: casar o número da ponta. São as **28 peças de verdade**, de 0|0 a 6|6 —
+nada de jogo reduzido. As bolinhas ficam arrumadas como num dado e cada número tem a sua cor, então
+a criança casa olhando, sem precisar contar.
 
-- O jogo tem todas as peças de 0 até o maior número: **até 4** são 15 peças, **até 6** são 28.
-  Cada um recebe a sua mão (3 a 7 peças, conforme o nível e quantos estão jogando) e sobra sempre
-  um montinho de peças viradas para baixo, para comprar.
+- São sempre as **28 peças**. Cada um recebe a sua mão como no dominó de mesa — **7 peças** para
+  dois ou três jogadores, **6** para quatro — e o resto fica num montinho de peças viradas para
+  baixo, para comprar.
+- O nível **não mexe nas peças**, só na ajuda: em *Primeiros passos* cada metade leva o algarismo
+  escrito no cantinho e o jogo acende o que dá para jogar; em *Contador* só acende; em *Olho vivo*
+  a criança acha sozinha.
 - Na vez, toca numa peça da mão que **case com uma das duas pontas** da mesa. Se ela couber nas
   duas, aparece um **lugar pontilhado amarelo em cada ponta**: é só tocar no lado que quiser.
 - Peça que não casa balança e as duas peças das pontas piscam, para comparar. Nada de bronca.
