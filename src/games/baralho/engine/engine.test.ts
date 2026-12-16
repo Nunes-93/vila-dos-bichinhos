@@ -11,8 +11,8 @@ const P = [
 ];
 const T0 = 1_000_000;
 
-function game(players = 2, opts: { difficulty?: 'passos' | 'contador' | 'olho'; rounds?: number } = {}, seed = 7): BState {
-  return baralho.create(P.slice(0, players), { difficulty: opts.difficulty ?? 'contador', rounds: opts.rounds ?? 1 }, seed, T0).state;
+function game(players = 2, opts: { difficulty?: 'passos' | 'contador' | 'olho'; wins?: number } = {}, seed = 7): BState {
+  return baralho.create(P.slice(0, players), { difficulty: opts.difficulty ?? 'contador', wins: opts.wins ?? 1 }, seed, T0).state;
 }
 let next = 1000;
 const num = (color: BColor, n: number): Card => ({ id: next++, color, n });
@@ -185,7 +185,7 @@ describe('campainha ("UNO!")', () => {
 describe('rodadas, saídas e telas', () => {
   it('zerou a mão: coroa; com 3 rodadas, distribui de novo', () => {
     const last = num('azul', 9);
-    const s = setup(game(2, { rounds: 3 }), num('azul', 4), [[last], filler()]);
+    const s = setup(game(2, { wins: 3 }), num('azul', 4), [[last], filler()]);
     const won = run(s, 'a', { type: 'play', card: last.id });
     expect(won.state.phase).toEqual({ kind: 'roundOver', winners: ['a'], until: T0 + ROUND_MS });
     const nxt = run(won.state, null, { type: 'tick' }, T0 + ROUND_MS).state;
@@ -197,7 +197,7 @@ describe('rodadas, saídas e telas', () => {
   it('fim: mais coroas vence; empate, os dois vencem', () => {
     const end = (crowns: number[]) => {
       const last = num('azul', 9);
-      const s = setup(game(2, { rounds: 1 }), num('azul', 4), [[last], filler()]);
+      const s = setup(game(2, { wins: 1 }), num('azul', 4), [[last], filler()]);
       s.players.forEach((p, i) => (p.crowns = crowns[i]));
       return baralho.winners(run(run(s, 'a', { type: 'play', card: last.id }).state, null, { type: 'tick' }, T0 + ROUND_MS).state);
     };
@@ -245,7 +245,7 @@ describe('computador', () => {
   it('partidas inteiras só com o computador terminam, sem erro, em todas as dificuldades', () => {
     for (const difficulty of ['passos', 'contador', 'olho'] as const) {
       for (let seed = 1; seed <= 15; seed++) {
-        let s = baralho.create(P.slice(0, 2 + (seed % 2)), { difficulty, rounds: 3 }, seed, T0).state;
+        let s = baralho.create(P.slice(0, 2 + (seed % 2)), { difficulty, wins: 3 }, seed, T0).state;
         let now = T0;
         let r = seed;
         const rnd = () => ((r = (r * 48271) % 2147483647) / 2147483647);

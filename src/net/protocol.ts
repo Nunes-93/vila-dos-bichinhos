@@ -7,7 +7,7 @@ import type { Difficulty, GameId } from '../games/ids';
 import type { MiniEvent, MiniMove, MiniView } from '../games/registry';
 
 /** 3: todos confirmam antes de começar (aparelhos com o app antigo recebem 'version'). */
-export const NET_VERSION = 3;
+export const NET_VERSION = 4;
 
 /** Contagem "3, 2, 1" depois que todos confirmam. */
 export const COUNTDOWN_MS = 3200;
@@ -62,8 +62,8 @@ export type LobbyConfig = Pick<GameConfig, 'endMode' | 'laps' | 'minutes' | 'dou
   game?: GameId;
   /** Dificuldade dos jogos de contar (vale para todos da sala). */
   difficulty?: Difficulty;
-  /** Bicho Baralho: partida de 1, 3 ou 5 rodadas. */
-  rounds?: number;
+  /** Bicho Baralho e Dominó: quantas vitórias levam a partida (1, 3 ou 5). */
+  wins?: number;
 };
 
 /** Prévia da sala mostrada na lista, antes de entrar. */

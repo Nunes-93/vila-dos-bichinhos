@@ -51,7 +51,8 @@ export interface BState {
   difficulty: Difficulty;
   /** Maior número do baralho (5 em "Primeiros passos", 9 nos outros). */
   maxN: number;
-  rounds: number;
+  /** Vitórias que levam a partida: quem juntar estas coroas primeiro ganha. */
+  wins: number;
   round: number;
   players: BPlayer[];
   current: number;

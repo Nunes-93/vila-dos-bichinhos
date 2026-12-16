@@ -170,8 +170,8 @@ export class App {
       setupScreen(this.settings, () => {}, () => void this.showNetwork(), {
         defaultName: `Sala de ${myName}`,
         onCreate: (config, name, password, pick) => {
-          this.updateSettings({ config, rentExtra: config.rentExtra, ...(pick.game === 'vila' ? {} : { difficulty: pick.difficulty, rounds: pick.rounds }) });
-          void this.enterRoom(lan, { create: { name, password, game: pick.game, difficulty: pick.difficulty, rounds: pick.rounds } });
+          this.updateSettings({ config, rentExtra: config.rentExtra, ...(pick.game === 'vila' ? {} : { difficulty: pick.difficulty, wins: pick.wins }) });
+          void this.enterRoom(lan, { create: { name, password, game: pick.game, difficulty: pick.difficulty, wins: pick.wins } });
         },
       }),
     );
@@ -205,7 +205,7 @@ export class App {
         hub = new HostHub({
           room: { name: choice.create.name, locked: !!choice.create.password },
           password: choice.create.password || undefined,
-          config: { endMode: cfg.endMode, laps: cfg.laps, minutes: cfg.minutes, doublesRollAgain: cfg.doublesRollAgain, rentExtra: cfg.rentExtra ?? DEFAULT_CONFIG.rentExtra, game: choice.create.game ?? 'vila', difficulty: choice.create.difficulty, rounds: choice.create.rounds },
+          config: { endMode: cfg.endMode, laps: cfg.laps, minutes: cfg.minutes, doublesRollAgain: cfg.doublesRollAgain, rentExtra: cfg.rentExtra ?? DEFAULT_CONFIG.rentExtra, game: choice.create.game ?? 'vila', difficulty: choice.create.difficulty, wins: choice.create.wins },
           rules: RULES,
         });
         address = (await lan.host(hub.host.room, hub)).address;
@@ -469,7 +469,7 @@ export class App {
 
   private newGame(r: SetupResult): void {
     if (r.pick.game !== 'vila') {
-      this.updateSettings({ solo: r.solo, difficulty: r.pick.difficulty, rounds: r.pick.rounds });
+      this.updateSettings({ solo: r.solo, difficulty: r.pick.difficulty, wins: r.pick.wins });
       void this.playMiniSolo(r);
       return;
     }
@@ -513,7 +513,7 @@ export class App {
             players: state.players.map((p) => ({ name: p.name, characterId: p.characterId, colorId: p.colorId ?? '', bot: p.bot })),
             config: this.settings.config,
             solo: this.settings.solo,
-            pick: { game: 'vila', difficulty: 'passos', rounds: 1 },
+            pick: { game: 'vila', difficulty: 'passos', wins: 1 },
           }),
         () => void this.showHome(),
       ),
@@ -529,7 +529,7 @@ export class App {
     const kid = r.players.find((p) => !p.bot) ?? r.players[0];
     const hub = new HostHub({
       room: { name: 'Sozinho', locked: false },
-      config: { endMode: 'broke', laps: 3, minutes: 12, doublesRollAgain: true, game: r.pick.game, difficulty: r.pick.difficulty, rounds: r.pick.rounds },
+      config: { endMode: 'broke', laps: 3, minutes: 12, doublesRollAgain: true, game: r.pick.game, difficulty: r.pick.difficulty, wins: r.pick.wins },
       rules: RULES,
       starters: this.soloStarters,
     });

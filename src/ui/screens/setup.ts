@@ -30,12 +30,12 @@ export interface SetupResult {
 export interface GamePick {
   game: GameId;
   difficulty: Difficulty;
-  rounds: number;
+  wins: number;
 }
 
 const MAX_BOTS = 3;
 
-type StepId = 'game' | 'players' | 'end' | 'amount' | 'doubles' | 'rent' | 'difficulty' | 'rounds' | 'room';
+type StepId = 'game' | 'players' | 'end' | 'amount' | 'doubles' | 'rent' | 'difficulty' | 'wins' | 'room';
 
 /** Dois dados pequenos lado a lado (ícone da pergunta da dupla). */
 const TWO_DICE = (a: Die, b: Die) =>
@@ -83,11 +83,11 @@ export function setupScreen(settings: Settings, onStart: (r: SetupResult) => voi
   // Nível e rodadas: começam no último escolhido — já ajustado a este jogo, porque nem todo
   // jogo tem os mesmos níveis (um "Contador" guardado da Memória não existe no Dominó).
   let difficulty: Difficulty = levelFor(room ? 'vila' : soloGame, settings.difficulty ?? 'passos');
-  let rounds = settings.rounds ?? 3;
+  let wins = settings.wins ?? 3;
   /** Os níveis deste jogo: o Dominó só tem dois, então o guardado pode não servir aqui. */
   const niveis = (): Difficulty[] => levelsOf(game);
   const nivel = (): Difficulty => levelFor(game, difficulty);
-  const extra = (): StepId[] => (game === 'vila' ? rules() : ['difficulty', ...(game === 'baralho' || game === 'domino' ? (['rounds'] as StepId[]) : [])]);
+  const extra = (): StepId[] => (game === 'vila' ? rules() : ['difficulty', ...(game === 'baralho' || game === 'domino' ? (['wins'] as StepId[]) : [])]);
   const steps = (): StepId[] => (room ? ['game', ...extra(), 'room'] : ['players', ...extra()]);
   let roomName = room?.defaultName ?? '';
   let roomPass = '';
@@ -108,13 +108,13 @@ export function setupScreen(settings: Settings, onStart: (r: SetupResult) => voi
               ? 'Quanto custa o aluguel?'
               : id === 'difficulty'
                 ? levelTitle(game)
-                : id === 'rounds'
-                  ? 'Quantas rodadas?'
+                : id === 'wins'
+                  ? 'Quantas vitórias para ganhar?'
                   : 'Nome da sala';
   const iconOf = (id: StepId): string =>
     id === 'game'
       ? gameInfo(game).art()
-      : id === 'end' ? flag('#4CC163') : id === 'amount' ? (config.endMode === 'laps' ? lap : clock) : id === 'doubles' ? TWO_DICE(3, 3) : id === 'rent' ? coin : id === 'difficulty' ? levelIcon(game, nivel()) : id === 'rounds' ? crown : wifi;
+      : id === 'end' ? flag('#4CC163') : id === 'amount' ? (config.endMode === 'laps' ? lap : clock) : id === 'doubles' ? TWO_DICE(3, 3) : id === 'rent' ? coin : id === 'difficulty' ? levelIcon(game, nivel()) : id === 'wins' ? crown : wifi;
 
   const root = h('div', { class: 'screen setup-screen' });
   const stepsBar = h('div', { class: 'wizard-steps' });
@@ -127,7 +127,7 @@ export function setupScreen(settings: Settings, onStart: (r: SetupResult) => voi
   function go(to: number) {
     sfx.tap();
     if (to < 0) return onBack();
-    const pick: GamePick = { game, difficulty: nivel(), rounds };
+    const pick: GamePick = { game, difficulty: nivel(), wins };
     if (to >= steps().length && room) return room.onCreate({ ...config }, roomName.trim() || room.defaultName, roomPass.trim(), pick);
     if (to >= steps().length) {
       const players = seats.map((s) => ({ ...s, name: s.bot ? '' : s.name.trim() }));
@@ -162,7 +162,7 @@ export function setupScreen(settings: Settings, onStart: (r: SetupResult) => voi
     nextBtn.replaceChildren(navLabel(last ? play : arrowRight, last ? (room ? 'Criar sala' : 'Começar') : 'Próximo', 'right'));
     nextBtn.classList.toggle('start', last);
     body.replaceChildren(
-      id === 'game' ? gamePage() : id === 'players' ? playersPage() : id === 'end' ? endPage() : id === 'amount' ? amountPage() : id === 'doubles' ? doublesPage() : id === 'rent' ? rentPage() : id === 'difficulty' ? difficultyPage() : id === 'rounds' ? roundsPage() : roomPage(),
+      id === 'game' ? gamePage() : id === 'players' ? playersPage() : id === 'end' ? endPage() : id === 'amount' ? amountPage() : id === 'doubles' ? doublesPage() : id === 'rent' ? rentPage() : id === 'difficulty' ? difficultyPage() : id === 'wins' ? winsPage() : roomPage(),
     );
   }
 
@@ -324,8 +324,8 @@ export function setupScreen(settings: Settings, onStart: (r: SetupResult) => voi
     );
   }
 
-  // ---------- rodadas (Bicho Baralho) ----------
-  function roundsPage(): HTMLElement {
+  // ---------- quantas vitórias (Dominó e Bicho Baralho) ----------
+  function winsPage(): HTMLElement {
     const crowns = (n: number) => Array.from({ length: n }, (_, i) => `<g transform="translate(${50 - (n * 18) / 2 + i * 18 - 12} 30) scale(.4)">${crown}</g>`).join('');
     return h(
       'div',
@@ -333,7 +333,8 @@ export function setupScreen(settings: Settings, onStart: (r: SetupResult) => voi
       h(
         'div',
         { class: 'choices three' },
-        ...[1, 3, 5].map((n) => choice(crowns(n), String(n), n === 1 ? 'Uma rodada só.' : `Vence quem ganhar mais das ${n}.`, rounds === n, () => (rounds = n), n === 3 ? 'main' : '')),
+        // São vitórias por bichinho, não rodadas: joga de novo até alguém juntar estas coroas.
+        ...[1, 3, 5].map((n) => choice(crowns(n), String(n), n === 1 ? 'A primeira rodada já leva.' : `Joga até alguém ganhar ${n} rodadas.`, wins === n, () => (wins = n), n === 3 ? 'main' : '')),
       ),
     );
   }

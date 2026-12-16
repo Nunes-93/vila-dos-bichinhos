@@ -102,9 +102,9 @@ export interface Settings {
   lastPlayers: { name: string; characterId: string; colorId?: string }[];
   /** Último modo: com amigos ou contra o computador. */
   vsComputer: boolean;
-  /** Último nível e rodadas escolhidos nos jogos novos. */
+  /** Último nível e quantas vitórias escolhidos nos jogos novos. */
   difficulty?: Difficulty;
-  rounds?: number;
+  wins?: number;
   /** Último aluguel escolhido (preço + N), contra o computador ou em rede. Sem escolha ainda: o padrão (+ 4). */
   rentExtra?: number;
   /** Criança e personagem do computador da última partida contra o computador. */

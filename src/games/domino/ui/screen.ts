@@ -10,7 +10,7 @@ import { bump, celebrate, confetti } from '../../../ui/game/fx';
 import { look } from '../../../ui/look';
 import { adultMenu, type MiniHooks } from '../../ui/shared';
 import { encaixa, serve } from '../engine/engine';
-import type { DEvent, DPlayer, DView, Peca, Ponta } from '../engine/types';
+import type { DEvent, DPlayer, DView, MaoAberta, Peca, Ponta } from '../engine/types';
 import { tileArt, tileBack, tileLabel, tileSvg } from './art';
 import { MAO_H, MAO_W, MESA_H, MESA_W, handLayout, mesaLayout, type Posto } from './mesa';
 
@@ -28,6 +28,11 @@ interface MesaItem {
 }
 
 const turnPointer = `<path d="M50 4 L92 48 H68 V96 H32 V48 H8 Z" fill="#FFD23F" stroke="#4A3428" stroke-width="7" stroke-linejoin="round"/>`;
+/** Mesa travada: quanto a virada das peças inteira demora, no máximo, antes de somar. */
+const VIRADA_MS = 1600;
+/** Quanto o pulo da peça leva para virar, e quanto a soma leva depois para aparecer. */
+const GIRO_MS = 500;
+const SOMA_MS = 450;
 const robotIcon = `<rect x="22" y="30" width="56" height="44" rx="12" fill="#B9C3D3" stroke="#4A3428" stroke-width="6"/><circle cx="40" cy="52" r="6" fill="#4A3428"/><circle cx="60" cy="52" r="6" fill="#4A3428"/><path d="M50 30 V18" stroke="#4A3428" stroke-width="6"/><circle cx="50" cy="15" r="6" fill="#F25C54" stroke="#4A3428" stroke-width="4"/>`;
 
 export class DominoScreen {
@@ -154,13 +159,22 @@ export class DominoScreen {
         break;
       }
       case 'roundWon': {
-        sfx.fanfare();
-        confetti(50, 2000);
-        for (const id of e.winners) {
-          const p = this.v.players.find((x) => x.id === id);
-          const panel = this.panelOf(id)?.querySelector('.dm-avatar');
-          if (p && panel) celebrate(panel, p.characterId, 1800);
-        }
+        // Mesa travada: as peças estão virando e as somas ainda vão aparecer. A festa espera a
+        // conta terminar — senão a criança comemora antes de ver por que ganhou.
+        const ph = this.v.phase;
+        const conta = ph.kind === 'roundOver' && ph.maos?.length ? VIRADA_MS + GIRO_MS + SOMA_MS : 0;
+        void wait(conta).then(() => {
+          if (this.destroyed) return;
+          sfx.fanfare();
+          confetti(50, 2000);
+          for (const id of e.winners) {
+            const p = this.v.players.find((x) => x.id === id);
+            // Com as mãos à mostra, quem comemora é o bichinho da contagem: o painel dele está
+            // atrás da janela e ninguém veria a festa ali.
+            const panel = this.layer.querySelector(`.dm-conta-linha[data-player="${id}"] .dm-avatar`) ?? this.panelOf(id)?.querySelector('.dm-avatar');
+            if (p && panel) celebrate(panel, p.characterId, 1800);
+          }
+        });
         break;
       }
       case 'gameOver':
@@ -443,18 +457,75 @@ export class DominoScreen {
     const ph = v.phase;
     if (ph.kind !== 'roundOver' && ph.kind !== 'over') return;
     const winners = ph.winners.map((id) => v.players.find((p) => p.id === id)).filter(Boolean) as ViewPlayer[];
-    this.layer.append(
-      h(
-        'div',
-        { class: 'overlay dm-overlay soft' },
-        h(
+    // Quantas coroas quem ganhou a rodada já juntou, das que levam a partida.
+    const ganhas = Math.max(0, ...winners.map((p) => p.crowns));
+    const coroas =
+      v.wins > 1 ? h('div', { class: 'dm-rounds' }, ...Array.from({ length: v.wins }, (_, i) => h('div', { class: `dm-round-dot${i < ganhas ? ' done' : ''}`, html: svg(crown) }))) : null;
+    // A mesa travou: em vez de aparecer um ganhador do nada, a mão de todo mundo vira para cima
+    // com a soma das bolinhas do lado. Aí dá para ver quem tinha menos, e conferir.
+    const maos = ph.kind === 'roundOver' ? ph.maos : undefined;
+    const modal = maos?.length
+      ? h('div', { class: 'modal dm-round dm-conta' }, this.contagem(maos, ph.winners), coroas)
+      : h(
           'div',
           { class: 'modal dm-round' },
           h('div', { class: 'dm-round-crown', html: svg(crown) }),
           h('div', { class: 'dm-round-winners' }, ...winners.map((p) => h('div', { class: 'dm-avatar big', html: avatarHtml(p) }))),
-          v.rounds > 1 ? h('div', { class: 'dm-rounds' }, ...Array.from({ length: v.rounds }, (_, i) => h('div', { class: `dm-round-dot${i < v.round ? ' done' : ''}`, html: svg(crown) }))) : null,
-        ),
-      ),
+          coroas,
+        );
+    this.layer.append(h('div', { class: 'overlay dm-overlay soft' }, modal));
+    // As peças entram viradas para baixo e só então giram: a virada tem de ser vista acontecer.
+    if (maos?.length) requestAnimationFrame(() => requestAnimationFrame(() => modal.classList.add('aberta')));
+  }
+
+  /**
+   * A contagem da mesa travada: uma fileira por bichinho, da menor soma para a maior, com as
+   * peças viradas para baixo (elas giram sozinhas logo em seguida) e a soma das bolinhas no
+   * fim. Quem ganhou leva a coroa. A bucha de branco soma zero, como no dominó de verdade.
+   */
+  private contagem(maos: MaoAberta[], winners: string[]): HTMLElement {
+    // A peça encolhe o quanto precisar para a maior das mãos caber numa fileira só — e não
+    // passa de 7,5rem, senão com duas ou três peças na mão a janela viraria um cartaz.
+    const maior = Math.max(1, ...maos.map((m) => m.hand.length));
+    const larg = Math.max(2.2, Math.min(7.5, 92 / maior));
+    // A virada inteira dura o mesmo tempo com 14 peças ou com 28: o passo é que aperta.
+    const total = maos.reduce((n, m) => n + m.hand.length, 0);
+    const passo = Math.min(70, VIRADA_MS / Math.max(1, total));
+    let ordem = 0;
+    return h(
+      'div',
+      { class: 'dm-contas' },
+      ...maos.map((m) => {
+        const p = this.v.players.find((x) => x.id === m.player);
+        const ganhou = winners.includes(m.player);
+        const pecas = m.hand.map((peca) => this.pecaVirando(peca, larg, ordem++ * passo));
+        // A soma só acende quando a última peça DESTA fileira já virou; a coroa vem depois de
+        // todas as somas, para a última palavra ser "e quem ganhou foi este aqui".
+        const fim = (ordem - 1) * passo + GIRO_MS;
+        const soma = h('div', { class: 'dm-conta-soma' }, h('span', {}, String(m.pontos)));
+        soma.style.transitionDelay = `${Math.round(fim)}ms`;
+        const coroa = ganhou ? h('div', { class: 'dm-conta-coroa', html: svg(crown) }) : null;
+        if (coroa) coroa.style.transitionDelay = `${Math.round(VIRADA_MS + GIRO_MS + SOMA_MS)}ms`;
+        return h(
+          'div',
+          { class: `dm-conta-linha${ganhou ? ' ganhou' : ''}`, 'data-player': m.player },
+          h('div', { class: 'dm-conta-quem' }, p ? h('div', { class: 'dm-avatar', html: avatarHtml(p) }) : null, coroa),
+          h('div', { class: 'dm-conta-pecas' }, ...pecas),
+          soma,
+        );
+      }),
     );
+  }
+
+  /** Uma peça virada para baixo que, depois de `atraso`, gira e mostra a cara. */
+  private pecaVirando(peca: Peca, larg: number, atraso: number): HTMLElement {
+    const el = h(
+      'div',
+      { class: 'dm-vira' },
+      h('div', { class: 'dm-vira-costas', html: tileSvg(tileBack(), false) }),
+      h('div', { class: 'dm-vira-cara', html: tileSvg(tileArt(peca.a, peca.b, false), false) }),
+    );
+    Object.assign(el.style, { width: `${larg.toFixed(2)}rem`, height: `${(larg * 2).toFixed(2)}rem`, transitionDelay: `${Math.round(atraso)}ms` });
+    return el;
   }
 }

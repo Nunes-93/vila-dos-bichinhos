@@ -69,8 +69,9 @@ anterior, e quando a mão cresce as cartas encolhem em vez de se amontoarem
 - **Coringa** (roda com os 4 bichinhos): serve sempre; quem jogou escolhe a nova cor.
 - **Coringa +4**: serve sempre; escolhe a cor, e o próximo compra 4 e perde a vez.
 - Ficou com 1 carta: tocar na **campainha** em até 3 s (é o "aviso" de última carta); senão compra 2.
-- Vence a rodada quem zerar a mão (coroa). Partida de 1, 3 ou 5 rodadas. Empate em coroas dá mais
-  de um vencedor.
+- Vence a rodada quem zerar a mão (coroa). Leva a partida quem juntar primeiro as vitórias
+  combinadas (1, 3 ou 5) — são vitórias de cada um, não um número fixo de rodadas. Se dois
+  chegarem lá juntos, os dois vencem.
 - Fim: pódio com os bichinhos e festa; "Jogar de novo" (em rede, quem cuida da sala ou o líder).
 
 ## Android (tablet e celular)
@@ -93,7 +94,7 @@ compartilhar** (canto de baixo à esquerda) manda esse link — no tablet abre o
 Android (WhatsApp, e-mail, o que a pessoa tiver), no navegador do PC copia para colar.
 
 **Versão nova:** quando o aparelho tem internet, o app pergunta uma vez ao GitHub qual é a última
-versão publicada. Se for mais nova que a instalada, aparece um botão verde *"Versão nova: 1.3.2"*
+versão publicada. Se for mais nova que a instalada, aparece um botão verde *"Versão nova: 2.0.0"*
 na tela inicial. Sem internet, a pergunta falha calada e não aparece nada — o jogo **não** depende
 disso para nada. A conta sai de um lugar só, a `version` do `package.json`
 ([src/net/update.ts](src/net/update.ts)).
@@ -247,9 +248,10 @@ a criança casa olhando, sem precisar contar. Virar a peça **gira as bolinhas j
 na mão: o 6 em pé são duas colunas de três, e deitado são duas fileiras de três. A metade vazia é
 vazia mesmo — no dominó de verdade o branco é só branco.
 
-- São sempre as **28 peças**. Cada um recebe a sua mão como no dominó de mesa — **7 peças** para
-  dois ou três jogadores, **6** para quatro — e o resto fica num montinho de peças viradas para
-  baixo, para comprar.
+- São sempre as **28 peças**, e são **7 pedras para cada um** — em dois, em três ou em quatro,
+  como no dominó de mesa. O que sobra fica num montinho de peças viradas para baixo, para comprar:
+  14 peças em dois, 7 em três e **nenhuma em quatro**, porque aí as 28 vão todas para as mãos.
+  Jogando em quatro não existe compra: quem não tem peça que case passa a vez, e pronto.
 - O nível **não mexe nas peças nem nas regras**, só na ajuda — e por isso aqui são **dois**, não
   três: em *Com ajuda* o jogo acende as peças que dá para jogar; em *Olho vivo* a criança acha
   sozinha. Peça de dominó só tem bolinha: nada de algarismo escrito, que dominó de verdade não tem.
@@ -281,8 +283,15 @@ vazia mesmo — no dominó de verdade o branco é só branco.
   peça aparecendo duas vezes. Ela sai **pequena** e vai crescendo até o tamanho que vai ter quando
   pousar: no ar ela nunca fica maior que as peças que já estão na mesa.
 - Vence a rodada quem **bater** (acabar as peças). Se todo mundo passar em seguida, a mesa travou:
-  vence quem tiver **menos bolinhas** na mão (empate: todos esses). Cada rodada vencida é uma
-  coroa; partida de 1, 3 ou 5 rodadas.
+  vence quem tiver **menos bolinhas** na mão (empate: todos esses).
+- Mesa travada, a tela **abre a mão de todo mundo**: as peças viram para cima uma atrás da outra
+  e cada mão mostra a **soma das bolinhas** num balão, da menor soma para a maior, e a coroa vai
+  para quem tem menos. Ninguém precisa acreditar num ganhador que apareceu do nada — a conta fica
+  à vista, e a janela fica no ar um tempão para dar para conferir. A **bucha de branco** (0|0)
+  soma **zero**: ela vale o que mostra, que é nada; aqui não tem essa de valer dez.
+- Cada rodada vencida é uma coroa. Leva a partida quem **juntar primeiro** as vitórias combinadas
+  (1, 3 ou 5): são vitórias **de cada um**, e não um número fixo de rodadas — com 3 combinadas,
+  joga-se rodada atrás de rodada até alguém fazer 3.
 - Em "Com ajuda" o jogo **acende as peças que dá para jogar** (o mesmo anel amarelo do Bicho
   Baralho); em "Olho vivo" a criança acha sozinha.
 - **De quem é a vez** aparece em todos os aparelhos, igual ao Bicho Baralho: o painel do bichinho
@@ -296,7 +305,7 @@ vazia mesmo — no dominó de verdade o branco é só branco.
 
 Um aparelho com o app cria a sala (qual jogo, as regras, nome e senha opcional, passo a passo) e os
 outros entram pela lista de salas, que aparece sozinha. Os cinco jogos da coleção jogam em rede.
-A versão da rede é a 3: um aparelho com o app antigo não
+A versão da rede é a 4: um aparelho com o app antigo não
 entra numa sala nova (aparece o aviso de versão). Só pelo app (o navegador do PC não joga em rede). Cada um escolhe nome,
 bichinho e cor (sem repetir cor) e o primeiro da lista escolhe as regras — **tocando nos botões de
 regra da sala de espera**, que abrem a mesma pergunta do passo a passo e valem na hora para todos.
@@ -409,7 +418,8 @@ No fim, o vencedor comemora sem parar em cima da torre de moedas.
 | Memória: computador (quanto ele lembra, ~10% de erro) | `src/games/memoria/engine/bot.ts` |
 | Memória: figuras das cartas (quais e como são desenhadas) | `src/games/memoria/ui/cards.ts` |
 | Memória: tela da partida | `src/games/memoria/ui/screen.ts` |
-| Dominó: regras (peças, mão, compra, mesa travada, rodadas) | `src/games/domino/engine/engine.ts` |
+| Dominó: regras (peças, mão, compra, mesa travada, vitórias) | `src/games/domino/engine/engine.ts` |
+| Dominó: a contagem das mãos abertas na mesa travada | `src/games/domino/ui/screen.ts` (`contagem`) |
 | Dominó: computador (que peça soltar e em que ponta) | `src/games/domino/engine/bot.ts` |
 | Dominó: desenho das peças e cor de cada número | `src/games/domino/ui/art.ts` |
 | Dominó: a cobrinha da mesa e o tamanho das peças | `src/games/domino/ui/mesa.ts` |

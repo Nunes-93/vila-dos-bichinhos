@@ -10,8 +10,8 @@
 // - Pular: o próximo perde a vez. Inverter: muda o sentido (com 2 jogadores, é como pular).
 //   +2 / +4: o próximo compra 2 / 4 e perde a vez.
 // - Ficou com 1 carta: tocar na campainha em até 3 s (é o "UNO!"); senão compra 2.
-// - Vence a rodada quem zerar a mão (coroa). Partida de 1, 3 ou 5 rodadas; empate em coroas,
-//   todos esses vencem.
+// - Vence a rodada quem zerar a mão (coroa). Leva a partida quem juntar primeiro as vitórias
+//   combinadas (1, 3 ou 5); se dois chegarem juntos, os dois vencem.
 
 import { shuffle } from '../../../engine/rng';
 import { difficultyInfo } from '../../ids';
@@ -196,7 +196,9 @@ function tick(s: BState, now: number, events: BEvent[]): void {
     return applyEffect(s, ph.card, events);
   }
   if (ph.kind === 'roundOver') {
-    if (s.round >= s.rounds) return finish(s, events);
+    // Alguém juntou as vitórias combinadas: acabou a partida. Senão, dá as cartas de novo —
+    // joga rodada atrás de rodada até lá, e não um número fixo de rodadas.
+    if (active(s).some((p) => p.crowns >= s.wins)) return finish(s, events);
     s.round++;
     s.starter = nextActive(s, s.starter, 1);
     deal(s);
@@ -272,7 +274,7 @@ function create(players: MiniSetup[], opts: MiniOptions, seed: number): Result<B
     game: 'baralho',
     difficulty: opts.difficulty,
     maxN: difficultyInfo(opts.difficulty).max,
-    rounds: [1, 3, 5].includes(opts.rounds) ? opts.rounds : 1,
+    wins: [1, 3, 5].includes(opts.wins) ? opts.wins : 1,
     round: 1,
     players: players.map((p) => ({ ...p, hand: [], crowns: 0 })),
     current: 0,

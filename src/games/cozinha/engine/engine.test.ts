@@ -11,7 +11,7 @@ const PLAYERS: MiniSetup[] = [
 
 const T0 = 1_000_000;
 type Level = 'passos' | 'contador' | 'olho';
-const game = (difficulty: Level = 'passos', players = PLAYERS, seed = 7) => cozinha.create(players, { difficulty, rounds: 1 }, seed, T0).state;
+const game = (difficulty: Level = 'passos', players = PLAYERS, seed = 7) => cozinha.create(players, { difficulty, wins: 1 }, seed, T0).state;
 
 const p = (s: CState, id: string) => s.players.find((x) => x.id === id)!;
 const kinds = (events: CEvent[]) => events.map((e) => e.type);

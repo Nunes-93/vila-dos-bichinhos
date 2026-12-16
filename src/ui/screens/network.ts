@@ -11,7 +11,7 @@ import { look } from '../look';
 import { button, h, svg } from '../dom';
 
 export interface NetworkChoice {
-  create?: { name: string; password: string; game?: GameId; difficulty?: Difficulty; rounds?: number };
+  create?: { name: string; password: string; game?: GameId; difficulty?: Difficulty; wins?: number };
   join?: { host: string; port: number; name: string; locked: boolean; password: string };
 }
 

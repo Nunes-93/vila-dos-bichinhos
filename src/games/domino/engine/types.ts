@@ -22,6 +22,17 @@ export interface NaMesa extends Peca {
 /** As duas pontas da mesa. */
 export type Ponta = 'esq' | 'dir';
 
+/**
+ * A mão de um jogador virada para cima no fim da rodada travada, com a soma das bolinhas.
+ * É o que deixa conferir na tela por que ganhou quem ganhou, em vez de ter de acreditar.
+ * A bucha de branco (0|0) soma zero, como no dominó de verdade: não vale dez nem nada.
+ */
+export interface MaoAberta {
+  player: string;
+  hand: Peca[];
+  pontos: number;
+}
+
 export interface DPlayer {
   id: string;
   name: string;
@@ -38,15 +49,19 @@ export interface DPlayer {
 export type Phase =
   /** Vez de `current`: jogar uma peça que case, comprar do monte ou passar. */
   | { kind: 'play' }
-  /** Rodada acabou (bateu ou travou): festa antes de dar as peças de novo. */
-  | { kind: 'roundOver'; winners: string[]; until: number; bateu: boolean }
+  /**
+   * Rodada acabou (bateu ou travou): festa antes de dar as peças de novo. Quando travou,
+   * `maos` traz a mão de todo mundo virada para cima, da menor soma para a maior.
+   */
+  | { kind: 'roundOver'; winners: string[]; until: number; bateu: boolean; maos?: MaoAberta[] }
   | { kind: 'over'; winners: string[] };
 
 export interface DState {
   v: 1;
   game: 'domino';
   difficulty: Difficulty;
-  rounds: number;
+  /** Vitórias que levam a partida: quem juntar estas coroas primeiro ganha. */
+  wins: number;
   round: number;
   players: DPlayer[];
   current: number;

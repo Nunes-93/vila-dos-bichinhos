@@ -14,7 +14,7 @@ const T0 = 1_000_000;
 
 const run = (s: MState, pid: string | null, move: MMove, now = T0) => memoria.reduce(s, pid, move, now);
 const make = (difficulty: Difficulty = 'passos', n = 3, seed = 7): MState =>
-  memoria.create(P.slice(0, n), { difficulty, rounds: 1 }, seed, T0).state;
+  memoria.create(P.slice(0, n), { difficulty, wins: 1 }, seed, T0).state;
 /** As duas cartas do par `i`. */
 const pairOf = (s: MState, i: number): MCard[] => s.cards.filter((c) => c.pair === i);
 const whoseTurn = (s: MState): string => s.players[s.current].id;
@@ -61,11 +61,11 @@ describe('tabuleiro da Memória', () => {
   });
 
   it('são de 2 a 4 jogadores', () => {
-    expect(() => memoria.create(P.slice(0, 1), { difficulty: 'passos', rounds: 1 }, 1, T0)).toThrow(MiniRuleError);
+    expect(() => memoria.create(P.slice(0, 1), { difficulty: 'passos', wins: 1 }, 1, T0)).toThrow(MiniRuleError);
   });
 
   it('quem começa vem de fora (sorteado por quem abre a partida)', () => {
-    expect(memoria.create(P, { difficulty: 'passos', rounds: 1, first: 2 }, 3, T0).state.current).toBe(2);
+    expect(memoria.create(P, { difficulty: 'passos', wins: 1, first: 2 }, 3, T0).state.current).toBe(2);
   });
 });
 
@@ -144,7 +144,7 @@ describe('o que cada aparelho vê', () => {
   });
 
   it('só o computador guarda o que apareceu (a criança não tem memória no estado)', () => {
-    const s = memoria.create([{ ...P[0] }, { ...P[1], bot: true }], { difficulty: 'contador', rounds: 1 }, 5, T0).state;
+    const s = memoria.create([{ ...P[0] }, { ...P[1], bot: true }], { difficulty: 'contador', wins: 1 }, 5, T0).state;
     const r = run(s, whoseTurn(s), { type: 'flip', card: s.cards[0].id }).state;
     expect(Object.keys(r.memory).every((id) => id === 'b')).toBe(true);
   });
@@ -220,7 +220,7 @@ describe('fim, saídas e computador', () => {
   it('partidas inteiras só com o computador terminam, em todos os tamanhos', () => {
     for (const difficulty of ['passos', 'contador', 'olho'] as const) {
       for (let seed = 1; seed <= 12; seed++) {
-        let s = memoria.create(P.slice(0, 2 + (seed % 2)).map((p) => ({ ...p, bot: true })), { difficulty, rounds: 1 }, seed, T0).state;
+        let s = memoria.create(P.slice(0, 2 + (seed % 2)).map((p) => ({ ...p, bot: true })), { difficulty, wins: 1 }, seed, T0).state;
         let now = T0;
         let r = seed;
         const rnd = () => ((r = (r * 48271) % 2147483647) / 2147483647);

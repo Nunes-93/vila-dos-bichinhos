@@ -587,7 +587,7 @@ export class RoomHost {
     const setups = this.seats
       .filter((s) => s.connected)
       .map((s) => ({ id: s.id, name: s.name, characterId: s.characterId, colorId: s.colorId, ...(s.bot ? { bot: true } : {}) }));
-    const opts = { difficulty: this.config.difficulty ?? 'passos', rounds: this.config.rounds ?? 1, first: this.nextStarter(setups.map((s) => s.id)) } as const;
+    const opts = { difficulty: this.config.difficulty ?? 'passos', wins: this.config.wins ?? 1, first: this.nextStarter(setups.map((s) => s.id)) } as const;
     const { state, events } = engine.create(setups, opts, this.opts.seed ?? randomSeed(), this.now());
     this.mini = engine;
     this.miniState = state;

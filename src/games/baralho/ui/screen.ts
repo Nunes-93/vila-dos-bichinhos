@@ -255,13 +255,16 @@ export class BaralhoScreen {
     );
     const swatch = h('div', { class: 'bb-color', html: svg(colorBall(v.color)) });
     const direction = h('div', { class: `bb-direction${v.direction === -1 ? ' back' : ''}`, html: svg(turnArrow) });
+    // As coroas que faltam para levar a partida: as minhas já ganhas acesas, e a que estou
+    // buscando agora piscando. Quem só assiste vê as do bichinho que está na frente.
+    const minhas = v.players.find((p) => p.id === v.me)?.crowns ?? Math.max(0, ...v.players.map((p) => p.crowns));
     const rounds = h(
       'div',
       { class: 'bb-rounds' },
-      ...Array.from({ length: v.rounds }, (_, i) => h('div', { class: `bb-round-dot${i < v.round - 1 ? ' done' : i === v.round - 1 ? ' now' : ''}`, html: svg(crown) })),
+      ...Array.from({ length: v.wins }, (_, i) => h('div', { class: `bb-round-dot${i < minhas ? ' done' : i === minhas ? ' now' : ''}`, html: svg(crown) })),
     );
     const topEl = h('div', { class: 'bb-top bb-card', html: top ? cardSvg(cardFace(top)) : '' });
-    this.table.replaceChildren(pile, topEl, h('div', { class: 'bb-table-side' }, swatch, direction), v.rounds > 1 ? rounds : h('div', {}));
+    this.table.replaceChildren(pile, topEl, h('div', { class: 'bb-table-side' }, swatch, direction), v.wins > 1 ? rounds : h('div', {}));
   }
 
   private renderMe(): void {
@@ -401,7 +404,8 @@ export class BaralhoScreen {
             { class: 'modal bb-round' },
             h('div', { class: 'bb-round-crown', html: svg(crown) }),
             h('div', { class: 'bb-round-winners' }, ...winners.map((p) => h('div', { class: 'bb-avatar big', html: avatarHtml(p) }))),
-            v.rounds > 1 ? h('div', { class: 'bb-rounds' }, ...Array.from({ length: v.rounds }, (_, i) => h('div', { class: `bb-round-dot${i < v.round ? ' done' : ''}`, html: svg(crown) }))) : null,
+            // Quantas coroas quem ganhou a rodada já tem, das que levam a partida.
+            v.wins > 1 ? h('div', { class: 'bb-rounds' }, ...Array.from({ length: v.wins }, (_, i) => h('div', { class: `bb-round-dot${i < Math.max(0, ...winners.map((p) => p.crowns)) ? ' done' : ''}`, html: svg(crown) }))) : null,
           ),
         );
       }

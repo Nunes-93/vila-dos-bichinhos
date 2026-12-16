@@ -7,24 +7,34 @@
 //   compra do monte até achar uma; monte vazio e nada para jogar, passa a vez.
 // - A rodada acaba quando alguém joga a última peça ("bateu") ou quando todos passam em
 //   seguida (mesa travada) — aí vence quem tem menos pontos na mão.
-// - Cada rodada vencida é uma coroa; no fim das rodadas, vence quem tem mais coroas.
+// - Cada rodada vencida é uma coroa; leva a partida quem juntar primeiro as vitórias
+//   combinadas (1, 3 ou 5) — não é um número fixo de rodadas.
+// - Quando a mesa trava, a mão de todo mundo vira para cima com a soma das bolinhas, para dar
+//   para conferir de onde veio a conta. A bucha de branco soma zero: ela vale o que ela vale.
 
 import { shuffle } from '../../../engine/rng';
 import { MiniRuleError, type MiniGame, type MiniOptions, type MiniSetup, type Result } from '../../types';
 import { dominoBotPlan } from './bot';
-import type { DEvent, DMove, DPlayer, DState, DView, NaMesa, Peca, Phase, Ponta } from './types';
+import type { DEvent, DMove, DPlayer, DState, DView, MaoAberta, NaMesa, Peca, Phase, Ponta } from './types';
 
 /** Dominó de verdade: as peças vão de 0 a 6, e são 28. O nível não mexe nisso. */
 export const PINTAS = 6;
 export const PECAS = ((PINTAS + 1) * (PINTAS + 2)) / 2;
 /** Festa do fim da rodada antes de dar as peças de novo. */
 export const ROUND_MS = 2800;
+/** Mesa travada: as mãos ficam viradas para cima um tempão, para dar tempo de conferir. */
+export const TRAVA_MS = 7600;
 
-/** Quantas peças cada um recebe, como no dominó de mesa: 7 para dois ou três, 6 para quatro. */
+/** São 7 pedras para cada um, como no dominó de mesa. */
+export const MAO = 7;
+
+/**
+ * As 7 pedras de cada um — em dois, em três ou em quatro, sempre 7. Em quatro as 28 peças vão
+ * todas para as mãos e não sobra monte nenhum: é assim mesmo no dominó de verdade, quem não
+ * tem peça que case passa a vez.
+ */
 export function handSize(players: number): number {
-  const cheia = players <= 3 ? 7 : 6;
-  // O monte nunca pode acabar antes de começar: sobram pelo menos 4 peças para comprar.
-  return Math.max(2, Math.min(cheia, Math.floor((PECAS - 4) / Math.max(1, players))));
+  return Math.min(MAO, Math.floor(PECAS / Math.max(1, players)));
 }
 
 /** O baralho de peças completo: 0|0, 0|1, ..., 6|6 — as 28. */
@@ -108,20 +118,27 @@ function finishIfAlone(s: DState, events: DEvent[]): boolean {
   return true;
 }
 
-function roundWon(s: DState, winners: string[], bateu: boolean, now: number, events: DEvent[]): void {
+function roundWon(s: DState, winners: string[], bateu: boolean, now: number, events: DEvent[], maos?: MaoAberta[]): void {
   for (const id of winners) {
     const p = byId(s, id);
     if (p) p.crowns++;
   }
   events.push({ type: 'roundWon', winners, round: s.round, bateu });
-  setPhase(s, { kind: 'roundOver', winners, until: now + ROUND_MS, bateu });
+  // Com as mãos à mostra a rodada demora mais a virar: ninguém consegue conferir soma em 3 s.
+  setPhase(s, { kind: 'roundOver', winners, until: now + (maos ? TRAVA_MS : ROUND_MS), bateu, maos });
 }
 
-/** Mesa travada: vence quem tem menos pontos na mão (empate: todos esses). */
+/**
+ * Mesa travada: vence quem tem menos pontos na mão (empate: todos esses). As mãos vão todas
+ * para o estado, viradas para cima e da menor soma para a maior, porque é a tela que tem de
+ * provar a conta para a criança — e não ela ter de confiar num ganhador que surgiu do nada.
+ */
 function travou(s: DState, now: number, events: DEvent[]): void {
-  const alive = active(s);
-  const menos = Math.min(...alive.map((p) => pontos(p.hand)));
-  roundWon(s, alive.filter((p) => pontos(p.hand) === menos).map((p) => p.id), false, now, events);
+  const maos: MaoAberta[] = active(s)
+    .map((p) => ({ player: p.id, hand: structuredClone(p.hand), pontos: pontos(p.hand) }))
+    .sort((a, b) => a.pontos - b.pontos);
+  const menos = Math.min(...maos.map((m) => m.pontos));
+  roundWon(s, maos.filter((m) => m.pontos === menos).map((m) => m.player), false, now, events, maos);
 }
 
 /** A vez do próximo (pulando quem saiu). */
@@ -188,7 +205,9 @@ function pass(s: DState, p: DPlayer, now: number, events: DEvent[]): void {
 function tick(s: DState, now: number, events: DEvent[]): void {
   const ph = s.phase;
   if (ph.kind !== 'roundOver' || now < ph.until) return;
-  if (s.round >= s.rounds) return finish(s, events);
+  // Alguém juntou as vitórias combinadas: acabou a partida. Senão, dá as peças de novo — joga
+  // rodada atrás de rodada até lá, e não um número fixo de rodadas.
+  if (active(s).some((p) => p.crowns >= s.wins)) return finish(s, events);
   s.round++;
   s.starter = nextActive(s, s.starter);
   deal(s);
@@ -226,7 +245,7 @@ function create(players: MiniSetup[], opts: MiniOptions, seed: number): Result<D
     v: 1,
     game: 'domino',
     difficulty: opts.difficulty,
-    rounds: [1, 3, 5].includes(opts.rounds) ? opts.rounds : 1,
+    wins: [1, 3, 5].includes(opts.wins) ? opts.wins : 1,
     round: 1,
     players: players.map((p) => ({ ...p, hand: [], crowns: 0 })),
     current: 0,

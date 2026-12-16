@@ -12,7 +12,7 @@ import { carousel } from './carousel';
 import { optionCard, stepperRow } from './options';
 
 /** Cada botão de regra da sala de espera. */
-export type RuleId = 'game' | 'difficulty' | 'rounds' | 'end' | 'amount' | 'doubles' | 'rent';
+export type RuleId = 'game' | 'difficulty' | 'wins' | 'end' | 'amount' | 'doubles' | 'rent';
 
 const TWO_DICE = (a: Die, b: Die) =>
   `<g transform="translate(2 22) scale(.47)">${dieFace(a, '#fff')}</g><g transform="translate(51 22) scale(.47)">${dieFace(b, '#fff')}</g>`;
@@ -20,7 +20,7 @@ const TWO_DICE = (a: Die, b: Die) =>
 const TITLE: Record<RuleId, string> = {
   game: 'Qual jogo?',
   difficulty: 'Qual nível?',
-  rounds: 'Quantas rodadas?',
+  wins: 'Quantas vitórias para ganhar?',
   end: 'Como o jogo acaba?',
   amount: 'Quantas voltas?',
   doubles: 'Dados iguais: joga de novo?',
@@ -86,10 +86,10 @@ export function openRuleEdit(host: HTMLElement, rule: RuleId, start: LobbyConfig
           pick: () => set({ difficulty: x }),
         }),
       )));
-    } else if (rule === 'rounds') {
+    } else if (rule === 'wins') {
       const crowns = (n: number) => Array.from({ length: n }, (_, i) => `<g transform="translate(${50 - (n * 18) / 2 + i * 18 - 12} 30) scale(.4)">${crown}</g>`).join('');
       parts.push(h('div', { class: 'choices three' }, ...[1, 3, 5].map((n) =>
-        optionCard({ icon: crowns(n), label: String(n), desc: n === 1 ? 'Uma rodada só.' : `Vence quem ganhar mais das ${n}.`, on: (cfg.rounds ?? 1) === n, pick: () => set({ rounds: n }) }),
+        optionCard({ icon: crowns(n), label: String(n), desc: n === 1 ? 'A primeira rodada já leva.' : `Joga até alguém ganhar ${n} rodadas.`, on: (cfg.wins ?? 1) === n, pick: () => set({ wins: n }) }),
       )));
     } else if (rule === 'end') {
       parts.push(h('div', { class: 'choices three' },

@@ -580,7 +580,7 @@ describe('Bicho Baralho em rede', () => {
     return null;
   };
   const cardRoom = () => {
-    const hub = new HostHub({ room: { name: 'Cartas', locked: false }, config: { ...config, game: 'baralho', difficulty: 'contador', rounds: 1 }, rules, seed: 5, starters: ['p2', 'p3', 'p4'] });
+    const hub = new HostHub({ room: { name: 'Cartas', locked: false }, config: { ...config, game: 'baralho', difficulty: 'contador', wins: 1 }, rules, seed: 5, starters: ['p2', 'p3', 'p4'] });
     const host = new RoomClient(hub.localLink());
     host.hello('dev-host', { name: 'Yan', characterId: 'passarinho', colorId: 'vermelho' });
     const a = join(hub, 'c1', 'Ísis', 'coelho', 'branco');
@@ -668,7 +668,7 @@ describe('Bicho Baralho em rede', () => {
   it('sozinho contra o computador: bichinhos-robô ocupam as vagas e jogam sozinhos', async () => {
     vi.useFakeTimers();
     try {
-      const hub = new HostHub({ room: { name: 'Sozinho', locked: false }, config: { ...config, game: 'baralho', difficulty: 'passos', rounds: 1 }, rules, seed: 9, starters: ['p2', 'p3', 'p4'] });
+      const hub = new HostHub({ room: { name: 'Sozinho', locked: false }, config: { ...config, game: 'baralho', difficulty: 'passos', wins: 1 }, rules, seed: 9, starters: ['p2', 'p3', 'p4'] });
       const kid = new RoomClient(hub.localLink());
       kid.hello('dev-kid', { name: 'Ana', characterId: 'leao', colorId: 'amarelo' });
       await vi.advanceTimersByTimeAsync(5);

@@ -128,7 +128,8 @@ export function lobbyScreen(o: LobbyOptions): { el: HTMLElement; destroy: () => 
         const d = cfg.difficulty ?? 'passos';
         // O nível tem cara diferente em cada jogo (cartas, tamanho do pedido, números).
         configEl.append(item(levelIcon(g.id, d), levelName(g.id, d), 'difficulty'));
-        if (g.id === 'baralho') configEl.append(item(crown, `${cfg.rounds ?? 1} ${(cfg.rounds ?? 1) === 1 ? 'rodada' : 'rodadas'}`, 'rounds'));
+        // Dominó e Bicho Baralho jogam até alguém juntar as vitórias combinadas.
+        if (g.id === 'baralho' || g.id === 'domino') configEl.append(item(crown, `${cfg.wins ?? 1} ${(cfg.wins ?? 1) === 1 ? 'vitória' : 'vitórias'}`, 'wins'));
       }
       if (g.id === 'vila') configEl.append(
         cfg.endMode === 'laps'
