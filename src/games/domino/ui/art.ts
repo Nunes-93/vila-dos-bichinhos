@@ -1,7 +1,7 @@
 // Desenho das peças do Dominó da Vila (SVG em código).
 // Cada número tem a sua cor e as bolinhas ficam arrumadas como num dado — a criança casa as
-// pontas pela cor e pelo desenho, sem precisar contar. O número também vai escrito, pequeno,
-// no cantinho de cada metade: é assim que ela aprende o algarismo.
+// pontas pela cor e pelo desenho, sem precisar contar. Peça de dominó de verdade só tem
+// bolinha; o algarismo escrito no cantinho é a ajuda do nível "Primeiros passos".
 
 import { PLAYER_COLORS } from '../../../art/palette';
 import { PIPS } from '../../pips';
@@ -30,11 +30,11 @@ function bolinhas(n: number, x: number, y: number, lado: number, cor: string): s
     .join('');
 }
 
-/** As bolinhas (e o algarismo pequeno no canto) de uma metade, no quadrado (x, y, lado). */
-function metade(n: number, x: number, y: number, lado: number): string {
+/** As bolinhas de uma metade, no quadrado (x, y, lado). Com `numero`, o algarismo no canto. */
+function metade(n: number, x: number, y: number, lado: number, numero: boolean): string {
   const c = numColor(n);
   const fundo = `<rect x="${x + lado * 0.06}" y="${y + lado * 0.06}" width="${lado * 0.88}" height="${lado * 0.88}" rx="${lado * 0.14}" fill="${c.light}" stroke="${c.main}" stroke-width="${lado * 0.05}"/>`;
-  const marca = digit(n, x + lado * 0.17, y + lado * 0.26, lado * 0.21, c.dark);
+  const marca = numero ? digit(n, x + lado * 0.17, y + lado * 0.26, lado * 0.21, c.dark) : '';
   if (n === 0) {
     // Metade vazia: um ninho pontilhado, igual ao 0 das cartas.
     const r = lado * 0.14;
@@ -47,15 +47,15 @@ function metade(n: number, x: number, y: number, lado: number): string {
  * Uma peça. `deitada` = viewBox 200×100 com `a` à esquerda (é assim que ela fica na mesa);
  * em pé = viewBox 100×200 com `a` em cima (é assim que ela fica na mão e no carretão).
  */
-export function tileArt(a: number, b: number, deitada: boolean): string {
+export function tileArt(a: number, b: number, deitada: boolean, numero = false): string {
   const [w, hgt] = deitada ? [200, 100] : [100, 200];
   const corpo = `<rect x="3" y="3" width="${w - 6}" height="${hgt - 6}" rx="12" fill="#FFFDF6" stroke="${O}" stroke-width="5"/>`;
   const risco = deitada
     ? `<line x1="100" y1="12" x2="100" y2="88" stroke="${O}" stroke-width="5" stroke-linecap="round"/>`
     : `<line x1="12" y1="100" x2="88" y2="100" stroke="${O}" stroke-width="5" stroke-linecap="round"/>`;
   const lado = 86;
-  const um = deitada ? metade(a, 7, 7, lado) : metade(a, 7, 7, lado);
-  const dois = deitada ? metade(b, 107, 7, lado) : metade(b, 7, 107, lado);
+  const um = metade(a, 7, 7, lado, numero);
+  const dois = deitada ? metade(b, 107, 7, lado, numero) : metade(b, 7, 107, lado, numero);
   return `${corpo}${um}${dois}${risco}`;
 }
 

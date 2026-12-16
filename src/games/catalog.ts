@@ -7,8 +7,7 @@ import { PLAYER_COLORS } from '../art/palette';
 import { look } from '../ui/look';
 import { ORDER_SIZE } from './cozinha/engine/types';
 import { chapa, hamburguer, itemArt, suco } from './cozinha/ui/art';
-import { dominoArt, tileArt } from './domino/ui/art';
-import { MAX_N } from './domino/engine/engine';
+import { dominoArt, numColor, tileArt } from './domino/ui/art';
 import { PAIRS } from './memoria/engine/types';
 import { pipsSvg } from './pips';
 
@@ -124,10 +123,18 @@ export const GAMES: GameInfo[] = [
   { id: 'domino', name: 'Dominó da Vila', color: '#2EC4B6', art: dominoArt, ready: true },
 ];
 
-/** No Dominó o "nível" é o tamanho do jogo: a peça mais alta de cada nível. */
+/** No Dominó são sempre as 28 peças: o nível muda só a ajuda, e é isso que o desenho mostra. */
 export function dominoLevelArt(d: Difficulty): string {
-  const max = MAX_N[d] ?? MAX_N.passos;
-  return `<g transform="translate(2 26) scale(.48)">${tileArt(max, max, true)}</g>`;
+  const peca = `<g transform="translate(2 30) scale(.46)">${tileArt(6, 3, true, d === 'passos')}</g>`;
+  if (d === 'passos') {
+    // O que muda aqui é o algarismo escrito na peça: no cartão ele aparece grande, do mesmo
+    // jeito que o número aparece no cartão de nível do Bicho Baralho.
+    const c = numColor(3);
+    return `${peca}<text x="80" y="30" font-family="'Baloo 2', sans-serif" font-weight="800" font-size="36" fill="${c.dark}" stroke="#FFFDF6" stroke-width="7" paint-order="stroke" text-anchor="middle">3</text>`;
+  }
+  if (d !== 'olho') return peca;
+  // "Olho vivo": nada acende, então entra o olhinho dos outros jogos.
+  return `${peca}<g transform="translate(52 2) scale(.42)"><ellipse cx="50" cy="50" rx="44" ry="30" fill="#fff" stroke="#4A3428" stroke-width="8"/><circle cx="50" cy="50" r="17" fill="#4A3428"/></g>`;
 }
 
 /** Desenho do nível: bolinhas tipo dado com o número, e o olho quando não há ajuda. */
@@ -156,11 +163,12 @@ const LEVEL_DESC: Record<Difficulty, string> = {
 };
 const CARDS_DESC: Record<Difficulty, string> = { passos: 'Tabuleiro pequeno, para começar.', contador: 'Um pouco maior.', olho: 'Tabuleiro cheio, bem difícil.' };
 const ORDER_DESC: Record<Difficulty, string> = { passos: 'Pedido curtinho e freguês paciente.', contador: 'Mais coisas no balcão.', olho: 'Pedido grande e freguês apressado.' };
-// No Dominó o nível muda até onde vão as peças e se o jogo acende as que servem.
+// No Dominó são sempre as 28 peças, de 0 a 6, como no dominó de mesa. O que o nível muda é
+// só a ajuda: o algarismo escrito na peça e o acender das que dá para jogar.
 const DOMINO_DESC: Record<Difficulty, string> = {
-  passos: 'Peças de 0 a 4, e o jogo acende as que dá para jogar.',
-  contador: 'Peças de 0 a 6, e o jogo acende as que dá para jogar.',
-  olho: 'Peças de 0 a 6, e você acha sozinho as que dá para jogar.',
+  passos: 'O jogo acende as peças que dá para jogar, e cada metade leva o número escrito.',
+  contador: 'O jogo acende as peças que dá para jogar.',
+  olho: 'Você acha sozinho as peças que dá para jogar.',
 };
 
 export function levelTitle(game: GameId | undefined): string {

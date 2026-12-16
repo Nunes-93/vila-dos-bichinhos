@@ -145,10 +145,15 @@ export class DominoScreen {
     }
   }
 
+  /** No nível de começar, a peça leva o algarismo escrito no cantinho; nos outros, só bolinha. */
+  private get numero(): boolean {
+    return this.v.difficulty === 'passos';
+  }
+
   /** Uma peça voando de um lugar para outro (por cima de tudo). */
   private async fly(peca: { a: number; b: number; dupla: boolean }, a: DOMRect, b: DOMRect): Promise<void> {
     const deitada = !peca.dupla;
-    const el = h('div', { class: 'dm-flying', html: tileSvg(tileArt(peca.a, peca.b, deitada), deitada) });
+    const el = h('div', { class: 'dm-flying', html: tileSvg(tileArt(peca.a, peca.b, deitada, this.numero), deitada) });
     Object.assign(el.style, { left: '0', top: '0', width: `${b.width}px`, height: `${b.height}px` });
     document.body.append(el);
     const sx = a.width / b.width;
@@ -231,7 +236,7 @@ export class DominoScreen {
       return;
     }
     const pecas = v.mesa.map((p) => {
-      const el = h('div', { class: `dm-tile dm-mesa-tile${p.dupla ? ' dupla' : ''}`, html: tileSvg(tileArt(p.a, p.b, !p.dupla), !p.dupla) });
+      const el = h('div', { class: `dm-tile dm-mesa-tile${p.dupla ? ' dupla' : ''}`, html: tileSvg(tileArt(p.a, p.b, !p.dupla, this.numero), !p.dupla) });
       el.dataset.id = String(p.id);
       return el;
     });
@@ -280,7 +285,7 @@ export class DominoScreen {
     this.hand.replaceChildren(
       ...me.hand.map((p) => {
         const ok = this.live && serve(v, p);
-        const el = button(tileSvg(tileArt(p.a, p.b, true), true), () => this.tapPeca(p, el), `dm-tile dm-hand-tile${ok && hint ? ' dm-hint' : ''}${this.escolhida === p.id ? ' escolhida' : ''}`, tileLabel(p.a, p.b), 200);
+        const el = button(tileSvg(tileArt(p.a, p.b, true, this.numero), true), () => this.tapPeca(p, el), `dm-tile dm-hand-tile${ok && hint ? ' dm-hint' : ''}${this.escolhida === p.id ? ' escolhida' : ''}`, tileLabel(p.a, p.b), 200);
         el.dataset.id = String(p.id);
         return el;
       }),

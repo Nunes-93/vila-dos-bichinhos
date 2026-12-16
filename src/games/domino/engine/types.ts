@@ -46,8 +46,6 @@ export interface DState {
   v: 1;
   game: 'domino';
   difficulty: Difficulty;
-  /** Maior número das peças (4 em "Primeiros passos", 6 nos outros). */
-  maxN: number;
   rounds: number;
   round: number;
   players: DPlayer[];

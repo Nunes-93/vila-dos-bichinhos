@@ -10,28 +10,28 @@
 // - Cada rodada vencida é uma coroa; no fim das rodadas, vence quem tem mais coroas.
 
 import { shuffle } from '../../../engine/rng';
-import type { Difficulty } from '../../ids';
 import { MiniRuleError, type MiniGame, type MiniOptions, type MiniSetup, type Result } from '../../types';
 import { dominoBotPlan } from './bot';
 import type { DEvent, DMove, DPlayer, DState, DView, NaMesa, Peca, Phase, Ponta } from './types';
 
-/** Maior número das peças em cada nível (4 = 15 peças, 6 = 28 peças). */
-export const MAX_N: Record<Difficulty, number> = { passos: 4, contador: 6, olho: 6 };
+/** Dominó de verdade: as peças vão de 0 a 6, e são 28. O nível não mexe nisso. */
+export const PINTAS = 6;
+export const PECAS = ((PINTAS + 1) * (PINTAS + 2)) / 2;
 /** Festa do fim da rodada antes de dar as peças de novo. */
 export const ROUND_MS = 2800;
 
-/** Quantas peças cada um recebe. Nunca pode acabar com o monte: sobram pelo menos 3. */
-export function handSize(maxN: number, players: number): number {
-  const total = ((maxN + 1) * (maxN + 2)) / 2;
-  const cheia = maxN <= 4 ? (players <= 2 ? 5 : 4) : players <= 2 ? 7 : players === 3 ? 6 : 5;
-  return Math.max(2, Math.min(cheia, Math.floor((total - 3) / players)));
+/** Quantas peças cada um recebe, como no dominó de mesa: 7 para dois ou três, 6 para quatro. */
+export function handSize(players: number): number {
+  const cheia = players <= 3 ? 7 : 6;
+  // O monte nunca pode acabar antes de começar: sobram pelo menos 4 peças para comprar.
+  return Math.max(2, Math.min(cheia, Math.floor((PECAS - 4) / Math.max(1, players))));
 }
 
-/** O baralho de peças completo: 0|0, 0|1, ..., maxN|maxN. */
-export function fullSet(maxN: number): Peca[] {
+/** O baralho de peças completo: 0|0, 0|1, ..., 6|6 — as 28. */
+export function fullSet(): Peca[] {
   const pecas: Peca[] = [];
   let id = 1;
-  for (let a = 0; a <= maxN; a++) for (let b = a; b <= maxN; b++) pecas.push({ id: id++, a, b });
+  for (let a = 0; a <= PINTAS; a++) for (let b = a; b <= PINTAS; b++) pecas.push({ id: id++, a, b });
   return pecas;
 }
 
@@ -78,9 +78,9 @@ function nextActive(s: DState, from: number): number {
 
 /** Dá as peças da rodada e sorteia de novo o monte. */
 function deal(s: DState): void {
-  const mao = handSize(s.maxN, active(s).length);
+  const mao = handSize(active(s).length);
   let pecas: Peca[];
-  [pecas, s.seed] = shuffle(fullSet(s.maxN), s.seed);
+  [pecas, s.seed] = shuffle(fullSet(), s.seed);
   for (const p of s.players) p.hand = [];
   for (let k = 0; k < mao; k++) for (const p of active(s)) p.hand.push(pecas.pop()!);
   s.monte = pecas;
@@ -226,7 +226,6 @@ function create(players: MiniSetup[], opts: MiniOptions, seed: number): Result<D
     v: 1,
     game: 'domino',
     difficulty: opts.difficulty,
-    maxN: MAX_N[opts.difficulty] ?? MAX_N.passos,
     rounds: [1, 3, 5].includes(opts.rounds) ? opts.rounds : 1,
     round: 1,
     players: players.map((p) => ({ ...p, hand: [], crowns: 0 })),

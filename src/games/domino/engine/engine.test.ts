@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MiniRuleError } from '../../types';
 import { bestPlay, dominoBotPlan } from './bot';
-import { MAX_N, ROUND_MS, domino, encaixa, fullSet, handSize, pontos, serve, temJogada } from './engine';
+import { PECAS, PINTAS, ROUND_MS, domino, encaixa, fullSet, handSize, pontos, serve, temJogada } from './engine';
 import type { DMove, DState, Peca } from './types';
 
 const P = [
@@ -33,28 +33,31 @@ const run = (s: DState, pid: string | null, move: DMove, now = T0) => domino.red
 const cur = (s: DState) => s.players[s.current].id;
 
 describe('peças e distribuição', () => {
-  it('o baralho tem todas as duplas de 0 até o maior número, sem repetir', () => {
-    expect(fullSet(6)).toHaveLength(28);
-    expect(fullSet(4)).toHaveLength(15);
-    const set = fullSet(6);
+  it('são as 28 peças do dominó, de 0|0 a 6|6, sem repetir', () => {
+    expect(PINTAS).toBe(6);
+    expect(PECAS).toBe(28);
+    const set = fullSet();
+    expect(set).toHaveLength(28);
     const chaves = set.map((p) => `${p.a}|${p.b}`);
     expect(new Set(chaves).size).toBe(28);
     expect(set.every((p) => p.a <= p.b)).toBe(true);
     expect(set.filter((p) => p.a === p.b)).toHaveLength(7);
+    expect(Math.max(...set.map((p) => p.b))).toBe(6);
   });
 
-  it('"Primeiros passos" vai até 4; os outros níveis até 6', () => {
-    expect(MAX_N.passos).toBe(4);
-    expect(MAX_N.contador).toBe(6);
-    expect(MAX_N.olho).toBe(6);
-    expect(game(2, { difficulty: 'passos' }).maxN).toBe(4);
-    expect(game(2, { difficulty: 'olho' }).maxN).toBe(6);
+  it('o nível NÃO mexe nas peças: são 28 em todos', () => {
+    for (const difficulty of ['passos', 'contador', 'olho'] as const) {
+      const s = game(2, { difficulty });
+      const todas = [...s.monte, ...s.players.flatMap((p) => p.hand)];
+      expect(todas).toHaveLength(28);
+      expect(Math.max(...todas.map((p) => p.b))).toBe(6);
+    }
   });
 
   it('cada um recebe a sua mão e sobra monte para comprar', () => {
     for (const n of [2, 3, 4]) {
       const s = game(n);
-      const mao = handSize(6, n);
+      const mao = handSize(n);
       expect(s.players.every((p) => p.hand.length === mao)).toBe(true);
       expect(s.monte.length).toBe(28 - mao * n);
       expect(s.monte.length).toBeGreaterThan(0);
@@ -62,12 +65,13 @@ describe('peças e distribuição', () => {
       const todas = [...s.monte, ...s.players.flatMap((p) => p.hand)];
       expect(new Set(todas.map((p) => p.id)).size).toBe(28);
     }
-    // 15 peças: a mão encolhe para sobrar monte (4 jogadores levam 3 cada).
-    expect(handSize(4, 4)).toBe(3);
-    expect(handSize(4, 2)).toBe(5);
-    const curto = game(4, { difficulty: 'passos' });
-    expect(curto.players.every((p) => p.hand.length === 3 && p.hand.every(Boolean))).toBe(true);
-    expect(curto.monte).toHaveLength(3);
+    // Como no dominó de mesa: 7 peças para dois ou três, 6 para quatro — e sempre sobra monte.
+    expect(handSize(2)).toBe(7);
+    expect(handSize(3)).toBe(7);
+    expect(handSize(4)).toBe(6);
+    const quatro = game(4, { difficulty: 'passos' });
+    expect(quatro.players.every((p) => p.hand.length === 6 && p.hand.every(Boolean))).toBe(true);
+    expect(quatro.monte).toHaveLength(4);
   });
 
   it('a mesma semente dá sempre a mesma distribuição; sementes diferentes, não', () => {
@@ -249,7 +253,7 @@ describe('fim de rodada', () => {
     expect(nova.starter).toBe(1);
     expect(cur(nova)).toBe('b');
     expect(nova.mesa).toHaveLength(0);
-    expect(nova.players.every((x) => x.hand.length === handSize(6, 2))).toBe(true);
+    expect(nova.players.every((x) => x.hand.length === handSize(2))).toBe(true);
   });
 
   it('acabadas as rodadas, vence quem tem mais coroas', () => {
