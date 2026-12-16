@@ -1,6 +1,6 @@
 # Gera o APK de debug no Windows com um comando:
 #   powershell -ExecutionPolicy Bypass -File scripts\build-apk.ps1
-# Resultado: apk\vila-das-moedinhas-debug.apk
+# Resultado: apk\vila-dos-bichinhos.apk
 #
 # Precisa de: Node 22+, Android SDK (Android Studio instala) e JDK 21.
 # Se o JDK não estiver no PATH, defina JAVA_HOME antes, ou deixe-o em

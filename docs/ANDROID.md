@@ -17,7 +17,7 @@ pelo cadeado.
 
 ## 1. Instalar no Galaxy Tab S9 (ou num celular Android)
 
-Arquivo: `apk\vila-das-moedinhas-debug.apk` (cerca de 5 MB).
+Arquivo: `apk\vila-dos-bichinhos.apk` (cerca de 5 MB).
 
 1. **Copie o APK para o tablet.**
    - Pelo cabo USB: ligue o tablet no PC; no tablet, toque na notificação "USB" e escolha
@@ -25,7 +25,7 @@ Arquivo: `apk\vila-das-moedinhas-debug.apk` (cerca de 5 MB).
      APK.
    - Sem cabo: mande o arquivo para você mesmo pelo Google Drive, Quick Share ou e-mail e baixe no
      tablet.
-2. No tablet, abra o app **Meus Arquivos** > **Downloads** e toque em `vila-das-moedinhas-debug.apk`.
+2. No tablet, abra o app **Meus Arquivos** > **Downloads** e toque em `vila-dos-bichinhos.apk`.
 3. Se aparecer *"Por segurança, seu tablet não tem permissão para instalar apps desconhecidos desta
    fonte"*:
    1. toque em **Configurações**;
@@ -55,7 +55,7 @@ de teste diferente. Se o Android disser que o app "não é compatível" ou que h
 npm run android:apk
 ```
 
-O resultado fica em `apk\vila-das-moedinhas-debug.apk`. O script usa o JDK 21 de
+O resultado fica em `apk\vila-dos-bichinhos.apk`. O script usa o JDK 21 de
 `%LOCALAPPDATA%\Programs\jdk-21` (já instalado aqui) e o Android SDK de
 `%LOCALAPPDATA%\Android\Sdk`.
 
@@ -66,7 +66,7 @@ letra de unidade temporária (`subst V:`) e a remove no fim.
 
 1. Instale o **Android Studio**, que já traz o JDK.
 2. **Caminho sem acento:** copie o projeto para uma pasta sem acentos (por exemplo
-   `C:\dev\vila-das-moedinhas`), ou crie uma letra de unidade:
+   `C:\dev\vila-dos-bichinhos`), ou crie uma letra de unidade:
    `subst V: "E:\Programação com IA\game_infantil"`.
 3. No terminal, dentro do projeto: `npm install` e depois `npm run android:sync`.
 4. No Android Studio: **File > Open** e escolha a pasta `android` do projeto. Espere o "Gradle
@@ -92,7 +92,7 @@ O arquivo `.github/workflows/android-apk.yml` faz tudo na nuvem do GitHub:
 1. Crie um repositório no GitHub (pode ser privado) e envie o projeto. A pasta `node_modules` não vai.
 2. A cada envio para a branch `main`, ou em **Actions > APK Android > Run workflow**, o APK é
    compilado.
-3. Ao terminar, abra a execução e baixe o artefato **vila-das-moedinhas-apk**. É um `.zip` com o
+3. Ao terminar, abra a execução e baixe o artefato **vila-dos-bichinhos-apk**. É um `.zip` com o
    `app-debug.apk` dentro.
 
 ## Observações

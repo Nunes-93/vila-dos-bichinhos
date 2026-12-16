@@ -91,14 +91,14 @@ Para gerar de novo: `npm run android:apk`.
 **O link que baixa direto** (clicou, baixa; não passa pelo repositório, não escolhe arquivo):
 
 ```
-https://github.com/Nunes-93/vila-das-moedinhas/releases/latest/download/vila-dos-bichinhos.apk
+https://github.com/Nunes-93/vila-dos-bichinhos/releases/latest/download/vila-dos-bichinhos.apk
 ```
 
 Esse link nunca muda: aponta sempre para a versão mais nova, e é por ele que o jogo baixa a
 atualização sozinho.
 
 **Compartilhar manda a PÁGINA, não o arquivo.** Na tela inicial, o botãozinho de compartilhar
-(canto de baixo à esquerda) manda `https://nunes-93.github.io/vila-das-moedinhas/` — no aparelho
+(canto de baixo à esquerda) manda `https://nunes-93.github.io/vila-dos-bichinhos/` — no aparelho
 abre o compartilhar do Android (WhatsApp, e-mail, o que a pessoa tiver), no navegador do PC copia
 para colar. Mandar o endereço do APK saía feio e assustador: um endereço comprido terminando em
 `.apk`, sem foto e sem explicação, porque é um **arquivo** e não uma página — o WhatsApp não tem
@@ -116,13 +116,13 @@ que roda no `npm run build`. A coleção vai crescer, então a página também n
 de jogos nem um aparelho só — e tem teste segurando as três coisas
 ([src/games/catalog.test.ts](src/games/catalog.test.ts)).
 
-**Qual versão está instalada:** a tela inicial mostra *"Versão 2.2.0"* pequenininho no rodapé, no
+**Qual versão está instalada:** a tela inicial mostra *"Versão 2.2.1"* pequenininho no rodapé, no
 canto de baixo à direita, na última linha da tela — os botões de baixo sobem um tiquinho para
 deixar essa linha só para ela. É recado de adulto (conferir num relance se o tablet já pegou a
 versão nova), e por isso fica discreta e não é botão.
 
 **Versão nova:** quando o aparelho tem internet, o app pergunta uma vez ao GitHub qual é a última
-versão publicada. Se for mais nova que a instalada, aparece um botão verde *"Versão nova: 2.2.0"*
+versão publicada. Se for mais nova que a instalada, aparece um botão verde *"Versão nova: 2.2.1"*
 na tela inicial. Sem internet, a pergunta falha calada e não aparece nada — o jogo **não** depende
 disso para nada. A conta sai de um lugar só, a `version` do `package.json`
 ([src/net/update.ts](src/net/update.ts)).

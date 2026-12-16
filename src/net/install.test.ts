@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { instalarAtualizacao, type AtualizarPlugin, type Ponte } from './install';
 
-const URL_APK = 'https://github.com/Nunes-93/vila-das-moedinhas/releases/latest/download/vila-dos-bichinhos.apk';
+const URL_APK = 'https://github.com/Nunes-93/vila-dos-bichinhos/releases/latest/download/vila-dos-bichinhos.apk';
 
 function ponte(over: Partial<AtualizarPlugin> & { nativo?: boolean } = {}): { p: Ponte; links: string[]; plugin: AtualizarPlugin } {
   const links: string[] = [];

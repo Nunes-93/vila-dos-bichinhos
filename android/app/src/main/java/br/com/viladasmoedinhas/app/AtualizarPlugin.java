@@ -37,7 +37,7 @@ import java.net.URL;
 public class AtualizarPlugin extends Plugin {
 
     /** Só aceita baixar do nosso próprio repositório. */
-    private static final String ORIGEM = "https://github.com/Nunes-93/vila-das-moedinhas/";
+    private static final String ORIGEM = "https://github.com/Nunes-93/vila-dos-bichinhos/";
     private static final String ARQUIVO = "vila-dos-bichinhos.apk";
     /** Um APK nosso tem uns 4 MB; mais que isto é coisa errada. */
     private static final long LIMITE = 200L * 1024 * 1024;

@@ -43,7 +43,7 @@ describe('perguntar ao GitHub', () => {
   it('avisa quando a release é mais nova, com o link que baixa direto', async () => {
     const r = await checkUpdate('1.0.0', reply({ tag_name: 'v1.1.0' }));
     expect(r).toEqual({ version: '1.1.0', url: APK_URL });
-    expect(APK_URL).toBe('https://github.com/Nunes-93/vila-das-moedinhas/releases/latest/download/vila-dos-bichinhos.apk');
+    expect(APK_URL).toBe('https://github.com/Nunes-93/vila-dos-bichinhos/releases/latest/download/vila-dos-bichinhos.apk');
   });
 
   it('não avisa nada quando já está na mais nova', async () => {
@@ -166,7 +166,7 @@ describe('a falha não fica guardada', () => {
 
 describe('o que vai no compartilhar', () => {
   it('manda a PAGINA, nao o arquivo: o .apk cru nao vira cartao no WhatsApp', () => {
-    expect(SITE_URL).toBe('https://nunes-93.github.io/vila-das-moedinhas/');
+    expect(SITE_URL).toBe('https://nunes-93.github.io/vila-dos-bichinhos/');
     expect(SITE_URL).not.toMatch(/\.apk$/);
     // O link direto continua existindo: e por ele que o jogo baixa a atualizacao.
     expect(APK_URL).toMatch(/\.apk$/);

@@ -17,11 +17,11 @@ import { Capacitor } from '@capacitor/core';
 import { Share } from '@capacitor/share';
 
 /** Onde ficam as versões do app. */
-export const REPO = 'Nunes-93/vila-das-moedinhas';
+export const REPO = 'Nunes-93/vila-dos-bichinhos';
 /** Baixa o APK mais novo direto (sem passar pelo repositório). É o que o jogo usa para atualizar. */
 export const APK_URL = `https://github.com/${REPO}/releases/latest/download/vila-dos-bichinhos.apk`;
 /** A página de apresentação. É ela que vai no compartilhar, porque vira cartãozinho com foto. */
-export const SITE_URL = 'https://nunes-93.github.io/vila-das-moedinhas/';
+export const SITE_URL = 'https://nunes-93.github.io/vila-dos-bichinhos/';
 /** A versão que está rodando agora (vem do package.json, no build). */
 export const APP_VERSION: string = __APP_VERSION__;
 /** O recado que vai junto com o link quando alguém compartilha. */
