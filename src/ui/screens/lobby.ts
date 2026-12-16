@@ -9,7 +9,7 @@ import type { HostHub } from '../../net/host';
 import { DEFAULT_CONFIG } from '../../engine/types';
 import { gameInfo, levelIcon, levelName } from '../../games/catalog';
 import type { Profile } from '../../net/protocol';
-import { button, h, svg } from '../dom';
+import { button, contornado, h, svg } from '../dom';
 import { look } from '../look';
 import { openCharacterPicker } from './picker';
 import { openRuleEdit, type RuleId } from './rule-edit';
@@ -256,7 +256,7 @@ export function lobbyScreen(o: LobbyOptions): { el: HTMLElement; destroy: () => 
       el.style.animationDelay = `${i * 0.12}s`;
       return el;
     });
-    const num = h('div', { class: 'count-num' }, '3');
+    const num = contornado(h('div', { class: 'count-num' }), '3');
     const ov = h(
       'div',
       { class: 'overlay count-overlay' },
@@ -273,7 +273,7 @@ export function lobbyScreen(o: LobbyOptions): { el: HTMLElement; destroy: () => 
     sfx.dance();
     const steps = ['2', '1', 'Vamos lá!'];
     const show = (text: string) => {
-      num.textContent = text;
+      contornado(num, text);
       num.classList.remove('pop');
       void num.offsetWidth;
       num.classList.add('pop');

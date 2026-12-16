@@ -3,7 +3,7 @@
 import { GAMES, type GameId } from '../../games/catalog';
 import { check, cross, downloadIcon, exitDoor, hourglass, shareIcon, wifi } from '../../art/icons';
 import { sfx } from '../../audio/sound';
-import { button, h, svg } from '../dom';
+import { button, contornado, h, svg } from '../dom';
 import { carousel } from './carousel';
 import { baixaAquiDentro, instalarAtualizacao } from '../../net/install';
 import { APP_VERSION, shareApk, updateOnce, type UpdateInfo } from '../../net/update';
@@ -82,7 +82,7 @@ export function homeScreen(opts: HomeOptions): HTMLElement {
     'div',
     { class: 'screen home-screen hub' },
     h('div', { class: 'sky' }, h('div', { class: 'sun' }), h('div', { class: 'cloud c1' }), h('div', { class: 'cloud c2' })),
-    h('h1', { class: 'title' }, 'Vila dos Bichinhos'),
+    contornado(h('h1', { class: 'title' }), 'Vila dos Bichinhos'),
     shelf.el,
     net,
     opts.netRoom

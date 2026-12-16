@@ -384,10 +384,21 @@ svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .c1 { left: 12rem; top: 12rem; animation: drift 18s linear infinite alternate; }
 .c2 { left: 70rem; top: 6rem; transform: scale(.7); animation: drift 24s linear infinite alternate-reverse; }
 @keyframes drift { to { translate: 20rem 0; } }
+/* Titulo e numero da contagem: letra branca com contorno marrom grosso. O proprio elemento e
+   o CONTORNO (marrom, engrossado) e a letra branca vem de uma copia por cima, no `::after`.
+   Era um `-webkit-text-stroke` com `paint-order: stroke fill`, que manda desenhar o contorno
+   atras do preenchimento — so que o WebView antigo de alguns aparelhos ignora o `paint-order`,
+   desenhava o contorno POR CIMA e comia a letra por dentro: no tablet o titulo saia borrado de
+   marrom. A copia vem do `data-text`, que o `contornado()` do dom.ts mantem igual ao texto. */
 .title {
   position: relative; margin: 8rem 0 0; font-size: 13rem; font-weight: 800; line-height: 1;
-  color: #fff; -webkit-text-stroke: .9rem var(--ink); paint-order: stroke fill;
+  color: var(--ink); -webkit-text-stroke: .9rem var(--ink);
   text-shadow: 0 1.2rem 0 rgba(74,52,40,.35);
+}
+.title::after, .count-num::after {
+  content: attr(data-text);
+  position: absolute; left: 0; top: 0; width: 100%;
+  color: #fff; -webkit-text-stroke-width: 0; text-shadow: none;
 }
 .parade { position: relative; display: flex; gap: 1rem; margin-top: 6rem; }
 .parade-item { width: 16rem; height: 18rem; animation: idle-die 1.6s ease-in-out infinite; }
@@ -998,7 +1009,7 @@ body.resting :is(.c1, .c2, .parade-item, svg.character .ch-eyes, .panel.current 
 .count-modal { gap: 2rem; }
 .count-modal .dance-row { gap: 3rem; }
 .count-modal .dancer { width: 18rem; height: 20rem; }
-.count-num { font-size: 16rem; font-weight: 800; line-height: 1; color: #fff; -webkit-text-stroke: .9rem var(--ink); paint-order: stroke fill; }
+.count-num { position: relative; font-size: 16rem; font-weight: 800; line-height: 1; color: var(--ink); -webkit-text-stroke: .9rem var(--ink); }
 .count-num.pop { animation: count-pop .5s cubic-bezier(.3,1.6,.5,1); }
 @keyframes count-pop { from { transform: scale(.3); opacity: .2; } }
 

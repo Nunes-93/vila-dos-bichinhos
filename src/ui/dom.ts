@@ -25,6 +25,20 @@ export function h<K extends keyof HTMLElementTagNameMap>(
   return el;
 }
 
+/**
+ * Texto grande de contorno: a letra branca por cima de uma cópia marrom engrossada.
+ *
+ * O contorno é uma CÓPIA do texto (o `::after` do CSS repete este `data-text`), e não um
+ * `-webkit-text-stroke` no próprio texto. É que o `paint-order`, que manda desenhar o contorno
+ * ATRÁS do preenchimento, é ignorado pelo WebView antigo de alguns aparelhos: lá o contorno ia
+ * por cima e comia a letra por dentro, e o título saía borrado de marrom.
+ */
+export function contornado<T extends HTMLElement>(el: T, texto: string): T {
+  el.textContent = texto;
+  el.dataset.text = texto;
+  return el;
+}
+
 /** Envolve o conteúdo interno de uma arte (viewBox 0 0 100 100) num <svg>. */
 export function svg(inner: string, cls = ''): string {
   // Personagens piscam cada um no seu tempo.
