@@ -98,3 +98,23 @@ export function cardLabel(c: Card): string {
   if (c.act === 'mais2') return `Mais 2 ${color}`;
   return `${c.n} ${color}`;
 }
+
+/**
+ * Onde cada carta da minha mão fica. A mão é um leque: cada carta cobre um pedaço da
+ * anterior. O que NÃO pode acontecer é cobrir o cantinho do número — é por ele que a
+ * criança escolhe a carta (um 5 verde serve tanto pelo 5 quanto pelo verde). O número
+ * ocupa os primeiros 35% da largura da carta, então a parte à mostra de cada carta fica
+ * sempre acima disso: com a mão pequena o leque abre, e com a mão grande a carta encolhe.
+ *
+ * `larguraMao` é o quanto a mão pode ocupar na tela (o avatar fica de um lado e o botão
+ * de passar do outro), em rem do canvas de 160.
+ */
+export function handLayout(n: number, larguraMao = 118): { cw: number; step: number } {
+  // A MOSTRA é a fatia da carta que fica à vista, e é dela que sai o tamanho: a maior carta
+  // em que a mão inteira ainda cabe sem esconder o número de ninguém.
+  const MOSTRA = 0.42;
+  const cw = Math.max(5, Math.min(20, larguraMao / (1 + MOSTRA * (Math.max(1, n) - 1))));
+  // Com a mão pequena o leque pararia de abrir muito longe: o passo tem um teto.
+  const step = n > 1 ? Math.min(14, (larguraMao - cw) / (n - 1)) : 0;
+  return { cw, step };
+}

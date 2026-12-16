@@ -11,7 +11,7 @@ import { look } from '../../../ui/look';
 import { adultMenu, type MiniHooks } from '../../ui/shared';
 import { canPlay } from '../engine/engine';
 import { BCOLORS, type BColor, type BEvent, type BPlayer, type BView, type Card } from '../engine/types';
-import { cardBack, cardFace, cardLabel, cardSvg, colorOf, ensureSprite } from './cards';
+import { cardBack, cardFace, cardLabel, cardSvg, colorOf, ensureSprite, handLayout } from './cards';
 
 type ViewPlayer = BView['players'][number];
 
@@ -273,7 +273,8 @@ export class BaralhoScreen {
     const v = this.v;
     const ph = v.phase;
     const n = me.hand.length;
-    const step = Math.min(14, 120 / Math.max(1, n));
+    const { cw, step } = handLayout(n);
+    this.hand.style.setProperty('--cw', `${cw.toFixed(2)}rem`);
     // A ajuda acende as cartas que servem; em "Olho vivo" a criança acha sozinha.
     const hint = v.difficulty !== 'olho';
     this.hand.replaceChildren(
@@ -286,8 +287,10 @@ export class BaralhoScreen {
         el.style.setProperty('--x', `${(i - mid) * step}rem`);
         el.style.setProperty('--r', `${(i - mid) * Math.min(4, 24 / Math.max(1, n))}deg`);
         el.style.setProperty('--y', `${Math.abs(i - mid) * Math.min(1.2, 8 / Math.max(1, n))}rem`);
-        // Destacada fica por cima das vizinhas, senão o anel some debaixo da carta do lado.
-        el.style.zIndex = String(el.classList.contains('bb-hint') || el.classList.contains('drawn') ? i + 101 : i + 1);
+        // Cada carta fica por cima da anterior e nunca pula na frente das outras: assim o
+        // cantinho do número, que fica à esquerda, aparece em TODAS as cartas da mão. A que
+        // dá para jogar se mostra subindo e com a moldura amarela por dentro dela mesma.
+        el.style.zIndex = String(i + 1);
         return el;
       }),
     );
