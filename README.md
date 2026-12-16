@@ -94,17 +94,35 @@ Para gerar de novo: `npm run android:apk`.
 https://github.com/Nunes-93/vila-das-moedinhas/releases/latest/download/vila-dos-bichinhos.apk
 ```
 
-Esse link nunca muda: aponta sempre para a versão mais nova. Na tela inicial, o **botãozinho de
-compartilhar** (canto de baixo à esquerda) manda esse link — no tablet abre o compartilhar do
-Android (WhatsApp, e-mail, o que a pessoa tiver), no navegador do PC copia para colar.
+Esse link nunca muda: aponta sempre para a versão mais nova, e é por ele que o jogo baixa a
+atualização sozinho.
 
-**Qual versão está instalada:** a tela inicial mostra *"Versão 2.1.0"* pequenininho no rodapé, no
+**Compartilhar manda a PÁGINA, não o arquivo.** Na tela inicial, o botãozinho de compartilhar
+(canto de baixo à esquerda) manda `https://nunes-93.github.io/vila-das-moedinhas/` — no aparelho
+abre o compartilhar do Android (WhatsApp, e-mail, o que a pessoa tiver), no navegador do PC copia
+para colar. Mandar o endereço do APK saía feio e assustador: um endereço comprido terminando em
+`.apk`, sem foto e sem explicação, porque é um **arquivo** e não uma página — o WhatsApp não tem
+o que mostrar e o que chega parece exatamente aquilo que ensinam a não clicar.
+
+A página mora no [docs/](docs/) e é servida de graça pelo GitHub Pages. Ela tem as etiquetas
+Open Graph que o WhatsApp lê para montar o cartãozinho (com `docs/capa.png`, uma foto da tela
+inicial do jogo), o leãozinho, o botão de baixar e o passo a passo de instalação, incluindo o
+aviso de que o "app não verificado" é normal fora da loja do Google. O endereço do `og:image`
+precisa ser **completo**: caminho relativo não vira foto nenhuma.
+
+A lista de jogos da página **não é escrita à mão**: ela sai do mesmo `GAMES` do
+[src/games/catalog.ts](src/games/catalog.ts), gerada pelo [scripts/pagina.mjs](scripts/pagina.mjs)
+que roda no `npm run build`. A coleção vai crescer, então a página também não promete um número
+de jogos nem um aparelho só — e tem teste segurando as três coisas
+([src/games/catalog.test.ts](src/games/catalog.test.ts)).
+
+**Qual versão está instalada:** a tela inicial mostra *"Versão 2.2.0"* pequenininho no rodapé, no
 canto de baixo à direita, na última linha da tela — os botões de baixo sobem um tiquinho para
 deixar essa linha só para ela. É recado de adulto (conferir num relance se o tablet já pegou a
 versão nova), e por isso fica discreta e não é botão.
 
 **Versão nova:** quando o aparelho tem internet, o app pergunta uma vez ao GitHub qual é a última
-versão publicada. Se for mais nova que a instalada, aparece um botão verde *"Versão nova: 2.1.0"*
+versão publicada. Se for mais nova que a instalada, aparece um botão verde *"Versão nova: 2.2.0"*
 na tela inicial. Sem internet, a pergunta falha calada e não aparece nada — o jogo **não** depende
 disso para nada. A conta sai de um lugar só, a `version` do `package.json`
 ([src/net/update.ts](src/net/update.ts)).

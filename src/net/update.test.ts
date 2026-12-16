@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { APK_URL, type Resposta, checkUpdate, esqueceVersao, insistirVersao, isNewer, parseVersion, perguntarVersao, updateOnce } from './update';
+import { APK_URL, SHARE_TEXT, SITE_URL, type Resposta, checkUpdate, esqueceVersao, insistirVersao, isNewer, parseVersion, perguntarVersao, updateOnce } from './update';
 
 /** Uma resposta de mentira do GitHub. */
 const reply = (body: unknown, ok = true): typeof fetch =>
@@ -161,5 +161,18 @@ describe('a falha não fica guardada', () => {
     expect(vezes).toBe(1);
     globalThis.fetch = original;
     esqueceVersao();
+  });
+});
+
+describe('o que vai no compartilhar', () => {
+  it('manda a PAGINA, nao o arquivo: o .apk cru nao vira cartao no WhatsApp', () => {
+    expect(SITE_URL).toBe('https://nunes-93.github.io/vila-das-moedinhas/');
+    expect(SITE_URL).not.toMatch(/\.apk$/);
+    // O link direto continua existindo: e por ele que o jogo baixa a atualizacao.
+    expect(APK_URL).toMatch(/\.apk$/);
+  });
+
+  it('o recado nao promete um numero de jogos: a colecao cresce', () => {
+    expect(SHARE_TEXT).not.toMatch(/\b(um|dois|tr[\u00eae]s|quatro|cinco|seis|sete|oito|nove|dez|\d+)\s+jogos\b/i);
   });
 });

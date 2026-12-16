@@ -6,14 +6,22 @@
 //
 // O link de download é DIRETO: clicou, baixa. A pessoa não passa pelo repositório, não vê
 // página de release e não escolhe arquivo. E o link nunca muda: aponta sempre para a mais nova.
+//
+// COMPARTILHAR é outra coisa. Mandar o endereço do arquivo pelo WhatsApp sai feio e assustador:
+// um endereço comprido terminando em `.apk`, sem foto e sem explicação, porque é um ARQUIVO e
+// não uma página — o WhatsApp não tem o que mostrar. Então o compartilhar manda a PÁGINA
+// (`SITE_URL`, o `docs/` deste repositório), que tem a foto da tela do jogo, o nome, o botão de
+// baixar e o passo a passo. O jogo continua baixando a atualização pelo link direto.
 
 import { Capacitor } from '@capacitor/core';
 import { Share } from '@capacitor/share';
 
 /** Onde ficam as versões do app. */
 export const REPO = 'Nunes-93/vila-das-moedinhas';
-/** Baixa o APK mais novo direto (sem passar pelo repositório). */
+/** Baixa o APK mais novo direto (sem passar pelo repositório). É o que o jogo usa para atualizar. */
 export const APK_URL = `https://github.com/${REPO}/releases/latest/download/vila-dos-bichinhos.apk`;
+/** A página de apresentação. É ela que vai no compartilhar, porque vira cartãozinho com foto. */
+export const SITE_URL = 'https://nunes-93.github.io/vila-das-moedinhas/';
 /** A versão que está rodando agora (vem do package.json, no build). */
 export const APP_VERSION: string = __APP_VERSION__;
 /** O recado que vai junto com o link quando alguém compartilha. */
@@ -150,10 +158,10 @@ export type ShareResult = 'shared' | 'copied' | 'failed';
  * o que a pessoa tiver); no navegador, copia o link. Se a pessoa desistir, não faz nada.
  */
 export async function shareApk(): Promise<ShareResult> {
-  const line = `${SHARE_TEXT} ${APK_URL}`;
+  const line = `${SHARE_TEXT} ${SITE_URL}`;
   if (Capacitor.isNativePlatform()) {
     try {
-      await Share.share({ title: 'Vila dos Bichinhos', text: SHARE_TEXT, url: APK_URL, dialogTitle: 'Mandar o link' });
+      await Share.share({ title: 'Vila dos Bichinhos', text: SHARE_TEXT, url: SITE_URL, dialogTitle: 'Mandar o link' });
       return 'shared';
     } catch {
       // Fechou o compartilhar sem escolher nada: tudo bem, não aconteceu nada.
