@@ -26,8 +26,9 @@ Os jogos de contar têm três dificuldades, iguais para toda a sala: **Primeiros
 **Contador** (1 a 9) e **Olho vivo** (1 a 9, e o jogo não acende mais o que dá para jogar).
 O número escrito nunca some das cartas: é por ele que se joga uma carta de outra cor.
 Os desenhos de quantidade usam sempre a mesma arrumação "tipo dado" (`src/games/pips.ts`).
-No **Dominó da Vila** as peças são sempre as 28 do dominó de mesa, de 0 a 6: a mesma escolha
-vira só a ajuda — o algarismo escrito na peça e o acender das que dá para jogar.
+No **Dominó da Vila** as peças são sempre as 28 do dominó de mesa, de 0 a 6, e as regras são as
+mesmas em todo nível: a escolha vira só a ajuda, e por isso ali são **dois** níveis — *Com ajuda*
+(o jogo acende as peças que dá para jogar) e *Olho vivo* (a criança acha sozinha).
 Na **Memória da Vila** não há número nenhum: a mesma escolha vira o tamanho do tabuleiro —
 **12, 18 ou 24 cartas**. Na **Cozinha da Vila** a mesma escolha vira o tamanho do pedido —
 **2, 3 ou 4 coisas** (e um balcão com 4, 6 ou 10 coisas, com o freguês mais ou menos apressado).
@@ -56,8 +57,7 @@ anterior, e quando a mão cresce as cartas encolhem em vez de se amontoarem
 ([src/games/baralho/ui/cards.ts](src/games/baralho/ui/cards.ts), `handLayout`).
 
 - **De quem é a vez** aparece em todos os aparelhos: o painel do bichinho da vez cresce, ganha o
-  anel amarelo e uma seta grande apontando para ele, e os outros painéis ficam apagadinhos. No
-  aparelho de quem tem a vez, a tela inteira ganha uma moldura amarela.
+  anel amarelo e uma seta grande apontando para ele, e os outros painéis ficam apagadinhos.
 - 7 cartas para cada um e uma carta de número na mesa. Na vez, joga uma carta da **mesma cor**, do
   **mesmo número** ou do **mesmo desenho de ação**. Também pode tocar no monte e comprar 1. Se a
   comprada servir, pode jogá-la (ou passar com a seta); se não servir, a vez passa.
@@ -93,7 +93,7 @@ compartilhar** (canto de baixo à esquerda) manda esse link — no tablet abre o
 Android (WhatsApp, e-mail, o que a pessoa tiver), no navegador do PC copia para colar.
 
 **Versão nova:** quando o aparelho tem internet, o app pergunta uma vez ao GitHub qual é a última
-versão publicada. Se for mais nova que a instalada, aparece um botão verde *"Versão nova: 1.3.1"*
+versão publicada. Se for mais nova que a instalada, aparece um botão verde *"Versão nova: 1.3.2"*
 na tela inicial. Sem internet, a pergunta falha calada e não aparece nada — o jogo **não** depende
 disso para nada. A conta sai de um lugar só, a `version` do `package.json`
 ([src/net/update.ts](src/net/update.ts)).
@@ -250,30 +250,43 @@ vazia mesmo — no dominó de verdade o branco é só branco.
 - São sempre as **28 peças**. Cada um recebe a sua mão como no dominó de mesa — **7 peças** para
   dois ou três jogadores, **6** para quatro — e o resto fica num montinho de peças viradas para
   baixo, para comprar.
-- O nível **não mexe nas peças**, só na ajuda: em *Primeiros passos* cada metade leva o algarismo
-  escrito no cantinho e o jogo acende o que dá para jogar; em *Contador* só acende; em *Olho vivo*
-  a criança acha sozinha.
+- O nível **não mexe nas peças nem nas regras**, só na ajuda — e por isso aqui são **dois**, não
+  três: em *Com ajuda* o jogo acende as peças que dá para jogar; em *Olho vivo* a criança acha
+  sozinha. Peça de dominó só tem bolinha: nada de algarismo escrito, que dominó de verdade não tem.
 - Na vez, toca numa peça da mão que **case com uma das duas pontas** da mesa. Se ela couber nas
   duas, aparece um **lugar pontilhado amarelo em cada ponta**: é só tocar no lado que quiser.
 - Peça que não casa balança e as duas peças das pontas piscam, para comparar. Nada de bronca.
 - Sem peça que sirva, toca no **montinho** e compra 1, quantas vezes precisar. Monte vazio e nada
   que sirva: aparece a **seta de passar a vez**.
 - O carretão (os dois lados iguais) entra **atravessado** na mesa, como no dominó de verdade.
-- As peças ficam **em pé**, na mesa e na mão, como se joga e como se segura numa mesa de verdade:
-  assim ocupam metade da largura e cabe muito mais coisa na tela.
-- A mesa é uma **cobrinha**: a fila não estica para sempre. Chegou na beirada, ela faz a volta e
-  segue no sentido contrário, na linha de baixo. As peças só encolhem quando a cobrinha inteira
-  não cabe mais ([src/games/domino/ui/mesa.ts](src/games/domino/ui/mesa.ts)).
-- Peça comprada **vem voando** do montinho até o lugar dela na mão, e o lugar fica vazio até ela
-  chegar — nada de peça surgindo do nada.
+- Na mão as peças ficam **em pé**, como se segura numa mesa de verdade — assim ocupam metade da
+  largura e a mão não toma a tela toda. Na mesa elas ficam deitadas, alinhadas com a fila, e só a
+  bucha entra atravessada.
+- A mesa é uma **cobrinha**, igual à da mesa de verdade: a fila não estica para sempre. Chegou na
+  beirada, ela **faz a curva** — a peça da curva fica **em pé**, encostada pela metade de cima na
+  fila que acaba e pela de baixo na fila que começa, e é ela que liga uma fila na outra. Na fila de
+  volta a peça é **espelhada**, senão quem olha veria números diferentes se tocando. As peças só
+  encolhem quando a cobrinha inteira não cabe mais, e aí elas **escorregam** para o lugar novo em
+  vez de pular ([src/games/domino/ui/mesa.ts](src/games/domino/ui/mesa.ts)).
+- A bucha **nunca fica em pé ao lado da peça da curva**, que também fica em pé: se ela calha de
+  ser a última da fila, é **ela** que faz a curva. Assim a bucha continua atravessada em relação
+  às peças de números diferentes dos dois lados dela, que é a regra do dominó de mesa.
+- A cobrinha **mede o espaço que a mesa tem de verdade**, em vez de confiar nos 128rem do
+  desenho: numa tela mais comprida que 160×100 (um tablet deitado) a mesa sobra dos lados, e sem
+  isso a cobrinha se arrumaria numa caixa menor e ficaria torta. O tamanho de 1 rem sai de uma
+  **reguinha invisível** desenhada na tela (`.dm-regua`) — perguntar o `font-size` da raiz não
+  serve, porque o navegador do Android às vezes aumenta a fonte sozinho e devolve outro número.
+- Peça comprada **vem voando** do montinho até o lugar dela na mão, e a peça jogada vem voando de
+  quem jogou até a mesa. O lugar fica vazio até ela chegar — nada de peça surgindo do nada, nem de
+  peça aparecendo duas vezes. Ela sai **pequena** e vai crescendo até o tamanho que vai ter quando
+  pousar: no ar ela nunca fica maior que as peças que já estão na mesa.
 - Vence a rodada quem **bater** (acabar as peças). Se todo mundo passar em seguida, a mesa travou:
   vence quem tiver **menos bolinhas** na mão (empate: todos esses). Cada rodada vencida é uma
   coroa; partida de 1, 3 ou 5 rodadas.
-- Em "Primeiros passos" e "Contador" o jogo **acende as peças que dá para jogar** (o mesmo anel
-  amarelo do Bicho Baralho); em "Olho vivo" a criança acha sozinha.
+- Em "Com ajuda" o jogo **acende as peças que dá para jogar** (o mesmo anel amarelo do Bicho
+  Baralho); em "Olho vivo" a criança acha sozinha.
 - **De quem é a vez** aparece em todos os aparelhos, igual ao Bicho Baralho: o painel do bichinho
-  da vez cresce, ganha o anel amarelo e uma seta grande; no aparelho de quem joga, a tela inteira
-  ganha uma moldura amarela.
+  da vez cresce, ganha o anel amarelo e uma seta grande apontando para ele.
 - O computador solta primeiro as peças mais pesadas e, quando a peça cabe nas duas pontas, deixa
   aberto o número que ele mais tem na mão.
 - Quem sai no meio da partida **devolve as peças dele para o monte**: quem ficou volta a ter o que

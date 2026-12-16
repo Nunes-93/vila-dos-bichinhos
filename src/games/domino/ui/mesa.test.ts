@@ -1,87 +1,170 @@
 import { describe, expect, it } from 'vitest';
-import { GAP_X, GAP_Y, MESA_H, MESA_W, filasDaMesa, handLayout, larguraNaMesa, mesaLayout } from './mesa';
+import { MESA_H, MESA_W, anda, caixa, handLayout, mesaLayout, type Posto, type TemDupla } from './mesa';
 
-const comuns = (n: number) => Array.from({ length: n }, () => ({ dupla: false }));
-const largura = (fila: { dupla: boolean }[], comp: number) =>
-  fila.reduce((w, p) => w + larguraNaMesa(p, comp), 0) + (fila.length - 1) * GAP_X;
-const altura = (filas: unknown[], comp: number) => filas.length * comp + (filas.length - 1) * GAP_Y;
+/** Uma mesa de mentirinha: `D` marca a bucha. */
+const pecas = (txt: string): TemDupla[] => [...txt].map((c) => ({ dupla: c === 'D' }));
+
+/** 28 peças de verdade, com as 7 buchas espalhadas como numa partida. */
+const mesaCheia = (): TemDupla[] => Array.from({ length: 28 }, (_, i) => ({ dupla: i % 4 === 1 }));
+
+const encosta = (a: Posto<TemDupla>, b: Posto<TemDupla>): boolean => {
+  const sobrepoeX = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+  const sobrepoeY = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+  const colada = (Math.abs(sobrepoeX) < 1e-9 && sobrepoeY > 1e-9) || (Math.abs(sobrepoeY) < 1e-9 && sobrepoeX > 1e-9);
+  return colada;
+};
+
+const sobrepoe = (a: Posto<TemDupla>, b: Posto<TemDupla>): boolean =>
+  Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) > 1e-9 && Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) > 1e-9;
 
 describe('a cobrinha da mesa', () => {
-  it('nenhuma fila passa da largura da mesa', () => {
-    for (let n = 1; n <= 28; n++) {
-      const { comp, filas } = mesaLayout(comuns(n));
-      for (const fila of filas) expect(largura(fila, comp), `${n} peças`).toBeLessThanOrEqual(MESA_W + 0.001);
+  it('cabe na mesa, por maior que fique a corrente', () => {
+    for (const n of [1, 2, 5, 9, 14, 20, 28, 30]) {
+      const { postos } = mesaLayout(mesaCheia().slice(0, n));
+      const c = caixa(postos);
+      expect(c.w, `${n} peças passam da largura`).toBeLessThanOrEqual(MESA_W + 1e-9);
+      expect(c.h, `${n} peças passam da altura`).toBeLessThanOrEqual(MESA_H + 1e-9);
+      expect(c.x, `${n} peças saem pela esquerda`).toBeGreaterThanOrEqual(-1e-9);
+      expect(c.y, `${n} peças saem por cima`).toBeGreaterThanOrEqual(-1e-9);
     }
   });
 
-  it('a cobrinha inteira cabe na altura da mesa', () => {
-    for (let n = 1; n <= 28; n++) {
-      const { comp, filas } = mesaLayout(comuns(n));
-      expect(altura(filas, comp), `${n} peças em ${filas.length} filas de ${comp}rem`).toBeLessThanOrEqual(MESA_H + 0.001);
+  it('nenhuma peça fica em cima da outra', () => {
+    for (const n of [3, 8, 13, 21, 28, 30]) {
+      const { postos } = mesaLayout(mesaCheia().slice(0, n));
+      for (let i = 0; i < postos.length; i++) {
+        for (let j = i + 1; j < postos.length; j++) {
+          expect(sobrepoe(postos[i], postos[j]), `com ${n} peças, a ${i + 1}ª e a ${j + 1}ª se sobrepõem`).toBe(false);
+        }
+      }
+    }
+  });
+
+  it('cada peça encosta na seguinte — inclusive na curva', () => {
+    for (const n of [2, 7, 12, 19, 28, 30]) {
+      const { postos } = mesaLayout(mesaCheia().slice(0, n));
+      for (let i = 1; i < postos.length; i++) {
+        expect(encosta(postos[i - 1], postos[i]), `com ${n} peças, a ${i + 1}ª não encosta na anterior`).toBe(true);
+      }
     }
   });
 
   it('não perde nem troca a ordem das peças', () => {
-    const pecas = Array.from({ length: 28 }, (_, i) => ({ dupla: i % 7 === 0, id: i }));
-    const { filas } = mesaLayout(pecas);
-    expect(filas.flat()).toEqual(pecas);
+    const corrente = mesaCheia();
+    const { postos } = mesaLayout(corrente);
+    expect(postos).toHaveLength(corrente.length);
+    expect(postos.map((p) => p.peca)).toEqual(corrente);
   });
 
-  it('enquanto cabe numa fila só, a peça fica no tamanho cheio', () => {
-    const { comp, filas } = mesaLayout(comuns(6));
-    expect(filas).toHaveLength(1);
+  it('a peça de dois números fica deitada e a bucha atravessada', () => {
+    const { postos } = mesaLayout(pecas('xxDxxDxx'));
+    for (const p of postos.filter((q) => q.rumo !== 'S')) {
+      expect(p.deitada, p.peca.dupla ? 'a bucha deitou' : 'a peça comum ficou em pé').toBe(!p.peca.dupla);
+    }
+  });
+
+  it('a bucha fica sempre virada ao contrário da peça do lado dela, na fila e na curva', () => {
+    // Em toda mesa possível: nenhuma bucha pode ficar LADO A LADO com uma peça de números
+    // diferentes virada do mesmo jeito que ela — nem com a peça que faz a curva, que fica em pé.
+    for (const n of [6, 9, 12, 15, 18, 21, 24, 28]) {
+      for (let semente = 0; semente < 40; semente++) {
+        const corrente = Array.from({ length: n }, (_, i) => ({ dupla: (i * 7 + semente * 3) % 4 === 0 }));
+        const { postos } = mesaLayout(corrente);
+        for (let i = 1; i < postos.length; i++) {
+          const [a, b] = [postos[i - 1], postos[i]];
+          if (a.peca.dupla === b.peca.dupla) continue;
+          // "Lado a lado" é uma ao lado da outra na mesma fila; empilhadas na curva, não.
+          const ladoALado = Math.abs(Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) < 1e-9;
+          if (!ladoALado) continue;
+          expect(a.deitada, `mesa de ${n} (semente ${semente}): a ${i}ª e a ${i + 1}ª ficaram viradas igual`).not.toBe(b.deitada);
+        }
+      }
+    }
+  });
+
+  it('a peça da curva fica em pé e liga a fila de cima na de baixo', () => {
+    const { comp, postos } = mesaLayout(mesaCheia());
+    const curvas = postos.filter((p) => p.rumo === 'S');
+    expect(curvas.length, 'a cobrinha nem fez a volta').toBeGreaterThan(0);
+    for (const c of curvas) {
+      expect(c.h).toBeCloseTo(comp);
+      expect(c.w).toBeCloseTo(comp / 2);
+      expect(c.deitada).toBe(false);
+      const i = postos.indexOf(c);
+      // A metade de cima fica na altura exata da fila que acaba...
+      expect(postos[i - 1].y + postos[i - 1].h / 2, 'a metade de cima não está na fila de cima').toBeCloseTo(c.y + comp / 4);
+      // ...e a fila que começa nasce colada embaixo dela, no mesmo lugar da peça da curva.
+      const abaixo = postos[i + 1];
+      expect(abaixo.y, 'a fila de baixo não nasce colada na curva').toBeCloseTo(c.y + c.h);
+      const juntos = Math.min(c.x + c.w, abaixo.x + abaixo.w) - Math.max(c.x, abaixo.x);
+      expect(juntos, 'a fila de baixo não começa embaixo da peça da curva').toBeCloseTo(c.w);
+    }
+  });
+
+  it('a corrente vai e volta: uma fila para cada lado', () => {
+    const { postos } = mesaLayout(mesaCheia());
+    const rumos = [...new Set(postos.map((p) => p.rumo))];
+    expect(rumos).toContain('E');
+    expect(rumos).toContain('O');
+    expect(rumos).toContain('S');
+  });
+
+  it('com poucas peças elas ficam grandes, numa fila só', () => {
+    const { comp, postos } = mesaLayout(pecas('xxxxx'));
     expect(comp).toBe(20);
+    expect(postos.every((p) => p.rumo === 'E')).toBe(true);
   });
 
-  it('a mesa cheia faz a volta em vez de esticar', () => {
-    const { filas } = mesaLayout(comuns(28));
-    expect(filas.length).toBeGreaterThan(1);
-  });
-
-  it('a peça encolhe só o quanto precisa: mais peças, peça igual ou menor', () => {
+  it('a peça encolhe conforme a mesa enche, e nunca cresce', () => {
     let antes = Infinity;
     for (let n = 1; n <= 28; n++) {
-      const { comp } = mesaLayout(comuns(n));
-      expect(comp, `${n} peças`).toBeLessThanOrEqual(antes);
+      const { comp } = mesaLayout(mesaCheia().slice(0, n));
+      expect(comp, `com ${n} peças a peça cresceu`).toBeLessThanOrEqual(antes);
       antes = comp;
     }
   });
 
-  it('a dupla ocupa o dobro da largura da peça em pé', () => {
-    expect(larguraNaMesa({ dupla: true }, 20)).toBe(20);
-    expect(larguraNaMesa({ dupla: false }, 20)).toBe(10);
+  it('mesa estreita faz a cobrinha dobrar mais vezes', () => {
+    const larga = anda(mesaCheia(), 10, 128).filter((p) => p.rumo === 'S').length;
+    const estreita = anda(mesaCheia(), 10, 60).filter((p) => p.rumo === 'S').length;
+    expect(estreita).toBeGreaterThan(larga);
   });
 
-  it('a quebra respeita a largura mesmo com todas duplas', () => {
-    const duplas = Array.from({ length: 7 }, () => ({ dupla: true }));
-    const { comp, filas } = mesaLayout(duplas);
-    for (const fila of filas) expect(largura(fila, comp)).toBeLessThanOrEqual(MESA_W + 0.001);
-    expect(filas.flat()).toHaveLength(7);
+  it('só buchas também faz a volta sem se sobrepor', () => {
+    const { postos } = mesaLayout(pecas('DDDDDDDDDDDDDDDDDDDDDDDDDDDD'));
+    for (let i = 0; i < postos.length; i++)
+      for (let j = i + 1; j < postos.length; j++) expect(sobrepoe(postos[i], postos[j])).toBe(false);
+    const c = caixa(postos);
+    expect(c.w).toBeLessThanOrEqual(MESA_W + 1e-9);
+    expect(c.h).toBeLessThanOrEqual(MESA_H + 1e-9);
   });
 
-  it('numa largura apertada cada peça vai para a sua fila', () => {
-    expect(filasDaMesa(comuns(3), 20, 12)).toHaveLength(3);
+  it('a mesa vazia não quebra', () => {
+    expect(mesaLayout([]).postos).toEqual([]);
+    expect(caixa([])).toEqual({ x: 0, y: 0, w: 0, h: 0 });
   });
 });
 
-describe('a mão em pé', () => {
-  it('a mão inteira cabe na largura e na altura que tem', () => {
-    for (let n = 1; n <= 28; n++) {
+describe('a mão do dominó', () => {
+  it('cabe na mão por mais peças que ela tenha', () => {
+    for (let n = 1; n <= 14; n++) {
       const { larg, porFileira } = handLayout(n);
-      const fileiras = Math.ceil(n / porFileira);
-      expect(porFileira * larg + (porFileira - 1) * GAP_X, `${n} peças de largura`).toBeLessThanOrEqual(112.001);
-      expect(fileiras * larg * 2 + (fileiras - 1) * GAP_Y, `${n} peças de altura`).toBeLessThanOrEqual(29.001);
+      expect(porFileira * larg + (porFileira - 1) * 1, `${n} peças passam da largura`).toBeLessThanOrEqual(112 + 1e-9);
+      expect(larg).toBeGreaterThanOrEqual(3.5);
     }
   });
 
-  it('a peça em pé nunca fica mais larga que meia peça deitada', () => {
-    for (let n = 1; n <= 28; n++) expect(handLayout(n).larg).toBeLessThanOrEqual(10);
+  it('com a mão pequena a peça não fica gigante', () => {
+    expect(handLayout(1).larg).toBeLessThanOrEqual(10);
+    expect(handLayout(7).porFileira).toBeLessThanOrEqual(7);
   });
 
-  it('com a mão do dominó (6 ou 7 peças) cabe tudo numa fileira', () => {
-    for (const n of [6, 7]) {
-      const { porFileira } = handLayout(n);
-      expect(porFileira).toBe(n);
+  it('a peça da mão nunca cresce quando chega mais peça', () => {
+    let antes = Infinity;
+    for (let n = 1; n <= 20; n++) {
+      const { larg } = handLayout(n);
+      expect(larg).toBeLessThanOrEqual(antes + 1e-9);
+      antes = larg;
     }
   });
 });

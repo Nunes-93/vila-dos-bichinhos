@@ -3,7 +3,7 @@
 // vale para todos (o anfitrião manda a regra nova para todos os aparelhos).
 
 import { check, clock, coin, crown, dieFace, hourglass, lap, noCoins } from '../../art/icons';
-import { DIFFICULTIES, GAMES, levelDesc, levelIcon, levelName, levelTitle } from '../../games/catalog';
+import { GAMES, levelDesc, levelFor, levelIcon, levelName, levelTitle, levelsOf } from '../../games/catalog';
 import { MAX_RENT_EXTRA, type LobbyConfig } from '../../net/protocol';
 import type { Die } from '../../engine/types';
 import { sfx } from '../../audio/sound';
@@ -74,14 +74,16 @@ export function openRuleEdit(host: HTMLElement, rule: RuleId, start: LobbyConfig
       queueMicrotask(() => shelf.show(GAMES.findIndex((g) => g.id === game)));
       parts.push(shelf.el);
     } else if (rule === 'difficulty') {
-      const d = cfg.difficulty ?? 'passos';
-      parts.push(h('div', { class: 'choices three' }, ...DIFFICULTIES.map((x) =>
+      // Nem todo jogo tem três níveis: no Dominó são dois, porque as peças e as regras não mudam.
+      const ds = levelsOf(game);
+      const d = levelFor(game, cfg.difficulty ?? 'passos');
+      parts.push(h('div', { class: `choices ${ds.length === 2 ? 'two' : 'three'}` }, ...ds.map((x) =>
         optionCard({
-          icon: levelIcon(game, x.id),
-          label: levelName(game, x.id),
-          desc: levelDesc(game, x.id),
-          on: d === x.id,
-          pick: () => set({ difficulty: x.id }),
+          icon: levelIcon(game, x),
+          label: levelName(game, x),
+          desc: levelDesc(game, x),
+          on: d === x,
+          pick: () => set({ difficulty: x }),
         }),
       )));
     } else if (rule === 'rounds') {

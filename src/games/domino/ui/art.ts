@@ -1,7 +1,7 @@
 // Desenho das peças do Dominó da Vila (SVG em código).
 // Cada número tem a sua cor e as bolinhas ficam arrumadas como num dado — a criança casa as
-// pontas pela cor e pelo desenho, sem precisar contar. Peça de dominó de verdade só tem
-// bolinha; o algarismo escrito no cantinho é a ajuda do nível "Primeiros passos".
+// pontas pela cor e pelo desenho, sem precisar contar. Peça de dominó só tem bolinha: nada de
+// algarismo escrito, que dominó de verdade não tem.
 
 import { PLAYER_COLORS } from '../../../art/palette';
 import { PIPS } from '../../pips';
@@ -12,9 +12,6 @@ const cor = (id: string) => PLAYER_COLORS.find((c) => c.id === id)!;
 /** Uma cor por número, bem diferentes entre si (o 0 é a metade vazia). */
 const NUM_COLOR = ['cinza', 'vermelho', 'laranja', 'verde', 'turquesa', 'azul', 'roxo'];
 export const numColor = (n: number) => cor(NUM_COLOR[Math.max(0, Math.min(NUM_COLOR.length - 1, n))]);
-
-const digit = (n: number, x: number, y: number, size: number, fill: string) =>
-  `<text x="${x}" y="${y}" font-family="'Baloo 2', 'Segoe UI Rounded', sans-serif" font-weight="800" font-size="${size}" fill="${fill}" text-anchor="middle">${n}</text>`;
 
 /**
  * As bolinhas arrumadas como num dado, do tamanho de bolinha de dominó de verdade (nem o 1
@@ -33,29 +30,28 @@ function bolinhas(n: number, x: number, y: number, lado: number, cor: string, gi
     .join('');
 }
 
-/** As bolinhas de uma metade, no quadrado (x, y, lado). Com `numero`, o algarismo no canto. */
-function metade(n: number, x: number, y: number, lado: number, numero: boolean, girado: boolean): string {
+/** As bolinhas de uma metade, no quadrado (x, y, lado). */
+function metade(n: number, x: number, y: number, lado: number, girado: boolean): string {
   const c = numColor(n);
   const fundo = `<rect x="${x + lado * 0.06}" y="${y + lado * 0.06}" width="${lado * 0.88}" height="${lado * 0.88}" rx="${lado * 0.14}" fill="${c.light}" stroke="${c.main}" stroke-width="${lado * 0.05}"/>`;
-  const marca = numero ? digit(n, x + lado * 0.17, y + lado * 0.26, lado * 0.21, c.dark) : '';
   // Metade vazia: vazia mesmo. No dominó de verdade o branco é só branco.
-  if (n === 0) return `${fundo}${marca}`;
-  return `${fundo}${bolinhas(n, x, y, lado, c.dot, girado)}${marca}`;
+  if (n === 0) return fundo;
+  return `${fundo}${bolinhas(n, x, y, lado, c.dot, girado)}`;
 }
 
 /**
  * Uma peça. `deitada` = viewBox 200×100 com `a` à esquerda (é assim que ela fica na mesa);
  * em pé = viewBox 100×200 com `a` em cima (é assim que ela fica na mão e no carretão).
  */
-export function tileArt(a: number, b: number, deitada: boolean, numero = false): string {
+export function tileArt(a: number, b: number, deitada: boolean): string {
   const [w, hgt] = deitada ? [200, 100] : [100, 200];
   const corpo = `<rect x="3" y="3" width="${w - 6}" height="${hgt - 6}" rx="12" fill="#FFFDF6" stroke="${O}" stroke-width="5"/>`;
   const risco = deitada
     ? `<line x1="100" y1="12" x2="100" y2="88" stroke="${O}" stroke-width="5" stroke-linecap="round"/>`
     : `<line x1="12" y1="100" x2="88" y2="100" stroke="${O}" stroke-width="5" stroke-linecap="round"/>`;
   const lado = 86;
-  const um = metade(a, 7, 7, lado, numero, deitada);
-  const dois = deitada ? metade(b, 107, 7, lado, numero, true) : metade(b, 7, 107, lado, numero, false);
+  const um = metade(a, 7, 7, lado, deitada);
+  const dois = deitada ? metade(b, 107, 7, lado, true) : metade(b, 7, 107, lado, false);
   return `${corpo}${um}${dois}${risco}`;
 }
 

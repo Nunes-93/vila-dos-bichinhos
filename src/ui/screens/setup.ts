@@ -5,7 +5,7 @@
 // cada uma no seu aparelho, é "Jogar em rede". Bichinhos podem repetir; cores não.
 
 import { arrowLeft, arrowRight, clock, coin, crown, dieFace, flag, home, hourglass, lap, minus, noCoins, play, plus, robot, wifi } from '../../art/icons';
-import { DIFFICULTIES, GAMES, gameInfo, levelDesc, levelIcon, levelName, levelTitle, type Difficulty, type GameId } from '../../games/catalog';
+import { GAMES, gameInfo, levelDesc, levelFor, levelIcon, levelName, levelTitle, levelsOf, type Difficulty, type GameId } from '../../games/catalog';
 import { sfx } from '../../audio/sound';
 import { DEFAULT_CONFIG, type Die, type GameConfig } from '../../engine/types';
 import { MAX_RENT_EXTRA } from '../../net/protocol';
@@ -80,9 +80,13 @@ export function setupScreen(settings: Settings, onStart: (r: SetupResult) => voi
   const rules: () => StepId[] = () => ['end', ...(config.endMode === 'broke' ? [] : (['amount'] as StepId[])), 'doubles', 'rent'];
   // Criar sala: primeiro qual jogo; as regras do tabuleiro só aparecem se for o tabuleiro.
   let game: GameId = room ? 'vila' : soloGame;
-  // Nível e rodadas: começam no último escolhido.
-  let difficulty: Difficulty = settings.difficulty ?? 'passos';
+  // Nível e rodadas: começam no último escolhido — já ajustado a este jogo, porque nem todo
+  // jogo tem os mesmos níveis (um "Contador" guardado da Memória não existe no Dominó).
+  let difficulty: Difficulty = levelFor(room ? 'vila' : soloGame, settings.difficulty ?? 'passos');
   let rounds = settings.rounds ?? 3;
+  /** Os níveis deste jogo: o Dominó só tem dois, então o guardado pode não servir aqui. */
+  const niveis = (): Difficulty[] => levelsOf(game);
+  const nivel = (): Difficulty => levelFor(game, difficulty);
   const extra = (): StepId[] => (game === 'vila' ? rules() : ['difficulty', ...(game === 'baralho' || game === 'domino' ? (['rounds'] as StepId[]) : [])]);
   const steps = (): StepId[] => (room ? ['game', ...extra(), 'room'] : ['players', ...extra()]);
   let roomName = room?.defaultName ?? '';
@@ -110,7 +114,7 @@ export function setupScreen(settings: Settings, onStart: (r: SetupResult) => voi
   const iconOf = (id: StepId): string =>
     id === 'game'
       ? gameInfo(game).art()
-      : id === 'end' ? flag('#4CC163') : id === 'amount' ? (config.endMode === 'laps' ? lap : clock) : id === 'doubles' ? TWO_DICE(3, 3) : id === 'rent' ? coin : id === 'difficulty' ? levelIcon(game, difficulty) : id === 'rounds' ? crown : wifi;
+      : id === 'end' ? flag('#4CC163') : id === 'amount' ? (config.endMode === 'laps' ? lap : clock) : id === 'doubles' ? TWO_DICE(3, 3) : id === 'rent' ? coin : id === 'difficulty' ? levelIcon(game, nivel()) : id === 'rounds' ? crown : wifi;
 
   const root = h('div', { class: 'screen setup-screen' });
   const stepsBar = h('div', { class: 'wizard-steps' });
@@ -123,7 +127,7 @@ export function setupScreen(settings: Settings, onStart: (r: SetupResult) => voi
   function go(to: number) {
     sfx.tap();
     if (to < 0) return onBack();
-    const pick: GamePick = { game, difficulty, rounds };
+    const pick: GamePick = { game, difficulty: nivel(), rounds };
     if (to >= steps().length && room) return room.onCreate({ ...config }, roomName.trim() || room.defaultName, roomPass.trim(), pick);
     if (to >= steps().length) {
       const players = seats.map((s) => ({ ...s, name: s.bot ? '' : s.name.trim() }));
@@ -235,6 +239,8 @@ export function setupScreen(settings: Settings, onStart: (r: SetupResult) => voi
           sfx.tap();
           if (!g.ready) return;
           game = g.id;
+          // Cada jogo tem os seus níveis: se o guardado não existe aqui, cai no primeiro.
+          difficulty = levelFor(game, difficulty);
           render();
         },
         `game-card${g.ready ? '' : ' soon'}${game === g.id ? ' on' : ''}`,
@@ -305,16 +311,15 @@ export function setupScreen(settings: Settings, onStart: (r: SetupResult) => voi
 
   // ---------- nível (jogos novos) ----------
   function difficultyPage(): HTMLElement {
-    // Cada jogo chama o nível de um jeito (cartas na Memória, tamanho do pedido na Cozinha).
+    // Cada jogo chama o nível de um jeito (cartas na Memória, tamanho do pedido na Cozinha) e
+    // nem todo jogo tem os três: no Dominó são dois, porque as peças e as regras não mudam.
     return h(
       'div',
       { class: 'page one-question' },
       h(
         'div',
-        { class: 'choices three' },
-        ...DIFFICULTIES.map((d) =>
-          choice(levelIcon(game, d.id), levelName(game, d.id), levelDesc(game, d.id), difficulty === d.id, () => (difficulty = d.id), d.id === 'passos' ? 'main' : ''),
-        ),
+        { class: `choices ${niveis().length === 2 ? 'two' : 'three'}` },
+        ...niveis().map((d) => choice(levelIcon(game, d), levelName(game, d), levelDesc(game, d), difficulty === d, () => (difficulty = d), d === 'passos' ? 'main' : '')),
       ),
     );
   }

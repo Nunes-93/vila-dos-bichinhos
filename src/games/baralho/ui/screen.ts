@@ -165,14 +165,19 @@ export class BaralhoScreen {
     // de chegar, e a viagem virava enfeite.
     const alvo = chegada as HTMLElement | null | undefined;
     if (alvo) alvo.style.visibility = 'hidden';
-    const sx = a.width / b.width;
+    // Ela sai PEQUENA do meio de onde veio e vai crescendo até o tamanho que vai ter quando
+    // pousar. Nunca maior que isso: uma carta gigante atravessando a mesa parece outra coisa
+    // passando por cima, e não a carta que está sendo jogada.
+    const MINI = 0.55;
+    const sx = a.left + a.width / 2 - (b.width * MINI) / 2;
+    const sy = a.top + a.height / 2 - (b.height * MINI) / 2;
     // Um arquinho no meio do caminho, para a carta parecer que anda em vez de escorregar.
-    const mx = (a.left + b.left) / 2;
-    const my = (a.top + b.top) / 2 - Math.max(5, Math.hypot(b.left - a.left, b.top - a.top) * 0.14);
+    const mx = (sx + b.left) / 2;
+    const my = (sy + b.top) / 2 - Math.max(5, Math.hypot(b.left - sx, b.top - sy) * 0.14);
     await el.animate(
       [
-        { transform: `translate(${a.left}px, ${a.top}px) scale(${sx}) rotate(0deg)`, opacity: 0.92 },
-        { transform: `translate(${mx}px, ${my}px) scale(${((sx + 1) / 2).toFixed(3)}) rotate(-7deg)`, opacity: 1, offset: 0.52 },
+        { transform: `translate(${sx}px, ${sy}px) scale(${MINI}) rotate(0deg)`, opacity: 0.92 },
+        { transform: `translate(${mx}px, ${my}px) scale(${((MINI + 1) / 2).toFixed(3)}) rotate(-7deg)`, opacity: 1, offset: 0.52 },
         { transform: `translate(${b.left}px, ${b.top}px) scale(1) rotate(0deg)`, opacity: 1 },
       ],
       { duration: 540, easing: 'cubic-bezier(.34,.68,.38,1)' },
@@ -195,9 +200,6 @@ export class BaralhoScreen {
 
   private render(): void {
     if (this.destroyed) return;
-    // Na minha vez a tela inteira ganha uma moldura amarela: é o aviso mais forte de "agora é você".
-    const ph = this.v.phase.kind;
-    this.el.classList.toggle('my-turn', this.myTurn && (ph === 'play' || ph === 'drawn'));
     this.renderOthers();
     this.renderTable();
     this.renderMe();

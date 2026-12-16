@@ -1,52 +1,126 @@
 // Como as peças se arrumam na tela do Dominó, em rem do canvas de 160×100.
 //
-// Na mesa de verdade a fila não estica para sempre: quando chega na beirada ela faz a volta e
-// segue no sentido contrário, como uma cobrinha. É isso que `mesaLayout` monta — e, para a volta
-// ficar certa, a fila de ida corre da esquerda para a direita e a de volta ao contrário.
-
-/** Folga entre uma peça e outra. */
-export const GAP_X = 1;
-export const GAP_Y = 0.8;
+// A mesa é a cobrinha do dominó de verdade:
+//
+// - a peça de dois números fica DEITADA, no sentido em que a fila anda;
+// - a bucha (os dois lados iguais) entra ATRAVESSADA, comprida para o outro lado — ela fica
+//   sempre virada ao contrário das peças de números diferentes que estão ao lado dela;
+// - quando a fila chega na beirada ela não some nem estica: faz a CURVA. A peça da curva fica
+//   EM PÉ, encostada pela metade de cima na fila que acaba e pela de baixo na fila que começa.
+//   É essa peça que liga uma fila na outra, e é por isso que os números continuam casando de
+//   uma fila para a outra.
+//
+// Tudo aqui é conta pura, em rem, para o teste poder provar que nada se sobrepõe, que a
+// cobrinha inteira cabe na mesa e que cada peça encosta na seguinte.
 
 /** O espaço que a mesa tem, igual ao que o CSS reserva para `.dm-mesa`. */
 export const MESA_W = 128;
 export const MESA_H = 52;
 
 /** O espaço que a mão tem, igual ao que o CSS reserva para `.dm-hand`. */
-const MAO_W = 112;
-const MAO_H = 29;
+export const MAO_W = 112;
+export const MAO_H = 29;
 
+/** Folga entre uma peça e outra na mão (na mesa elas se encostam, como na de verdade). */
+export const GAP_X = 1;
+export const GAP_Y = 0.8;
+
+/** O comprimento da peça: o maior que a mesa aceita e o menor que ainda dá para ver. */
 const COMP_MAIOR = 20;
-const COMP_MENOR = 7;
+const COMP_MENOR = 5;
 
-/** O que o layout precisa saber de uma peça: só se ela é dupla (a dupla entra atravessada). */
+/** Para onde a cobrinha anda agora: leste, oeste ou descendo a curva. */
+export type Rumo = 'E' | 'O' | 'S';
+
+/** O que o layout precisa saber de uma peça: só se ela é bucha. */
 export interface TemDupla {
   dupla: boolean;
 }
 
-/** A largura que a peça ocupa na fila: a comum fica em pé, a dupla deitada. */
-export const larguraNaMesa = (p: TemDupla, comp: number): number => (p.dupla ? comp : comp / 2);
+/** Onde uma peça ficou, em rem, medido do canto de cima à esquerda da mesa. */
+export interface Posto<T> {
+  peca: T;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  /** Desenhada comprida na horizontal. */
+  deitada: boolean;
+  /** A cobrinha entra nela pelo lado direito: o lado `b` é que aparece primeiro. */
+  vira: boolean;
+  rumo: Rumo;
+}
+
+/** O retângulo que a cobrinha inteira ocupa. */
+export function caixa<T>(postos: Posto<T>[]): { x: number; y: number; w: number; h: number } {
+  if (!postos.length) return { x: 0, y: 0, w: 0, h: 0 };
+  const x = Math.min(...postos.map((p) => p.x));
+  const y = Math.min(...postos.map((p) => p.y));
+  const x2 = Math.max(...postos.map((p) => p.x + p.w));
+  const y2 = Math.max(...postos.map((p) => p.y + p.h));
+  return { x, y, w: x2 - x, h: y2 - y };
+}
 
 /**
- * Quebra a corrente em filas que cabem na largura, na ordem em que as peças estão na mesa
- * (da ponta esquerda para a direita). Quem lê de volta inverte as filas ímpares.
+ * Anda com a cobrinha e marca onde cada peça para.
+ *
+ * A "ponta aberta" é o ponto onde a próxima peça encosta: o meio da beirada livre. Cada peça
+ * mede `comp` no sentido em que a fila anda e meio `comp` de través — a bucha é o contrário.
+ * Na curva a conta é a mesma, só que a fila passa a andar para baixo: por isso a peça da curva
+ * liga certinho a fila de cima na de baixo.
  */
-export function filasDaMesa<T extends TemDupla>(pecas: T[], comp: number, largura = MESA_W): T[][] {
-  const filas: T[][] = [];
-  let atual: T[] = [];
-  let usado = 0;
-  for (const p of pecas) {
-    const w = larguraNaMesa(p, comp);
-    if (atual.length && usado + GAP_X + w > largura) {
-      filas.push(atual);
-      atual = [];
-      usado = 0;
+export function anda<T extends TemDupla>(pecas: T[], comp: number, largura = MESA_W): Posto<T>[] {
+  const u = comp / 2;
+  const postos: Posto<T>[] = [];
+  // O sentido da fila horizontal de agora, e o rumo do passo que vem.
+  let fila: 'E' | 'O' = 'E';
+  let rumo: Rumo = 'E';
+  let hx = u;
+  let hy = u;
+  // Quanto a peça mede no sentido da fila, e de través. A bucha é a atravessada.
+  const aoLongo = (p: TemDupla): number => (p.dupla ? u : comp);
+  // Cabe nesta fila? Sempre sobra meia peça de folga na beirada: é onde a curva vai caber.
+  const cabeNaFila = (x: number, ao: number, lado: 'E' | 'O'): boolean => (lado === 'E' ? x + ao <= largura - u : x - ao >= u);
+  for (const [i, p] of pecas.entries()) {
+    const ao = aoLongo(p);
+    const cruz = p.dupla ? comp : u;
+    // Acabou de descer a curva: a fila nova começa logo abaixo da peça da curva, encostada
+    // nela. Quem manda na altura é esta peça: a bucha é mais alta, então a fila desce mais.
+    if (rumo === 'S') {
+      fila = fila === 'E' ? 'O' : 'E';
+      hx += fila === 'E' ? -u / 2 : u / 2;
+      hy += cruz / 2;
+      rumo = fila;
     }
-    usado += (atual.length ? GAP_X : 0) + w;
-    atual.push(p);
+    let cabe = cabeNaFila(hx, ao, fila);
+    // A peça da curva fica EM PÉ. Então a bucha nunca pode ser a última da fila: as duas
+    // ficariam em pé, lado a lado, e a bucha tem de ficar sempre atravessada em relação à
+    // peça de números diferentes que está do lado dela. Sendo a última, é ELA que faz a curva.
+    const prox = pecas[i + 1];
+    if (cabe && p.dupla && prox && !cabeNaFila(fila === 'E' ? hx + ao : hx - ao, aoLongo(prox), fila)) cabe = false;
+    if (!cabe) {
+      // A curva. A peça fica em pé (meio `comp` de largura, `comp` de altura), com a metade de
+      // cima na altura da fila que acaba e a de baixo na altura da fila que começa.
+      hx += fila === 'E' ? u / 2 : -u / 2;
+      hy -= u / 2;
+      rumo = 'S';
+      postos.push({ peca: p, x: hx - u / 2, y: hy, w: u, h: comp, deitada: false, vira: false, rumo });
+      hy += comp;
+      continue;
+    }
+    const x = fila === 'E' ? hx : hx - ao;
+    postos.push({ peca: p, x, y: hy - cruz / 2, w: ao, h: cruz, deitada: ao > cruz, vira: fila === 'O', rumo });
+    hx += fila === 'E' ? ao : -ao;
   }
-  if (atual.length) filas.push(atual);
-  return filas;
+  return postos;
+}
+
+/** Empurra a cobrinha inteira para o meio da mesa. */
+function centra<T>(postos: Posto<T>[], largura: number, altura: number): Posto<T>[] {
+  const c = caixa(postos);
+  const dx = (largura - c.w) / 2 - c.x;
+  const dy = (altura - c.h) / 2 - c.y;
+  return postos.map((p) => ({ ...p, x: p.x + dx, y: p.y + dy }));
 }
 
 /**
@@ -57,18 +131,18 @@ export function mesaLayout<T extends TemDupla>(
   pecas: T[],
   largura = MESA_W,
   altura = MESA_H,
-): { comp: number; filas: T[][] } {
+): { comp: number; postos: Posto<T>[] } {
   for (let comp = COMP_MAIOR; comp >= COMP_MENOR; comp -= 0.5) {
-    const filas = filasDaMesa(pecas, comp, largura);
-    const alto = filas.length * comp + (filas.length - 1) * GAP_Y;
-    if (alto <= altura) return { comp, filas };
+    const postos = anda(pecas, comp, largura);
+    const c = caixa(postos);
+    if (c.w <= largura && c.h <= altura) return { comp, postos: centra(postos, largura, altura) };
   }
-  return { comp: COMP_MENOR, filas: filasDaMesa(pecas, COMP_MENOR, largura) };
+  return { comp: COMP_MENOR, postos: centra(anda(pecas, COMP_MENOR, largura), largura, altura) };
 }
 
 /**
- * A mão, também com as peças em pé: o maior tamanho que cabe, testando uma, duas ou três
- * fileiras. `porFileira` sai junto para a mão quebrar equilibrada em vez de encher a primeira.
+ * A mão, com as peças em pé: o maior tamanho que cabe, testando uma, duas ou três fileiras.
+ * `porFileira` sai junto para a mão quebrar equilibrada em vez de encher a primeira.
  */
 export function handLayout(n: number, largura = MAO_W, altura = MAO_H): { larg: number; porFileira: number } {
   let melhor = { larg: 0, porFileira: Math.max(1, n) };

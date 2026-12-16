@@ -7,12 +7,12 @@ import { PLAYER_COLORS } from '../art/palette';
 import { look } from '../ui/look';
 import { ORDER_SIZE } from './cozinha/engine/types';
 import { chapa, hamburguer, itemArt, suco } from './cozinha/ui/art';
-import { dominoArt, numColor, tileArt } from './domino/ui/art';
+import { dominoArt, tileArt } from './domino/ui/art';
 import { PAIRS } from './memoria/engine/types';
 import { pipsSvg } from './pips';
 
 export { DIFFICULTIES, difficultyInfo, type Difficulty, type DifficultyInfo, type GameId } from './ids';
-import { difficultyInfo } from './ids';
+import { DIFFICULTIES, difficultyInfo } from './ids';
 import type { Difficulty, GameId } from './ids';
 
 export interface GameInfo {
@@ -125,13 +125,7 @@ export const GAMES: GameInfo[] = [
 
 /** No Dominó são sempre as 28 peças: o nível muda só a ajuda, e é isso que o desenho mostra. */
 export function dominoLevelArt(d: Difficulty): string {
-  const peca = `<g transform="translate(2 30) scale(.46)">${tileArt(6, 3, true, d === 'passos')}</g>`;
-  if (d === 'passos') {
-    // O que muda aqui é o algarismo escrito na peça: no cartão ele aparece grande, do mesmo
-    // jeito que o número aparece no cartão de nível do Bicho Baralho.
-    const c = numColor(3);
-    return `${peca}<text x="80" y="30" font-family="'Baloo 2', sans-serif" font-weight="800" font-size="36" fill="${c.dark}" stroke="#FFFDF6" stroke-width="7" paint-order="stroke" text-anchor="middle">3</text>`;
-  }
+  const peca = `<g transform="translate(2 30) scale(.46)">${tileArt(6, 3, true)}</g>`;
   if (d !== 'olho') return peca;
   // "Olho vivo": nada acende, então entra o olhinho dos outros jogos.
   return `${peca}<g transform="translate(52 2) scale(.42)"><ellipse cx="50" cy="50" rx="44" ry="30" fill="#fff" stroke="#4A3428" stroke-width="8"/><circle cx="50" cy="50" r="17" fill="#4A3428"/></g>`;
@@ -163,13 +157,28 @@ const LEVEL_DESC: Record<Difficulty, string> = {
 };
 const CARDS_DESC: Record<Difficulty, string> = { passos: 'Tabuleiro pequeno, para começar.', contador: 'Um pouco maior.', olho: 'Tabuleiro cheio, bem difícil.' };
 const ORDER_DESC: Record<Difficulty, string> = { passos: 'Pedido curtinho e freguês paciente.', contador: 'Mais coisas no balcão.', olho: 'Pedido grande e freguês apressado.' };
-// No Dominó são sempre as 28 peças, de 0 a 6, como no dominó de mesa. O que o nível muda é
-// só a ajuda: o algarismo escrito na peça e o acender das que dá para jogar.
+// No Dominó são sempre as 28 peças, de 0 a 6, como no dominó de mesa, e as regras são as
+// mesmas em todo nível. O que muda é só a ajuda — por isso aqui são DOIS níveis, não três.
 const DOMINO_DESC: Record<Difficulty, string> = {
-  passos: 'O jogo acende as peças que dá para jogar, e cada metade leva o número escrito.',
+  passos: 'O jogo acende as peças que dá para jogar.',
   contador: 'O jogo acende as peças que dá para jogar.',
   olho: 'Você acha sozinho as peças que dá para jogar.',
 };
+const DOMINO_NOME: Partial<Record<Difficulty, string>> = { passos: 'Com ajuda' };
+
+/**
+ * Os níveis que cada jogo oferece. O Dominó tem só dois: as peças e as regras são sempre as
+ * mesmas, e o que muda é a ajuda — um nível do meio seria igual a um dos outros.
+ */
+export function levelsOf(game: GameId | undefined): Difficulty[] {
+  return game === 'domino' ? ['passos', 'olho'] : DIFFICULTIES.map((d) => d.id);
+}
+
+/** O nível que vale neste jogo: se o guardado não existe aqui, cai no primeiro. */
+export function levelFor(game: GameId | undefined, d: Difficulty): Difficulty {
+  const ds = levelsOf(game);
+  return ds.includes(d) ? d : ds[0];
+}
 
 export function levelTitle(game: GameId | undefined): string {
   return game === 'memoria' ? 'Quantas cartas?' : game === 'cozinha' ? 'Pedidos de quantas coisas?' : 'Qual nível?';
@@ -180,7 +189,9 @@ export function levelIcon(game: GameId | undefined, d: Difficulty): string {
 }
 
 export function levelName(game: GameId | undefined, d: Difficulty): string {
-  return game === 'memoria' ? `${memoryCards(d)} cartas` : game === 'cozinha' ? `${ORDER_SIZE[d] ?? 2} coisas` : difficultyInfo(d).name;
+  if (game === 'memoria') return `${memoryCards(d)} cartas`;
+  if (game === 'cozinha') return `${ORDER_SIZE[d] ?? 2} coisas`;
+  return (game === 'domino' ? DOMINO_NOME[d] : undefined) ?? difficultyInfo(d).name;
 }
 
 export function levelDesc(game: GameId | undefined, d: Difficulty): string {

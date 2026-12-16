@@ -12,7 +12,7 @@ import { adultMenu, type MiniHooks } from '../../ui/shared';
 import { encaixa, serve } from '../engine/engine';
 import type { DEvent, DPlayer, DView, Peca, Ponta } from '../engine/types';
 import { tileArt, tileBack, tileLabel, tileSvg } from './art';
-import { handLayout, mesaLayout } from './mesa';
+import { MAO_H, MAO_W, MESA_H, MESA_W, handLayout, mesaLayout, type Posto } from './mesa';
 
 type ViewPlayer = DView['players'][number];
 
@@ -41,6 +41,12 @@ export class DominoScreen {
   private readonly hand = h('div', { class: 'dm-hand' });
   private readonly side = h('div', { class: 'dm-side' });
   private readonly layer = h('div', { class: 'dm-layer' });
+  /** As peças que já estão desenhadas na mesa, pelo número delas. */
+  private readonly pecas = new Map<number, HTMLElement>();
+  /** O tamanho de peça que a mesa está usando agora. */
+  private comp = 0;
+  /** Uma reguinha invisível de 10rem, para saber quanto vale 1 rem nesta tela. */
+  private readonly regua = h('i', { class: 'dm-regua' });
   /** Já mandei uma jogada e espero a resposta (evita toque duplo). */
   private pending = false;
   /** Peça escolhida que cabe nas DUAS pontas: espera o toque na ponta. */
@@ -52,7 +58,7 @@ export class DominoScreen {
   constructor(private hooks: MiniHooks) {
     this.v = hooks.client.mini as DView;
     const menu = adultMenu(this.layer, { onExit: hooks.onExit, exitNote: hooks.exitNote });
-    this.el = h('div', { class: 'screen game-screen mini-screen dm-screen' }, this.others, this.mesa, this.monte, this.meBar, this.hand, this.side, this.layer, menu);
+    this.el = h('div', { class: 'screen game-screen mini-screen dm-screen' }, this.regua, this.others, this.mesa, this.monte, this.meBar, this.hand, this.side, this.layer, menu);
     this.off.push(
       hooks.client.on('view', ({ view, events }) => this.update(view as DView, events as DEvent[])),
       hooks.client.on('refused', () => {
@@ -123,7 +129,11 @@ export class DominoScreen {
       case 'played': {
         sfx.card();
         const dst = this.mesa.querySelector(`[data-id="${e.peca.id}"]`);
-        if (src && dst) void this.fly(e.peca, src, dst.getBoundingClientRect());
+        // Ela pousa virada do jeito que ficou na mesa: deitada na fila, em pé se for bucha ou
+        // se calhou de ser a peça que faz a curva. O lugar dela na mesa fica vazio até ela
+        // chegar, senão a peça apareceria duas vezes: uma no ar e outra já pousada.
+        const onde = dst?.getBoundingClientRect();
+        if (src && onde) void this.fly(e.peca, onde.width > onde.height, src, onde, dst);
         break;
       }
       case 'drew': {
@@ -132,7 +142,8 @@ export class DominoScreen {
         const minhas = e.player === this.v.me ? (e.pecas ?? []) : [];
         minhas.forEach((p, i) => {
           const dst = this.hand.querySelector(`[data-id="${p.id}"]`);
-          if (src && dst) void wait(i * 160).then(() => this.fly({ ...p, dupla: false }, src, dst.getBoundingClientRect(), dst));
+          // Na mão toda peça fica em pé, bucha ou não.
+          if (src && dst) void wait(i * 160).then(() => this.fly(p, false, src, dst.getBoundingClientRect(), dst));
         });
         break;
       }
@@ -160,29 +171,28 @@ export class DominoScreen {
     }
   }
 
-  /** No nível de começar, a peça leva o algarismo escrito no cantinho; nos outros, só bolinha. */
-  private get numero(): boolean {
-    return this.v.difficulty === 'passos';
-  }
-
   /** Uma peça voando de um lugar para outro (por cima de tudo). */
-  private async fly(peca: { a: number; b: number; dupla: boolean }, a: DOMRect, b: DOMRect, chegada?: Element | null): Promise<void> {
-    const deitada = peca.dupla;
-    const el = h('div', { class: 'dm-flying', html: tileSvg(tileArt(peca.a, peca.b, deitada, this.numero), deitada) });
+  private async fly(peca: { a: number; b: number }, deitada: boolean, a: DOMRect, b: DOMRect, chegada?: Element | null): Promise<void> {
+    const el = h('div', { class: 'dm-flying', html: tileSvg(tileArt(peca.a, peca.b, deitada), deitada) });
     Object.assign(el.style, { left: '0', top: '0', width: `${b.width}px`, height: `${b.height}px` });
     document.body.append(el);
     // Enquanto a peça está no ar, o lugar dela fica vazio: senão ela aparecia no destino antes
     // de chegar, e a viagem virava enfeite.
     const alvo = chegada as HTMLElement | null | undefined;
     if (alvo) alvo.style.visibility = 'hidden';
-    const sx = a.width / b.width;
+    // Ela sai PEQUENA do meio de quem jogou e vai crescendo até o tamanho que vai ter quando
+    // pousar. Nunca maior que isso: uma peça gigante atravessando a mesa parece outra coisa
+    // passando por cima, e não a peça que está sendo jogada.
+    const MINI = 0.55;
+    const sx = a.left + a.width / 2 - (b.width * MINI) / 2;
+    const sy = a.top + a.height / 2 - (b.height * MINI) / 2;
     // Um arquinho no meio do caminho, para a peça parecer que anda em vez de escorregar.
-    const mx = (a.left + b.left) / 2;
-    const my = (a.top + b.top) / 2 - Math.max(5, Math.hypot(b.left - a.left, b.top - a.top) * 0.14);
+    const mx = (sx + b.left) / 2;
+    const my = (sy + b.top) / 2 - Math.max(5, Math.hypot(b.left - sx, b.top - sy) * 0.14);
     await el.animate(
       [
-        { transform: `translate(${a.left}px, ${a.top}px) scale(${sx}) rotate(0deg)`, opacity: 0.92 },
-        { transform: `translate(${mx}px, ${my}px) scale(${((sx + 1) / 2).toFixed(3)}) rotate(-7deg)`, opacity: 1, offset: 0.52 },
+        { transform: `translate(${sx}px, ${sy}px) scale(${MINI}) rotate(0deg)`, opacity: 0.92 },
+        { transform: `translate(${mx}px, ${my}px) scale(${((MINI + 1) / 2).toFixed(3)}) rotate(-7deg)`, opacity: 1, offset: 0.52 },
         { transform: `translate(${b.left}px, ${b.top}px) scale(1) rotate(0deg)`, opacity: 1 },
       ],
       { duration: 540, easing: 'cubic-bezier(.34,.68,.38,1)' },
@@ -205,8 +215,6 @@ export class DominoScreen {
 
   private render(): void {
     if (this.destroyed) return;
-    // Na minha vez a tela inteira ganha uma moldura amarela (igual ao Bicho Baralho).
-    this.el.classList.toggle('my-turn', this.myTurn && this.v.phase.kind === 'play');
     this.renderOthers();
     this.renderMesa();
     this.renderMonte();
@@ -252,7 +260,7 @@ export class DominoScreen {
     const v = this.v;
     if (!v.mesa.length) {
       // Mesa vazia: um lugar pontilhado dizendo "a primeira peça vai aqui".
-      this.mesa.classList.add('uma');
+      this.pecas.clear();
       this.mesa.replaceChildren(h('div', { class: `dm-vaga${this.live ? ' live' : ''}` }));
       return;
     }
@@ -263,23 +271,61 @@ export class DominoScreen {
       itens.unshift({ ponta: 'esq', dupla: false });
       itens.push({ ponta: 'dir', dupla: false });
     }
-    const { comp, filas } = mesaLayout(itens);
+    const { comp, postos } = mesaLayout(itens, ...this.medida(this.mesa, MESA_W, MESA_H));
     this.mesa.style.setProperty('--tl', `${comp}rem`);
-    this.mesa.classList.toggle('uma', filas.length <= 1);
-    // A fila de ida corre para a direita e a de volta para a esquerda: é a volta da cobrinha.
-    this.mesa.replaceChildren(
-      ...filas.map((fila, i) => h('div', { class: `dm-fila${i % 2 ? ' volta' : ''}` }, ...fila.map((it) => this.desenhaItem(it)))),
-    );
+    // A peça mudou de tamanho porque a cobrinha cresceu: a mesa inteira se reajusta de uma vez
+    // só, sem deslizar — senão, no meio do caminho, umas peças ficariam maiores que as outras.
+    if (this.comp !== comp) {
+      this.mesa.classList.add('reajusta');
+      this.comp = comp;
+      requestAnimationFrame(() => requestAnimationFrame(() => this.mesa.classList.remove('reajusta')));
+    }
+    // Quem já estava na mesa continua sendo a MESMA peça na tela: quando a cobrinha cresce e
+    // tudo tem de se apertar, as peças escorregam para o lugar novo em vez de piscar.
+    const vivas = new Set<number>();
+    const filhas = postos.map((po) => {
+      if (po.peca.ponta) return this.poe(button('', () => this.tapPonta(po.peca.ponta!), 'dm-fim', po.peca.ponta === 'esq' ? 'Pôr nesta ponta' : 'Pôr na outra ponta', 200), po);
+      const p = po.peca.peca!;
+      vivas.add(p.id);
+      // Quando a fila anda de volta, para a esquerda, a peça vira: o número que casa com a
+      // peça anterior tem de ficar virado para ela, senão parece que a fila não encaixa.
+      const [um, dois] = po.vira ? [p.b, p.a] : [p.a, p.b];
+      const cara = `${um}|${dois}${po.deitada ? '-' : '|'}`;
+      let el = this.pecas.get(p.id);
+      if (!el) {
+        el = h('div', { class: 'dm-tile dm-mesa-tile' });
+        el.dataset.id = String(p.id);
+        this.pecas.set(p.id, el);
+      }
+      if (el.dataset.cara !== cara) {
+        el.innerHTML = tileSvg(tileArt(um, dois, po.deitada), po.deitada);
+        el.dataset.cara = cara;
+      }
+      return this.poe(el, po);
+    });
+    for (const [id, el] of this.pecas) if (!vivas.has(id)) (el.remove(), this.pecas.delete(id));
+    this.mesa.replaceChildren(...filhas);
   }
 
-  private desenhaItem(it: MesaItem): HTMLElement {
-    if (it.ponta) {
-      return button('', () => this.tapPonta(it.ponta!), 'dm-fim', it.ponta === 'esq' ? 'Pôr nesta ponta' : 'Pôr na outra ponta', 200);
-    }
-    const p = it.peca!;
-    // A peça comum fica em pé e a dupla atravessada: é a dupla que sai da fila, como na mesa.
-    const el = h('div', { class: `dm-tile dm-mesa-tile${p.dupla ? ' dupla' : ''}`, html: tileSvg(tileArt(p.a, p.b, p.dupla, this.numero), p.dupla) });
-    el.dataset.id = String(p.id);
+  /**
+   * Quanto um pedaço da tela mede DE VERDADE, em rem. O desenho é feito num canvas de 160×100,
+   * mas numa tela mais comprida que isso (um tablet deitado, por exemplo) sobra espaço dos
+   * lados — e a mesa fica mais larga do que os 128rem do desenho. A cobrinha usa o espaço que
+   * a mesa tem mesmo, senão ela se arruma numa caixa menor e fica torta na tela.
+   */
+  private medida(el: HTMLElement, larguraPadrao: number, alturaPadrao: number): [number, number] {
+    // Quanto vale 1 rem AQUI, medido numa reguinha de 10rem que fica na tela. Perguntar o
+    // `font-size` da raiz não serve: o navegador do Android aumenta a fonte sozinho em alguns
+    // casos e devolve um número inflado, e aí a conta toda sai errada.
+    const rem = this.regua.getBoundingClientRect().width / 10;
+    const r = el.getBoundingClientRect();
+    if (!rem || !r.width || !r.height) return [larguraPadrao, alturaPadrao];
+    return [Math.max(larguraPadrao, r.width / rem), Math.max(alturaPadrao, r.height / rem)];
+  }
+
+  /** Põe a peça no lugar que a conta deu, em rem. */
+  private poe(el: HTMLElement, po: Posto<MesaItem>): HTMLElement {
+    Object.assign(el.style, { left: `${po.x.toFixed(2)}rem`, top: `${po.y.toFixed(2)}rem`, width: `${po.w.toFixed(2)}rem`, height: `${po.h.toFixed(2)}rem` });
     return el;
   }
 
@@ -314,7 +360,7 @@ export class DominoScreen {
     const n = me.hand.length;
     // Na mão a peça fica EM PÉ, como se segura no dominó de mesa: ocupa metade da largura.
     // Escolhe o maior tamanho que ainda cabe, testando uma, duas ou três fileiras.
-    const { larg, porFileira } = handLayout(n);
+    const { larg, porFileira } = handLayout(n, ...this.medida(this.hand, MAO_W, MAO_H));
     this.hand.style.setProperty('--hw', `${larg.toFixed(2)}rem`);
     this.hand.style.setProperty('--hmax', `${(porFileira * (larg + 1)).toFixed(2)}rem`);
     // A ajuda acende as peças que servem; em "Olho vivo" a criança acha sozinha.
@@ -322,7 +368,7 @@ export class DominoScreen {
     this.hand.replaceChildren(
       ...me.hand.map((p) => {
         const ok = this.live && serve(v, p);
-        const el = button(tileSvg(tileArt(p.a, p.b, false, this.numero), false), () => this.tapPeca(p, el), `dm-tile dm-hand-tile${ok && hint ? ' dm-hint' : ''}${this.escolhida === p.id ? ' escolhida' : ''}`, tileLabel(p.a, p.b), 200);
+        const el = button(tileSvg(tileArt(p.a, p.b, false), false), () => this.tapPeca(p, el), `dm-tile dm-hand-tile${ok && hint ? ' dm-hint' : ''}${this.escolhida === p.id ? ' escolhida' : ''}`, tileLabel(p.a, p.b), 200);
         el.dataset.id = String(p.id);
         return el;
       }),
